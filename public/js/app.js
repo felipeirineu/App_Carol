@@ -4,7 +4,7 @@ import { palavraDoDia, TRADUCAO } from './palavras.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v10';
+const VERSAO_APP = 'carol-v11';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',

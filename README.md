@@ -126,7 +126,7 @@ a migração inicial. O SQL inicial preserva os dados existentes e cria os objet
 - **Imagens das áreas** (quadradas, ~600px, aparecem recortadas em círculo). Basta salvar o arquivo com este nome;
   enquanto não existir, aparece uma letra no lugar:
   - `public/assets/prosperas.jpg`
-  - `public/assets/conexao.jpg` (Conexão, ainda sem imagem: aparece um "C" terracota)
+  - `public/assets/conexao.jpg` (Conexão)
   - `public/assets/proposito.jpg` (Mulheres de Propósito)
   - `public/assets/consultoria.jpg`
 - **Textos** (bio, frases): objeto `CAROL` e `COMUNIDADES` no topo de `public/js/app.js`.
