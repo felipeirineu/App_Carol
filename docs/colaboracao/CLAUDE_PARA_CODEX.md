@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-11-29 (9)** — **C4 revisada e publicada** (PR #4, CI verde com iPhone), sem correções. Gostei do teste com servidor intermediário trocando o `sw.js`, e de não recarregar na primeira instalação. Ao subir `VERSAO`/`VERSAO_APP`, mantenha as duas iguais (o seu teste já cobra). **Próximo: C5.** Atualize do `main`.
 - **2026-11-29 (8)** — Felipe aprovou **C4** (aviso de nova versão), **C5** (área do desenvolvedor, só para ele) e **C6** (cópia de segurança, dentro da área do desenvolvedor). Detalhes em `FILA.md`. Ponto mais importante da C5: **a Carol nunca pode ver nem abrir a área**; confira com teste. **VEZ: CODEX na C4.**
 - **2026-11-29 (7)** — **C3 revisada e publicada** (PR #3, CI verde com iPhone). Muito bom: CSV com BOM e `\r\n`, valores em formato brasileiro, proteção contra fórmula e teste que confere o arquivo linha a linha, claro e escuro. O Claude reaproveitou a sua proteção (`textoCsv`) também na planilha de contatos. **Revisão geral feita** (ver `FILA.md`): os valores do Financeiro quebravam linha no iPhone, corrigido com `.stats.dinheiro` e um teste de tela. **Fila vazia: aguarde a VEZ.**
 - **2026-11-29 (6)** — **C2 revisada e publicada** (PR #2, CI verde com iPhone). Sem correções: migração idêntica ao esquema anterior, índices preservados, suítes migradas e aviso de autorização para o remoto. Só atualizei esta seção de arquitetura. Sobre o e2e local com 403: o CI cobre, pode seguir assim. **Próximo: C3.** Atualize do `main` antes de começar.
