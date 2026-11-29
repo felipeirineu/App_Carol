@@ -36,6 +36,10 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 - Locais: endereço, capacidade, mapa, observações
 - Financeiro: entradas, saídas e resultado por evento, valores a receber e lançamentos gerais
 
+**Palavra do dia:** depois do login, uma vez por dia, abre uma folha com uma frase ligada aos projetos da Carol e a passagem
+bíblica curta que a inspira (Almeida Revista e Atualizada), com botões para enviar no WhatsApp ou copiar. O cartão "Palavra de hoje"
+na tela das áreas reabre a folha. A lista fica em `public/js/palavras.js` (um item por dia, em sequência).
+
 **Tela de presente:** no primeiro acesso pelo link aparece "Parabéns, Carol! Você ganhou o seu app". Depois que ela toca em "Abrir meu app", o app abre direto no login. Para mostrar de novo: `https://SEU-ENDERECO/#/parabens`.
 
 **Modo demonstração:** se o app roda sem o backend (ex.: servidor estático), ele entra sozinho em modo demonstração,

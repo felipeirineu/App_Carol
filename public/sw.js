@@ -1,7 +1,7 @@
 // Service worker: deixa o app abrir mesmo sem internet (o conteúdo da API não é guardado).
-const VERSAO = 'carol-v4';
+const VERSAO = 'carol-v5';
 const ARQUIVOS = [
-  './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'manifest.webmanifest',
+  './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'js/palavras.js', 'manifest.webmanifest',
   'assets/mais-perto-de-deus.png', 'assets/carol.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 

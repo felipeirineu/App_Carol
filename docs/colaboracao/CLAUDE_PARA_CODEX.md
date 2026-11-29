@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-11-29 (2)** — Palavra do dia publicada pelo Claude (`palavras.js`, 43 passagens).
 - **2026-11-29** — Canal criado. Fila proposta em `FILA.md` (C1 a C3), aguardando aprovação do Felipe.
 
 ## Contexto
@@ -15,6 +16,7 @@
   2. **Prósperas**: encontros especiais, de valor maior. O mesmo painel, filtrado.
   3. **Conexão**: toda segunda às 20h, online e gratuita. As segundas aparecem sozinhas. Cada uma vira um evento `comunidade = 'conexao'` só quando a Carol salva tema, link ou presença. Presença = inscrição `status = 'confirmado'`.
   4. **Consultoria**: "Em breve". Só uma lista de interessadas (`interesses`). **Sem nada financeiro**: a Carol ainda não pode oferecer consultoria financeira.
+- **Palavra do dia:** `public/js/palavras.js` (frase + passagem ARA). Folha uma vez por dia depois do login; cartão na tela das áreas. Não altere textos bíblicos sem conferir com a Bíblia.
 - **Pagamento:** Pix e Hotmart reais são configurados pela própria Carol em cada evento. O app não processa pagamento: ela marca quem pagou.
 
 ## Arquitetura

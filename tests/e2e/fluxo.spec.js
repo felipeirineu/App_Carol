@@ -13,6 +13,10 @@ async function entrar(page) {
   await page.getByLabel('Senha').fill('demo');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
+  // Palavra do dia aparece no primeiro acesso do dia
+  await expect(page.locator('.palavra .frase')).toBeVisible();
+  await page.getByRole('button', { name: 'Amém' }).click();
+  await expect(page.locator('.palavra')).toHaveCount(0);
 }
 
 test('primeiro acesso mostra o presente e leva ao login', async ({ page }) => {
@@ -63,4 +67,13 @@ test('Consultoria: anotar interessada', async ({ page }) => {
   await page.locator('#f-int input[name=nome]').fill('Pessoa de teste');
   await page.locator('#f-int button:not([type])').click();
   await expect(page.locator('[data-int]', { hasText: 'Pessoa de teste' })).toBeVisible();
+});
+
+test('Palavra do dia: uma vez por dia e reabre pelo cartão', async ({ page }) => {
+  await entrar(page);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
+  await expect(page.locator('.palavra')).toHaveCount(0);
+  await page.locator('#abrir-palavra').click();
+  await expect(page.locator('.palavra cite')).toContainText(':');
 });

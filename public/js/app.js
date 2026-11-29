@@ -1,4 +1,5 @@
 import { demoApi, resetDemo } from './demo.js';
+import { palavraDoDia, TRADUCAO } from './palavras.js';
 
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
@@ -911,6 +912,11 @@ async function painelAreas() {
       <h1>Olá, Carol 💛</h1>
       <p class="bio">Por onde vamos começar hoje?</p>
     </section>
+    <button class="palavra-card secao" id="abrir-palavra">
+      <span class="eyebrow">${ic('brilho', 'p')}Palavra de hoje</span>
+      <span class="frase-mini">${esc(palavraDoDia().frase)}</span>
+      <span class="ref-mini">${esc(palavraDoDia().ref)}</span>
+    </button>
     <div class="areas secao">
       ${Object.entries(AREAS).map(([id, a]) => { const i = info(id); return `
         <a class="area" href="${a.href}">
@@ -927,6 +933,40 @@ async function painelAreas() {
   ligarDemo();
   definirArea(null);
   $('#sair').onclick = () => { token.set(null); rotear(); };
+  $('#abrir-palavra').onclick = mostrarPalavra;
+  if (palavraVista.get() !== hojeISO()) mostrarPalavra();
+}
+
+// ----- Palavra do dia: aparece uma vez por dia ao abrir o app -----
+const palavraVista = {
+  get: () => { try { return localStorage.getItem('carol-palavra-vista'); } catch (e) { return palavraVista.mem; } },
+  set: (v) => { palavraVista.mem = v; try { localStorage.setItem('carol-palavra-vista', v); } catch (e) { /* ok */ } },
+};
+function textoPalavra(p) {
+  return `✨ *Palavra do dia*\n\n${p.frase}\n\n“${p.texto}”\n${p.ref}\n\nCom carinho, Carol 💛`;
+}
+function mostrarPalavra() {
+  const p = palavraDoDia();
+  palavraVista.set(hojeISO());
+  const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  abrirSheet(`
+    <div class="palavra">
+      <span class="eyebrow">${ic('brilho', 'p')}Palavra do dia · ${esc(hoje)}</span>
+      <p class="frase">${esc(p.frase)}</p>
+      <blockquote>
+        <p>“${esc(p.texto)}”</p>
+        <cite>${esc(p.ref)} <span>· ${esc(TRADUCAO)}</span></cite>
+      </blockquote>
+    </div>
+    <div class="pilha secao" style="margin-top:22px">
+      <button class="btn bloco" data-fechar>Amém</button>
+      <div class="linha-btns">
+        <a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoPalavra(p))}">${ic('mensagem')}WhatsApp</a>
+        <button class="btn sec" id="copiar-palavra">Copiar</button>
+      </div>
+    </div>`, (s) => {
+    $('#copiar-palavra', s).onclick = () => copiar(textoPalavra(p), 'Palavra copiada!');
+  });
 }
 
 // ----- Conexão: toda segunda às 20h, online e gratuita -----

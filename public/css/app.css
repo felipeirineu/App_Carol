@@ -331,3 +331,25 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
+
+/* ---------- palavra do dia ---------- */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0;
+  color: var(--destaque); text-transform: none;
+}
+.palavra { padding: 6px 4px 0; }
+.palavra .frase { font: 600 28px/1.2 var(--serif); color: var(--texto); margin-top: 14px; text-wrap: balance; letter-spacing: 0; }
+.palavra blockquote {
+  margin: 20px 0 0; padding: 16px 18px; border-radius: 18px; background: var(--papel); color: var(--texto);
+}
+.palavra blockquote p { font-size: 17px; line-height: 1.5; }
+.palavra cite { display: block; margin-top: 10px; font-style: normal; font-weight: 600; font-size: 15px; color: var(--destaque); }
+.palavra cite span { font-weight: 400; color: var(--suave); font-size: 13px; }
+.palavra-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; text-align: left; cursor: pointer;
+  border: 0; border-radius: var(--raio); padding: 16px 18px; background: var(--papel); box-shadow: var(--sombra);
+  color: var(--texto); font-family: var(--sans);
+}
+.palavra-card:active { transform: scale(.98); }
+.palavra-card .frase-mini { font: 600 20px/1.25 var(--serif); letter-spacing: 0; }
+.palavra-card .ref-mini { font-size: 13px; color: var(--suave); }
