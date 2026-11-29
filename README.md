@@ -82,12 +82,17 @@ e, em *Variables and Secrets*, as variáveis `ADMIN_SENHA` e `TOKEN_SEGREDO`.
 
 ## Testes
 
+Use Node.js 22.12 ou mais recente.
+
 ```bash
 npm install
 npm run check                      # sintaxe dos arquivos JS
+npm run test:api                   # API com Wrangler e D1 local temporário
 npx playwright install chromium webkit
 npm run test:e2e                   # telas no iPhone (WebKit) e Android (Chromium), modo demonstração
 ```
+
+A suíte da API aplica o `schema.sql` em um D1 temporário e remove o banco ao encerrar.
 
 O GitHub Actions ("Validação do app") roda os mesmos testes em todo push e pull request.
 
