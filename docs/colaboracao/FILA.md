@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: FELIPE` — **fila vazia.** C1, C2 e C3 publicadas pelo Claude em 29/11 (PRs #1, #2 e #3). Próximas tarefas propostas no fim deste arquivo, aguardando aprovação.
+`VEZ: CODEX` — **C4** (aviso de nova versão). C1, C2 e C3 publicadas pelo Claude em 29/11 (PRs #1, #2 e #3). C4, C5 e C6 aprovadas pelo Felipe em 29/11.
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -62,17 +62,42 @@ Na aba Financeiro, botão "Exportar planilha" (CSV com `;` e BOM, como em Contat
 
 Aceite: teste de tela confirma o botão; CSV abre certo no Numbers e no Excel.
 
-## Propostas (aguardando aprovação do Felipe)
-
 ### C4 — Aviso de nova versão
 
-Como no app da Brigaderia (`AppUpdate`): quando o service worker baixar uma versão nova, mostrar "Nova versão do app disponível · Atualizar" e recarregar ao tocar. Sem isso, o iPhone pode continuar mostrando a versão antiga até fechar o app de vez.
+Como no app da Brigaderia (`AppUpdate`): quando o service worker baixar uma versão nova, mostrar um aviso discreto no topo, "Nova versão do app disponível · Atualizar", que recarrega ao tocar. Sem isso, o iPhone pode continuar com a versão antiga até a Carol fechar o app de vez.
 
-Aceite: teste de tela simulando a troca de versão; visual no padrão iOS, claro e escuro.
+- O `sw.js` hoje faz `skipWaiting()` direto no `install`. Troque para esperar a ordem do app (mensagem `{ tipo: 'atualizar' }` → `skipWaiting()`), e recarregue a página no `controllerchange`.
+- Uma constante `VERSAO_APP` em `public/js/app.js`, igual à `VERSAO` do `sw.js` (um teste confere que as duas batem).
+- Visual iOS (tokens e ícones do `app.css`/`ICONES`), claro e escuro. Sem emojis.
 
-### C5 — Cópia de segurança
+Aceite: teste de tela que simula a troca de versão (aviso aparece e o toque recarrega); `npm run check`, `test:api` e `test:e2e` verdes.
 
-Na tela das áreas, "Baixar cópia de segurança": um arquivo JSON com eventos, inscrições, contatos, locais, lançamentos e interessadas. Exportação paginada no servidor (nada de ler tudo numa chamada só), dentro do orçamento de `docs/DESEMPENHO.md`.
+### C5 — Área do desenvolvedor (só para o Felipe)
 
-Aceite: testes da API (conteúdo e orçamento por página) e teste de tela do download.
+Uma área técnica que **a Carol nunca vê**, para não confundir.
+
+**Acesso**
+- Segredo novo `DEV_SENHA` (Cloudflare). A mesma tela de login: senha da Carol → papel `carol`; `DEV_SENHA` → papel `dev`. Sem o segredo configurado, ninguém entra como `dev` e nada muda para a Carol.
+- O token passa a carregar o papel, assinado: `exp.papel.assinatura` (HMAC de `exp.papel`). A resposta do login devolve `{ token, papel }`.
+- `/api/admin/*` aceita `carol` e `dev`. Rotas novas `/api/dev/*` só aceitam `dev` (a Carol recebe 403).
+- No aparelho: só com papel `dev`, a tela das áreas mostra uma linha discreta "Desenvolvedor" abaixo de "Sair". A rota `#/dev` com outro papel volta para `#/admin`. Nenhum outro lugar do app menciona a área.
+- Modo demonstração: a senha `dev` entra como desenvolvedor; qualquer outra, como Carol.
+
+**Conteúdo de `#/dev`** (lista agrupada no padrão iOS)
+1. **Estado:** versão do app (`VERSAO_APP`), banco real ou modo demonstração, data/hora do servidor.
+2. **Leituras do D1 nesta sessão:** soma do cabeçalho `x-d1-linhas-lidas` por rota desde que o app abriu (em memória, sem gravar nada), ao lado do orçamento de `docs/DESEMPENHO.md`.
+3. **Tamanho das tabelas:** `GET /api/dev/tabelas` com `SELECT MAX(id)` de cada tabela (aproximado, lê 1 linha por tabela). **Nunca `COUNT(*)`.**
+4. **Ferramentas:** limpar a memória das consultas; atualizar o app (apagar os caches do service worker e recarregar); rever a tela de presente; navegar pelas 43 Palavras do dia.
+5. **Erros recentes de JavaScript neste aparelho** (em memória, os últimos 20), para o Felipe mandar ao Claude.
+
+Aceite: testes da API (login dev, 403 da Carol em `/api/dev/*`, sem `DEV_SENHA` não há papel dev, `GET /api/dev/tabelas` ≤ 20 linhas lidas); testes de tela (a Carol não vê a entrada nem abre `#/dev`; o dev vê e abre), claro e escuro.
+
+### C6 — Cópia de segurança (na área do desenvolvedor)
+
+Botão "Baixar cópia de segurança" em `#/dev`: um arquivo `app-carol-copia-AAAA-MM-DD.json` com todas as tabelas e a última migração aplicada.
+
+- Exportação **paginada**: `GET /api/dev/copia?tabela=&depois_de=<id>&limite=500` (`WHERE id > ? ORDER BY id LIMIT ?`; no máximo 500 linhas lidas por chamada). O aparelho busca página por página e mostra o progresso.
+- Só leitura. **Restaurar não faz parte desta tarefa** (se precisar, o Claude faz à mão).
+
+Aceite: testes da API (conteúdo completo com base sintética de mais de 500 linhas, orçamento por página, 403 para a Carol) e teste de tela do download.
 
