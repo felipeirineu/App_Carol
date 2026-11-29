@@ -88,6 +88,13 @@ function abrirSheet(html, aoMontar) {
   aoMontar?.($('.sheet', root));
 }
 function fecharSheet() { $('#sheet-root').innerHTML = ''; }
+function confirmar(msg) {
+  return new Promise((ok) => abrirSheet(`<h2>${esc(msg)}</h2>
+    <div class="pilha"><button class="btn perigo bloco" id="sim">Sim, apagar</button><button class="btn sec bloco" id="nao">Cancelar</button></div>`, (s) => {
+    $('#sim', s).onclick = () => ok(true);
+    $('#nao', s).onclick = () => { fecharSheet(); ok(false); };
+  }));
+}
 
 // ================= componentes =================
 function seloData(e) {
@@ -502,7 +509,7 @@ async function formEvento(e = {}) {
       } catch (err) { toast(err.message); }
     };
     $('#apagar', s)?.addEventListener('click', async () => {
-      if (!confirm('Apagar este evento e as inscrições dele?')) return;
+      if (!(await confirmar('Apagar este evento e as inscrições dele?'))) return;
       await api('DELETE', `admin/eventos/${e.id}`); fecharSheet(); toast('Evento apagado'); location.hash = '#/admin/agenda'; rotear();
     });
   });
@@ -567,7 +574,7 @@ function formInscricao(e, i = {}) {
       } catch (err) { toast(err.message); }
     };
     $('#apagar', s)?.addEventListener('click', async () => {
-      if (!confirm('Remover esta participante?')) return;
+      if (!(await confirmar('Remover esta participante?'))) return;
       await api('DELETE', `admin/inscricoes/${i.id}`); fecharSheet(); rotear();
     });
   });
@@ -641,7 +648,7 @@ function formContato(c = {}) {
       } catch (err) { toast(err.message); }
     };
     $('#apagar', s)?.addEventListener('click', async () => {
-      if (!confirm('Apagar este contato?')) return;
+      if (!(await confirmar('Apagar este contato?'))) return;
       await api('DELETE', `admin/contatos/${c.id}`); fecharSheet(); rotear();
     });
   });
@@ -691,7 +698,7 @@ function formLocal(l = {}) {
       } catch (err) { toast(err.message); }
     };
     $('#apagar', s)?.addEventListener('click', async () => {
-      if (!confirm('Apagar este local?')) return;
+      if (!(await confirmar('Apagar este local?'))) return;
       await api('DELETE', `admin/locais/${l.id}`); fecharSheet(); rotear();
     });
   });
@@ -791,6 +798,7 @@ function formLancamento(l = {}, eventos = []) {
       } catch (err) { toast(err.message); }
     };
     $('#apagar', s)?.addEventListener('click', async () => {
+      if (!(await confirmar('Apagar este lançamento?'))) return;
       await api('DELETE', `admin/lancamentos/${l.id}`); fecharSheet(); rotear();
     });
   });
