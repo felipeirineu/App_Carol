@@ -25,10 +25,31 @@ const COMUNIDADES = {
 const AREAS = {
   'mais-perto-de-deus': { nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.png', letra: 'M', estilo: 'rosa', href: '#/admin/area/mais-perto-de-deus' },
   prosperas: { nome: 'Prósperas', img: 'assets/prosperas.jpg', letra: 'P', estilo: 'ouro', href: '#/admin/area/prosperas' },
-  conexao: { nome: 'Conexão', img: 'assets/conexao.jpg', letra: 'C', estilo: 'noite', href: '#/admin/conexao' },
-  consultoria: { nome: 'Consultoria', img: 'assets/consultoria.jpg', letra: '✦', estilo: 'ouro', href: '#/admin/consultoria' },
+  conexao: { nome: 'Conexão', img: 'assets/conexao.jpg', icone: 'video', letra: 'C', estilo: 'noite', href: '#/admin/conexao' },
+  consultoria: { nome: 'Consultoria', img: 'assets/consultoria.jpg', icone: 'brilho', letra: '✦', estilo: 'ouro', href: '#/admin/consultoria' },
 };
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+// ================= ícones (traço no estilo SF Symbols do iPhone) =================
+const ICONES = {
+  casa: '<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/>',
+  calendario: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>',
+  pessoas: '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.7-3.3 3-5 6-5s5.3 1.7 6 5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.8 14.6c2.3.2 3.7 1.7 4.2 4.4"/>',
+  local: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  dinheiro: '<rect x="2.5" y="6" width="19" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.8v4.4M18 9.8v4.4"/>',
+  mais: '<path d="M12 5.5v13M5.5 12h13"/>',
+  voltar: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+  seta: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+  mensagem: '<path d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.4 14.8 3.5 13 3.5 11c0-3.9 3.8-7 8.5-7z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  baixar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>',
+  mapa: '<path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>',
+  check: '<path d="M5.5 12.5 10 17l8.5-9.5"/>',
+  video: '<rect x="2.5" y="6.5" width="13" height="11" rx="3"/><path d="m15.5 10.5 5-3v9l-5-3"/>',
+  brilho: '<path d="M12 3.5 13.7 9 19 10.5 13.7 12 12 17.5 10.3 12 5 10.5 10.3 9z"/><path d="m18.5 15 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+  sair: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h9.5"/>',
+};
+const ic = (nome, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
 
 // ================= utilidades =================
 const $ = (s, r = document) => r.querySelector(s);
@@ -128,7 +149,7 @@ function seloComunidade(id) {
 }
 function seloArea(id, grande = false) {
   const a = AREAS[id];
-  return `<div class="selo-area ${a.estilo}${grande ? ' grande' : ''}">${a.letra}${a.img ? `<img src="${a.img}" alt="" onerror="this.remove()">` : ''}</div>`;
+  return `<div class="selo-area ${a.estilo}${grande ? ' grande' : ''}">${a.icone ? ic(a.icone) : a.letra}${a.img ? `<img src="${a.img}" alt="" onerror="this.remove()">` : ''}</div>`;
 }
 function avatarCarol() {
   return `<div class="avatar">CV<img src="${CAROL.foto}" alt="${esc(CAROL.nome)}" onerror="this.remove()"></div>`;
@@ -363,8 +384,8 @@ function definirArea(id) { AREA = COMUNIDADES[id] ? id : null; try { sessionStor
 const daArea = (e) => e.comunidade !== 'conexao' && (!AREA || e.comunidade === AREA);
 
 const ABAS = [
-  ['inicio', '🏠', 'Início'], ['agenda', '📅', 'Agenda'], ['contatos', '👭', 'Contatos'],
-  ['locais', '📍', 'Locais'], ['financeiro', '💰', 'Financeiro'],
+  ['inicio', 'casa', 'Início'], ['agenda', 'calendario', 'Agenda'], ['contatos', 'pessoas', 'Contatos'],
+  ['locais', 'local', 'Locais'], ['financeiro', 'dinheiro', 'Financeiro'],
 ];
 function avisoDemo() {
   return MODO_DEMO ? '<div class="aviso-demo"><span>Modo demonstração: os dados ficam só neste aparelho.</span><button id="reset-demo">Restaurar exemplos</button></div>' : '';
@@ -376,12 +397,12 @@ function moldura(ativa, titulo, conteudo, acao = '') {
   app.innerHTML = `
     ${avisoDemo()}
     <div class="barra-area">
-      <a class="voltar" href="#/admin">← Áreas</a>
+      <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
       ${AREA ? `<span class="chip-area ${AREAS[AREA].estilo}">${esc(AREAS[AREA].nome)}</span>` : ''}
     </div>
     <div class="topo-painel"><h1>${titulo}</h1>${acao}</div>
     ${conteudo}
-    <div class="abas"><nav>${ABAS.map(([k, ic, n]) => `<a href="${href(k)}" class="${k === ativa ? 'ativa' : ''}"><span class="ic">${ic}</span>${n}</a>`).join('')}</nav></div>`;
+    <div class="abas"><nav>${ABAS.map(([k, icn, n]) => `<a href="${href(k)}" class="${k === ativa ? 'ativa' : ''}"${k === ativa ? ' aria-current="page"' : ''}>${ic(icn)}${n}</a>`).join('')}</nav></div>`;
   ligarDemo();
 }
 
@@ -423,8 +444,8 @@ async function painelInicio() {
     ${prox ? `<section class="secao"><div class="secao-titulo"><h2>Próximo encontro</h2></div>
       ${cartaoEventoAdmin(prox)}</section>` : ''}
     <section class="secao pilha">
-      <button class="btn bloco" id="novo-ev">＋ Criar evento</button>
-      <div class="linha-btns"><button class="btn sec" id="novo-ct">＋ Contato</button>${PARTE_PUBLICA ? '<a class="btn sec" href="#/">Ver app como visitante</a>' : ''}</div>
+      <button class="btn bloco" id="novo-ev">${ic('mais')}Criar evento</button>
+      <div class="linha-btns"><button class="btn sec" id="novo-ct">${ic('mais')}Contato</button>${PARTE_PUBLICA ? '<a class="btn sec" href="#/">Ver app como visitante</a>' : ''}</div>
     </section>`,
   '');
   ligarCartoes(eventos);
@@ -444,7 +465,7 @@ function cartaoEventoAdmin(e) {
       ${e.publicado ? '' : ' · <span class="tag cinza">rascunho</span>'}</div>
     ${e.vagas ? `<div class="barra"><i style="width:${pct}%"></i></div>` : ''}
     <div class="linha-btns">
-      <button class="btn mini" data-link="${e.id}">${PARTE_PUBLICA ? '🔗 Gerar link' : '💬 Convite'}</button>
+      <button class="btn mini" data-link="${e.id}">${PARTE_PUBLICA ? `${ic('link')}Gerar link` : `${ic('mensagem')}Convite`}</button>
       <a class="btn mini sec" href="#/admin/evento/${e.id}">Inscritas</a>
       <button class="btn mini sec" data-editar="${e.id}">Editar</button>
     </div>
@@ -463,7 +484,7 @@ async function painelAgenda() {
     <div class="pilha">${futuros.length ? futuros.map(cartaoEventoAdmin).join('') : '<div class="card vazio">Nenhum evento marcado. Que tal criar o próximo café? ☕</div>'}</div>
     ${passados.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
       <div class="pilha">${passados.map(cartaoEventoAdmin).join('')}</div></section>` : ''}`,
-  '<button class="btn mini" id="novo-ev">＋ Novo</button>');
+  `<button class="btn mini" id="novo-ev">${ic('mais')}Novo</button>`);
   ligarCartoes(eventos);
   $('#novo-ev').onclick = () => formEvento();
 }
@@ -577,21 +598,21 @@ async function painelInscritas(id) {
   const pagas = insc.filter((i) => i.status === 'pago');
   const etiqueta = { pago: 'ok', confirmado: 'ok', pendente: 'alerta', cancelado: 'cinza' };
   moldura('agenda', esc(e.titulo), `
-    <a class="voltar" href="#/admin/agenda" style="margin-top:-8px">← Agenda</a>
+    <a class="voltar" href="#/admin/agenda" style="margin-top:-8px">${ic('voltar')}Agenda</a>
     <div class="stats">
       <div class="stat"><b>${insc.filter((i) => i.status !== 'cancelado').length}${e.vagas ? `<small class="pequeno suave">/${e.vagas}</small>` : ''}</b><span>Inscritas</span></div>
       <div class="stat ok"><b>${pagas.length}</b><span>Pagas · ${brl(pagas.reduce((s, i) => s + Number(i.valor || 0), 0))}</span></div>
     </div>
     <section class="secao">
-      <div class="secao-titulo"><h2>Participantes</h2><button class="btn mini" id="add-insc">＋ Adicionar</button></div>
+      <div class="secao-titulo"><h2>Participantes</h2><button class="btn mini" id="add-insc">${ic('mais')}Adicionar</button></div>
       <div class="lista">${insc.length ? insc.map((i) => `
         <div class="item">
           <div class="corpo" data-insc="${i.id}"><strong>${esc(i.nome)}</strong>
             <small><span class="tag ${etiqueta[i.status] || ''}">${esc(i.status)}</span> ${i.forma ? esc(i.forma) + ' · ' : ''}${brl(i.valor)}</small></div>
-          ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone, `Oi ${i.nome.split(' ')[0]}! Aqui é a Carol, sobre o ${e.titulo} 💛`)}">💬</a>` : ''}
-        </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o link! 🔗</div>'}</div>
+          ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone, `Oi ${i.nome.split(' ')[0]}! Aqui é a Carol, sobre o ${e.titulo} 💛`)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}
+        </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o convite!</div>'}</div>
     </section>`,
-  `<button class="btn mini" id="link-ev">${PARTE_PUBLICA ? '🔗 Link' : '💬 Convite'}</button>`);
+  `<button class="btn mini" id="link-ev">${PARTE_PUBLICA ? `${ic('link')}Link` : `${ic('mensagem')}Convite`}</button>`);
   $('#link-ev').onclick = () => gerarLink(e);
   $('#add-insc').onclick = () => formInscricao(e);
   app.querySelectorAll('[data-insc]').forEach((d) => { d.onclick = () => formInscricao(e, insc.find((i) => i.id == d.dataset.insc)); });
@@ -647,7 +668,7 @@ async function painelContatos() {
       <div class="item">
         <div class="corpo" data-ct="${c.id}"><strong>${esc(c.nome)}</strong>
           <small>${esc(c.telefone || 'sem telefone')}${c.comunidade ? ' · ' + esc(comunidade(c.comunidade).nome) : ''}</small></div>
-        ${c.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(c.telefone)}">💬</a>` : ''}
+        ${c.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(c.telefone)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}
       </div>`).join('') : '<div class="vazio">Nenhum contato encontrado.</div>';
     app.querySelectorAll('[data-ct]').forEach((d) => { d.onclick = () => formContato(contatos.find((c) => c.id == d.dataset.ct)); });
   };
@@ -655,15 +676,15 @@ async function painelContatos() {
     <input class="busca" type="search" id="busca" placeholder="Buscar por nome, telefone ou @">
     ${AREA ? '<button class="btn mini sec" id="todas-areas" style="margin-bottom:12px"></button>' : ''}
     <div class="lista" id="lista-ct"></div>
-    <div class="linha-btns secao" style="margin-top:12px"><button class="btn sec" id="csv">⬇ Exportar planilha</button></div>
+    <div class="linha-btns secao" style="margin-top:12px"><button class="btn sec" id="csv">${ic('baixar')}Exportar planilha</button></div>
     <section class="secao" ${PARTE_PUBLICA ? '' : 'hidden'}>
       <div class="secao-titulo"><h2>Lista de espera · Consultoria</h2></div>
       <div class="lista">${interesses.length ? interesses.map((i) => `
         <div class="item"><div class="corpo"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || i.telefone || '')}</small></div>
-        ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}">💬</a>` : ''}</div>`).join('')
+        ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}</div>`).join('')
         : '<div class="vazio">Ninguém ainda. Quem se inscrever pela página "Consultoria" aparece aqui.</div>'}</div>
     </section>`,
-  '<button class="btn mini" id="novo-ct">＋ Novo</button>');
+  `<button class="btn mini" id="novo-ct">${ic('mais')}Novo</button>`);
   desenhar();
   $('#busca').oninput = (ev) => desenhar(ev.target.value);
   $('#novo-ct').onclick = () => formContato(AREA ? { comunidade: AREA } : {});
@@ -722,11 +743,11 @@ async function painelLocais() {
         <div><h3>${esc(l.nome)}</h3><p class="suave pequeno">${esc([l.endereco, l.cidade].filter(Boolean).join(', ') || 'Sem endereço')}${l.capacidade ? ` · até ${l.capacidade} pessoas` : ''}</p>
         ${l.observacoes ? `<p class="pequeno" style="margin-top:4px">${esc(l.observacoes)}</p>` : ''}</div>
         <div class="linha-btns">
-          ${l.endereco || l.maps_url ? `<a class="btn mini sec" target="_blank" rel="noopener" href="${mapaUrl(l)}">🗺 Mapa</a>` : ''}
+          ${l.endereco || l.maps_url ? `<a class="btn mini sec" target="_blank" rel="noopener" href="${mapaUrl(l)}">${ic('mapa')}Mapa</a>` : ''}
           <button class="btn mini sec" data-local="${l.id}">Editar</button>
         </div>
       </div>`).join('') : '<div class="card vazio">Cadastre os lugares onde acontecem os encontros.</div>'}</div>`,
-  '<button class="btn mini" id="novo-lc">＋ Novo</button>');
+  `<button class="btn mini" id="novo-lc">${ic('mais')}Novo</button>`);
   $('#novo-lc').onclick = () => formLocal();
   app.querySelectorAll('[data-local]').forEach((b) => { b.onclick = () => formLocal(locais.find((l) => l.id == b.dataset.local)); });
 }
@@ -794,10 +815,10 @@ async function painelFinanceiro() {
           <div class="fin-linha total"><span>Resultado</span><span class="${e.saldo >= 0 ? 'pos' : 'neg'}">${brl(e.saldo)}</span></div>
         </div>`).join('') : '<div class="card vazio">Crie um evento para acompanhar o financeiro.</div>'}</div>
     </section>
-    <section class="secao"><div class="secao-titulo"><h2>Lançamentos gerais</h2><span class="pequeno suave" style="flex:1">todas as áreas</span><button class="btn mini sec" id="add-geral">＋</button></div>
+    <section class="secao"><div class="secao-titulo"><h2>Lançamentos gerais</h2><span class="pequeno suave" style="flex:1">todas as áreas</span><button class="btn-redondo" id="add-geral" aria-label="Novo lançamento geral">${ic('mais')}</button></div>
       <div class="lista">${gerais.length ? gerais.map(linhaLanc).join('') : '<div class="vazio pequeno">Gastos e entradas que não são de um evento específico.</div>'}</div>
     </section>`,
-  '<button class="btn mini" id="add-lanc">＋ Lançar</button>');
+  `<button class="btn mini" id="add-lanc">${ic('mais')}Lançar</button>`);
   $('#add-lanc').onclick = () => formLancamento({}, r.eventos);
   $('#add-geral').onclick = () => formLancamento({ evento_id: '' }, r.eventos);
   app.querySelectorAll('[data-fin]').forEach((c) => { c.onclick = () => detalheFinanceiro(r.eventos.find((e) => e.id == c.dataset.fin), lanc, r.eventos); });
@@ -817,7 +838,7 @@ function detalheFinanceiro(e, lanc, eventos) {
     <p class="suave pequeno" style="margin:-8px 0 12px">${e.pagas} pagas de ${e.inscritas} inscritas · ${brl(e.valor)} por pessoa</p>
     <div class="lista">${meus.length ? meus.map(linhaLanc).join('') : '<div class="vazio pequeno">Nenhum custo lançado ainda (buffet, local, decoração...).</div>'}</div>
     <div class="pilha secao" style="margin-top:16px">
-      <button class="btn bloco" id="add">＋ Lançar custo ou entrada</button>
+      <button class="btn bloco" id="add">${ic('mais')}Lançar custo ou entrada</button>
       <a class="btn sec bloco" href="#/admin/evento/${e.id}" data-fechar>Ver inscritas</a>
     </div>`, (s) => {
     $('#add', s).onclick = () => formLancamento({ evento_id: e.id, tipo: 'despesa' }, eventos);
@@ -900,8 +921,8 @@ async function painelAreas() {
         </a>`; }).join('')}
     </div>
     <section class="secao pilha">
-      <a class="btn sec bloco" href="#/admin/locais">📍 Locais dos eventos</a>
-      <button class="btn perigo bloco" id="sair">Sair</button>
+      <a class="btn sec bloco" href="#/admin/locais">${ic('local')}Locais dos eventos</a>
+      <button class="btn perigo bloco" id="sair">${ic('sair')}Sair</button>
     </section>`;
   ligarDemo();
   definirArea(null);
@@ -938,7 +959,7 @@ function itemSegunda(data, e, n) {
     ${seloData({ data, comunidade: 'conexao' })}
     <div class="corpo"><strong>${e?.descricao ? esc(e.descricao) : 'Tema a definir'}</strong>
       <small>${data === hojeISO() ? 'Hoje · ' : ''}20h · ${n} presença${n === 1 ? '' : 's'}</small></div>
-    <span class="suave">›</span></a>`;
+    <span class="seta">${ic('seta', 'p')}</span></a>`;
 }
 async function painelConexao() {
   const d = await dadosConexao();
@@ -946,7 +967,7 @@ async function painelConexao() {
   const passadas = d.linhas.filter((e) => e.data < hojeISO()).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
   app.innerHTML = `
     ${avisoDemo()}
-    <a class="voltar" href="#/admin">← Áreas</a>
+    <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
     <div class="banner-evento conexao">
       <span class="tag">Online · gratuito</span>
       <h1 style="margin-top:10px">Conexão</h1>
@@ -956,7 +977,7 @@ async function painelConexao() {
       <strong>Link da reunião</strong>
       <div class="pix"><span style="flex:1">${d.linkPadrao ? esc(d.linkPadrao) : 'Nenhum link cadastrado ainda'}</span>
         ${d.linkPadrao ? '<button class="btn mini" id="copiar-link">Copiar</button>' : ''}</div>
-      <button class="btn mini sec" id="alterar-link" style="align-self:flex-start">${d.linkPadrao ? 'Trocar link' : '＋ Cadastrar link (Meet, Zoom...)'}</button>
+      <button class="btn mini sec" id="alterar-link" style="align-self:flex-start">${d.linkPadrao ? `${ic('link')}Trocar link` : `${ic('mais')}Cadastrar link (Meet, Zoom...)`}</button>
     </div>
     <section class="secao"><div class="secao-titulo"><h2>Próximas segundas</h2></div>
       <div class="lista">${proximas.map((x) => itemSegunda(x, d.porData[x], d.presencas(d.porData[x]).length)).join('')}</div></section>
@@ -994,7 +1015,7 @@ async function painelConexaoDia(data) {
   const lembrete = textoLembrete(data, e, link);
   app.innerHTML = `
     ${avisoDemo()}
-    <a class="voltar" href="#/admin/conexao">← Conexão</a>
+    <a class="voltar" href="#/admin/conexao">${ic('voltar')}Conexão</a>
     <div class="topo-painel"><div><h1>Conexão</h1><p class="suave">${dataLonga(data)} · 20h · online</p></div></div>
     <form id="f-tema" class="card pilha">
       <label class="campo"><span>Tema do encontro</span><input name="descricao" value="${esc(e?.descricao || '')}" placeholder="Ex.: Recomeços e o tempo de Deus"></label>
@@ -1008,7 +1029,7 @@ async function painelConexaoDia(data) {
       <button class="btn sec bloco" id="copiar-lembrete">Copiar lembrete</button>
     </section>
     <section class="secao">
-      <div class="secao-titulo"><h2>Presenças · ${pres.length}</h2><button class="btn mini" id="nova-pessoa">＋ Nova pessoa</button></div>
+      <div class="secao-titulo"><h2>Presenças · ${pres.length}</h2><button class="btn mini" id="nova-pessoa">${ic('mais')}Nova pessoa</button></div>
       <input class="busca" type="search" id="busca" placeholder="Buscar contato">
       <div class="lista" id="lista-pres"></div>
     </section>`;
@@ -1018,7 +1039,7 @@ async function painelConexaoDia(data) {
       .sort((a, b) => (presentes.has(b.id) - presentes.has(a.id)) || a.nome.localeCompare(b.nome));
     $('#lista-pres').innerHTML = lista.length ? lista.map((c) => `
       <div class="item"><div class="corpo"><strong>${esc(c.nome)}</strong><small>${esc(c.telefone || '')}</small></div>
-        <button class="btn mini ${presentes.has(c.id) ? 'verde' : 'sec'}" data-pres="${c.id}">${presentes.has(c.id) ? '✓ Participou' : 'Marcar'}</button></div>`).join('')
+        <button class="btn mini ${presentes.has(c.id) ? 'verde' : 'sec'}" data-pres="${c.id}">${presentes.has(c.id) ? `${ic('check')}Participou` : 'Marcar'}</button></div>`).join('')
       : '<div class="vazio">Nenhum contato encontrado.</div>';
     app.querySelectorAll('[data-pres]').forEach((b) => { b.onclick = () => alternar(d.contatos.find((c) => c.id == b.dataset.pres)); });
   };
@@ -1066,7 +1087,7 @@ async function painelConsultoria() {
   const lista = await api('GET', 'admin/interesses');
   app.innerHTML = `
     ${avisoDemo()}
-    <a class="voltar" href="#/admin">← Áreas</a>
+    <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
     <section class="hero">
       <div style="display:flex;justify-content:center;margin-bottom:12px">${seloArea('consultoria', true)}</div>
       <span class="tag ouro">Em breve</span>
@@ -1074,10 +1095,10 @@ async function painelConsultoria() {
       <p class="bio">Espaço reservado para o acompanhamento individual que você está preparando. Por enquanto, anote aqui quem demonstrou interesse, para avisar quando abrir.</p>
     </section>
     <section class="secao">
-      <div class="secao-titulo"><h2>Interessadas · ${lista.length}</h2><button class="btn mini" id="add-int">＋ Anotar</button></div>
+      <div class="secao-titulo"><h2>Interessadas · ${lista.length}</h2><button class="btn mini" id="add-int">${ic('mais')}Anotar</button></div>
       <div class="lista">${lista.length ? lista.map((i) => `
         <div class="item"><div class="corpo" data-int="${i.id}"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || i.telefone || '')}</small></div>
-        ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}">💬</a>` : ''}</div>`).join('')
+        ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}</div>`).join('')
         : '<div class="vazio">Ninguém anotado ainda.</div>'}</div>
     </section>`;
   ligarDemo();

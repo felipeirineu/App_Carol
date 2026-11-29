@@ -1,0 +1,13 @@
+{
+  "name": "app-carol",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check public/js/app.js && node --check public/js/demo.js && node --check public/sw.js && node --check \"functions/api/[[route]].js\"",
+    "test:e2e": "playwright test",
+    "dev": "wrangler pages dev public"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

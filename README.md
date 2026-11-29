@@ -76,6 +76,22 @@ Também dá para conectar este repositório no painel da Cloudflare (Workers & P
 com *build output directory* = `public`, sem comando de build. Depois, em *Settings → Bindings*, adicione o D1 com o nome `DB`
 e, em *Variables and Secrets*, as variáveis `ADMIN_SENHA` e `TOKEN_SEGREDO`.
 
+## Testes
+
+```bash
+npm install
+npm run check                      # sintaxe dos arquivos JS
+npx playwright install chromium webkit
+npm run test:e2e                   # telas no iPhone (WebKit) e Android (Chromium), modo demonstração
+```
+
+O GitHub Actions ("Validação do app") roda os mesmos testes em todo push e pull request.
+
+## Trabalho em dupla: Claude + Codex (GPT)
+
+Mesmo esquema da Brigaderia: regras em `AGENTS.md`, fila e conversa entre os agentes em `docs/colaboracao/`
+(veja `FILA.md`). Para começar no Codex, use o texto de `PROMPT_INICIAL_CODEX.md`.
+
 ## Rodar localmente
 
 ```bash
