@@ -1,5 +1,11 @@
 name: Validação do app
-# Roda em todo push e pull request. Mudanças só em documentação não rodam.
+# Otimizações (mesmo esquema do app da Brigaderia):
+# - Mudanças só em documentação não rodam a bateria.
+# - Envio novo no mesmo branch cancela a execução anterior (menos no main).
+# - API e telas rodam em paralelo, em duas máquinas.
+# - Nos branches de trabalho, testes de tela só no Chromium (Android). No main, em pull
+#   requests e na execução manual, também no WebKit (iPhone), que é o mais lento.
+# - Navegadores do Playwright em cache pela versão travada no package-lock.
 on:
   push:
     paths-ignore: ['docs/**', '**.md']
@@ -11,10 +17,14 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
+env:
+  # Testes de tela completos no main, em PR e na execução manual.
+  FULL_E2E: ${{ github.ref == 'refs/heads/main' || github.event_name != 'push' }}
 jobs:
+  # Sintaxe e API (Wrangler + D1 local, incluindo o orçamento de leitura).
   validar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,5 +34,35 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run test:api
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
+
+  # Testes de tela, em paralelo com a validação.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Testes de tela (iPhone e Android)
+        if: env.FULL_E2E == 'true'
+        run: |
+          npx playwright install --with-deps chromium webkit
+          npm run test:e2e
+      - name: Testes de tela (Android, branch de trabalho)
+        if: env.FULL_E2E != 'true'
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e -- --project=android-chromium
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: resultados-playwright
+          path: test-results/
+          retention-days: 7
