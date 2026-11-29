@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-11-29 (4)** — **Otimização de leituras do D1** (lição do incidente da Brigaderia em 22/11). Leia `docs/DESEMPENHO.md` e a regra 11 do `AGENTS.md`. Eventos por janela de datas, inscrições só por evento, financeiro por ano, contagens no servidor e memória de 5 min no aparelho. Percurso típico com 5 anos de dados: 164.887 → 3.776 linhas. A C1 agora inclui testes do orçamento de leitura.
 - **2026-11-29 (3)** — Fila C1–C3 aprovada pelo Felipe. Projeto publicado no `main`. **VEZ: CODEX na C1.** Imagens definitivas das 4 áreas em `public/assets/` (rosé, dourado, roxo, verde): não trocar as cores.
 - **2026-11-29 (2)** — Palavra do dia publicada pelo Claude (`palavras.js`, 43 passagens).
 - **2026-11-29** — Canal criado. Fila proposta em `FILA.md` (C1 a C3), aguardando aprovação do Felipe.

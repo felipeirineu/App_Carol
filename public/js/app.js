@@ -99,7 +99,21 @@ const token = {
   get: () => { try { return localStorage.getItem('carol-token'); } catch (e) { return token.mem; } },
   set: (v) => { token.mem = v; try { v ? localStorage.setItem('carol-token', v) : localStorage.removeItem('carol-token'); } catch (e) { /* ok */ } },
 };
+// Memória das consultas: trocar de aba não volta ao banco. Qualquer alteração (POST/PUT/DELETE)
+// limpa a memória; sem alteração, os dados valem por 5 minutos. Cada leitura no D1 conta na cota diária.
+const MEMORIA_MS = 5 * 60 * 1000;
+const memoria = new Map();
 async function api(metodo, caminho, corpo) {
+  if (metodo !== 'GET') memoria.clear();
+  else {
+    const m = memoria.get(caminho);
+    if (m && Date.now() - m.em < MEMORIA_MS) return structuredClone(m.dados);
+  }
+  const dados = await chamarApi(metodo, caminho, corpo);
+  if (metodo === 'GET') memoria.set(caminho, { em: Date.now(), dados: structuredClone(dados) });
+  return dados;
+}
+async function chamarApi(metodo, caminho, corpo) {
   if (MODO_DEMO) return demoApi(metodo, `/api/${caminho}`, corpo);
   const r = await fetch(`api/${caminho}`, {
     method: metodo,
@@ -426,13 +440,12 @@ function telaLogin() {
 
 // ----- início do painel -----
 async function painelInicio() {
-  const [todosEventos, todasInsc, contatos] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes'), api('GET', 'admin/contatos')]);
+  const [todosEventos, contatos] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/contatos')]);
   const eventos = todosEventos.filter(daArea);
-  const ids = new Set(eventos.map((e) => e.id));
-  const insc = todasInsc.filter((i) => ids.has(i.evento_id));
   const r = { contatos: contatos.filter((c) => !AREA || c.comunidade === AREA).length, interesses: 0 };
   const futuros = eventos.filter((e) => e.data >= hojeISO());
-  const pendentes = insc.filter((i) => i.status === 'pendente').length;
+  const soma = (k) => eventos.reduce((t, e) => t + Number(e[k] || 0), 0);
+  const pendentes = soma('pendentes');
   const prox = futuros[0];
   moldura('inicio', esc(AREA ? AREAS[AREA].nome : 'Início'), `
     <div class="stats">
@@ -440,7 +453,7 @@ async function painelInicio() {
       <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.contatos}</b><span>Contatos</span></a>
       <div class="stat ${pendentes ? 'perigo' : ''}"><b>${pendentes}</b><span>Pagamentos pendentes</span></div>
       ${PARTE_PUBLICA ? `<a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.interesses}</b><span>Na espera da consultoria</span></a>`
-        : `<div class="stat ok"><b>${insc.filter((i) => i.status === 'pago').length}</b><span>Pagamentos recebidos</span></div>`}
+        : `<div class="stat ok"><b>${soma('pagas')}</b><span>Pagamentos recebidos</span></div>`}
     </div>
     ${prox ? `<section class="secao"><div class="secao-titulo"><h2>Próximo encontro</h2></div>
       ${cartaoEventoAdmin(prox)}</section>` : ''}
@@ -477,17 +490,20 @@ function ligarCartoes(eventos) {
   app.querySelectorAll('[data-editar]').forEach((b) => { b.onclick = () => formEvento(eventos.find((e) => e.id == b.dataset.editar)); });
 }
 
+let verAntigos = false;
 async function painelAgenda() {
-  const eventos = (await api('GET', 'admin/eventos')).filter(daArea);
+  const eventos = (await api('GET', verAntigos ? 'admin/eventos?desde=2000-01-01' : 'admin/eventos')).filter(daArea);
   const futuros = eventos.filter((e) => e.data >= hojeISO());
   const passados = eventos.filter((e) => e.data < hojeISO()).reverse();
   moldura('agenda', 'Agenda', `
     <div class="pilha">${futuros.length ? futuros.map(cartaoEventoAdmin).join('') : '<div class="card vazio">Nenhum evento marcado. Que tal criar o próximo café? ☕</div>'}</div>
     ${passados.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
-      <div class="pilha">${passados.map(cartaoEventoAdmin).join('')}</div></section>` : ''}`,
+      <div class="pilha">${passados.map(cartaoEventoAdmin).join('')}</div></section>` : ''}
+    ${verAntigos ? '' : '<button class="btn sec bloco secao" id="ver-antigos">Ver eventos mais antigos</button>'}`,
   `<button class="btn mini" id="novo-ev">${ic('mais')}Novo</button>`);
   ligarCartoes(eventos);
   $('#novo-ev').onclick = () => formEvento();
+  $('#ver-antigos')?.addEventListener('click', () => { verAntigos = true; rotear(); });
 }
 
 function textoConvite(e) {
@@ -592,10 +608,9 @@ async function formEvento(e = {}) {
 
 // ----- inscritas de um evento -----
 async function painelInscritas(id) {
-  const [eventos, todas] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes')]);
-  const e = eventos.find((x) => x.id == id);
+  if (!/^\d+$/.test(id || '')) return telaNaoEncontrada();
+  const [e, insc] = await Promise.all([api('GET', `admin/eventos/${id}`).catch(() => null), api('GET', `admin/inscricoes?evento_id=${id}`)]);
   if (!e) return telaNaoEncontrada();
-  const insc = todas.filter((i) => i.evento_id == id);
   const pagas = insc.filter((i) => i.status === 'pago');
   const etiqueta = { pago: 'ok', confirmado: 'ok', pendente: 'alerta', cancelado: 'cinza' };
   moldura('agenda', esc(e.titulo), `
@@ -786,8 +801,9 @@ function formLocal(l = {}) {
 }
 
 // ----- financeiro -----
+let anoFin = new Date().getFullYear();
 async function painelFinanceiro() {
-  const [r, lanc] = await Promise.all([api('GET', 'admin/resumo'), api('GET', 'admin/lancamentos')]);
+  const [r, lanc] = await Promise.all([api('GET', `admin/resumo?ano=${anoFin}`), api('GET', `admin/lancamentos?ano=${anoFin}`)]);
   r.eventos = r.eventos.filter(daArea);
   const ev = r.eventos.map((e) => {
     const receitas = Number(e.receita_inscricoes) + Number(e.outras_receitas);
@@ -799,6 +815,11 @@ async function painelFinanceiro() {
   const totDesp = ev.reduce((s, e) => s + Number(e.despesas), 0) + somaGeral('despesa');
   const aReceber = ev.reduce((s, e) => s + (e.inscritas - e.pagas) * Number(e.valor || 0), 0);
   moldura('financeiro', 'Financeiro', `
+    <div class="seletor-ano">
+      <button class="btn-redondo" id="ano-ant" aria-label="Ano anterior">${ic('voltar')}</button>
+      <strong>${anoFin}</strong>
+      <button class="btn-redondo" id="ano-prox" aria-label="Próximo ano" ${anoFin >= new Date().getFullYear() + 1 ? 'disabled' : ''}>${ic('seta')}</button>
+    </div>
     <div class="stats">
       <div class="stat ok"><b>${brl(totRec)}</b><span>Entradas</span></div>
       <div class="stat perigo"><b>${brl(totDesp)}</b><span>Saídas</span></div>
@@ -820,9 +841,16 @@ async function painelFinanceiro() {
       <div class="lista">${gerais.length ? gerais.map(linhaLanc).join('') : '<div class="vazio pequeno">Gastos e entradas que não são de um evento específico.</div>'}</div>
     </section>`,
   `<button class="btn mini" id="add-lanc">${ic('mais')}Lançar</button>`);
+  $('#ano-ant').onclick = () => { anoFin -= 1; rotear(); };
+  $('#ano-prox').onclick = () => { anoFin += 1; rotear(); };
   $('#add-lanc').onclick = () => formLancamento({}, r.eventos);
   $('#add-geral').onclick = () => formLancamento({ evento_id: '' }, r.eventos);
-  app.querySelectorAll('[data-fin]').forEach((c) => { c.onclick = () => detalheFinanceiro(r.eventos.find((e) => e.id == c.dataset.fin), lanc, r.eventos); });
+  app.querySelectorAll('[data-fin]').forEach((c) => {
+    c.onclick = async () => {
+      const id = c.dataset.fin;
+      detalheFinanceiro(r.eventos.find((e) => e.id == id), await api('GET', `admin/lancamentos?evento_id=${id}`), r.eventos);
+    };
+  });
   ligarLanc(lanc, r.eventos);
 }
 function linhaLanc(l) {
@@ -888,7 +916,7 @@ function formLancamento(l = {}, eventos = []) {
 
 // ================= as 4 áreas =================
 async function painelAreas() {
-  const [eventos, insc, interesses] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes'), api('GET', 'admin/interesses')]);
+  const [eventos, interesses] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/interesses')]);
   const hoje = hojeISO();
   const info = (id) => {
     if (id === 'conexao') {
@@ -898,8 +926,7 @@ async function painelAreas() {
     if (id === 'consultoria') return { texto: 'Espaço reservado para o que vem aí', tag: `<span class="tag ouro">Em breve</span>${interesses.length ? ` <span class="tag">${interesses.length} interessada${interesses.length > 1 ? 's' : ''}</span>` : ''}` };
     const evs = eventos.filter((e) => e.comunidade === id);
     const prox = evs.find((e) => e.data >= hoje);
-    const ids = new Set(evs.map((e) => e.id));
-    const pend = insc.filter((i) => ids.has(i.evento_id) && i.status === 'pendente').length;
+    const pend = evs.reduce((t, e) => t + Number(e.pendentes || 0), 0);
     return {
       texto: prox ? `Próximo: ${esc(prox.titulo)}<br>${dataCurta(prox.data)}${prox.hora ? ` às ${esc(prox.hora)}` : ''}` : 'Nenhum evento marcado',
       tag: pend ? `<span class="tag alerta">${pend} a receber</span>` : '',
@@ -975,13 +1002,18 @@ function proximasSegundas(n) {
   d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); // hoje, se for segunda
   return Array.from({ length: n }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + 7 * i); return isoLocal(x); });
 }
-async function dadosConexao() {
-  const [eventos, insc, contatos] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes'), api('GET', 'admin/contatos')]);
-  const linhas = eventos.filter((e) => e.comunidade === 'conexao');
+// Lista: eventos da janela (com o número de presenças já contado no servidor).
+// Dia: só as presenças daquela segunda e, para marcar, a lista de contatos.
+async function dadosConexao(data = null) {
+  const pedidos = [api('GET', 'admin/eventos')];
+  if (data) pedidos.push(api('GET', `admin/eventos?desde=${data}&ate=${data}`), api('GET', 'admin/contatos'));
+  const [eventos, doDia = [], contatos = []] = await Promise.all(pedidos);
+  const linhas = [...eventos, ...doDia].filter((e) => e.comunidade === 'conexao');
   const porData = Object.fromEntries(linhas.map((e) => [e.data, e]));
-  const presencas = (e) => (e ? insc.filter((i) => i.evento_id === e.id) : []);
   const linkPadrao = [...linhas].sort((a, b) => b.data.localeCompare(a.data)).find((e) => e.link_online)?.link_online || '';
-  return { linhas, porData, presencas, linkPadrao, contatos };
+  const linha = data ? porData[data] : null;
+  const pres = linha ? await api('GET', `admin/inscricoes?evento_id=${linha.id}`) : [];
+  return { linhas, porData, linkPadrao, contatos, pres };
 }
 async function garantirSegunda(data, d) {
   if (d.porData[data]) return d.porData[data];
@@ -1020,9 +1052,9 @@ async function painelConexao() {
       <button class="btn mini sec" id="alterar-link" style="align-self:flex-start">${d.linkPadrao ? `${ic('link')}Trocar link` : `${ic('mais')}Cadastrar link (Meet, Zoom...)`}</button>
     </div>
     <section class="secao"><div class="secao-titulo"><h2>Próximas segundas</h2></div>
-      <div class="lista">${proximas.map((x) => itemSegunda(x, d.porData[x], d.presencas(d.porData[x]).length)).join('')}</div></section>
+      <div class="lista">${proximas.map((x) => itemSegunda(x, d.porData[x], Number(d.porData[x]?.inscritas || 0))).join('')}</div></section>
     ${passadas.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
-      <div class="lista">${passadas.map((e) => itemSegunda(e.data, e, d.presencas(e).length)).join('')}</div></section>` : ''}`;
+      <div class="lista">${passadas.map((e) => itemSegunda(e.data, e, Number(e.inscritas || 0))).join('')}</div></section>` : ''}`;
   ligarDemo();
   $('#copiar-link')?.addEventListener('click', () => copiar(d.linkPadrao, 'Link copiado!'));
   $('#alterar-link').onclick = () => abrirSheet(`
@@ -1047,10 +1079,10 @@ async function painelConexao() {
 }
 async function painelConexaoDia(data) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return telaNaoEncontrada();
-  const d = await dadosConexao();
+  const d = await dadosConexao(data);
   const e = d.porData[data];
   const link = e?.link_online || d.linkPadrao;
-  const pres = d.presencas(e);
+  const { pres } = d;
   const presentes = new Set(pres.map((i) => i.contato_id));
   const lembrete = textoLembrete(data, e, link);
   app.innerHTML = `

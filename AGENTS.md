@@ -12,3 +12,4 @@ Você está desenvolvendo o PWA **Caroline Vessani** (área de gestão da Carol)
 8. A parte pública (`PARTE_PUBLICA`) fica **desligada** até o Felipe autorizar.
 9. Mudanças no banco: crie um arquivo novo em `database/migrations/` (nunca altere uma migração já aplicada). Não aplique nada no banco real.
 10. Ao terminar, abra um pull request para o `main` e escreva o relatório (**Produzido / Testes executados / Limitações / Pendências**) na descrição do PR e em `CODEX_PARA_CLAUDE.md`. Não diga que rodou testes que não rodou.
+11. **Cota do Cloudflare:** siga `docs/DESEMPENHO.md`. Nada de consultar a estrutura do banco em tempo de execução, nada de baixar tabelas que crescem para sempre, contagens no servidor com índice. Confira o cabeçalho `x-d1-linhas-lidas` e respeite o orçamento por chamada.

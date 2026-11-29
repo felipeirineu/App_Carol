@@ -91,6 +91,11 @@ npm run test:e2e                   # telas no iPhone (WebKit) e Android (Chromiu
 
 O GitHub Actions ("Validação do app") roda os mesmos testes em todo push e pull request.
 
+## Desempenho
+
+O app foi feito para gastar pouco da cota gratuita do Cloudflare (D1: 5 milhões de linhas lidas por dia).
+Regras, orçamento por tela e medições em `docs/DESEMPENHO.md`.
+
 ## Trabalho em dupla: Claude + Codex (GPT)
 
 Mesmo esquema da Brigaderia: regras em `AGENTS.md`, fila e conversa entre os agentes em `docs/colaboracao/`

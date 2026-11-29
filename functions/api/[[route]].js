@@ -19,13 +19,38 @@ const ORDEM = {
   inscricoes: 'criado_em DESC', lancamentos: 'data DESC, id DESC', interesses: 'criado_em DESC',
 };
 
+// Mede as linhas lidas no D1 em cada requisição (cabeçalho x-d1-linhas-lidas).
+// O plano gratuito do D1 permite 5 milhões de linhas lidas por dia: cada tela tem um orçamento
+// (veja docs/DESEMPENHO.md) e os testes da API conferem esse número.
+function medir(db) {
+  const total = { linhas: 0 };
+  const conta = (r) => { total.linhas += r?.meta?.rows_read || 0; return r; };
+  const stmt = (st) => ({
+    bind: (...a) => stmt(st.bind(...a)),
+    all: async () => conta(await st.all()),
+    first: async () => (conta(await st.all()).results || [])[0] ?? null,
+    run: async () => conta(await st.run()),
+  });
+  return { db: { prepare: (sql) => stmt(db.prepare(sql)) }, total };
+}
+
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const ANO = /^\d{4}$/;
+
 const json = (dados, status = 200) =>
   new Response(JSON.stringify(dados), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest(ctx) {
+  if (!ctx.env.DB) return erro('Banco D1 não configurado (binding DB).', 500);
+  const { db, total } = medir(ctx.env.DB);
+  const resposta = await rotear({ ...ctx, env: { ...ctx.env, DB: db } });
+  resposta.headers.set('x-d1-linhas-lidas', String(total.linhas));
+  return resposta;
+}
+
+async function rotear({ request, env, params }) {
   try {
-    if (!env.DB) return erro('Banco D1 não configurado (binding DB).', 500);
     const partes = [].concat(params.route || []);
     const metodo = request.method;
     const corpo = ['POST', 'PUT'].includes(metodo) ? await request.json().catch(() => ({})) : {};
@@ -35,7 +60,7 @@ export async function onRequest({ request, env, params }) {
     if (partes[0] === 'public') return publico(env, metodo, partes.slice(1), corpo);
     if (partes[0] === 'admin') {
       if (!(await tokenValido(env, request))) return erro('Faça login novamente.', 401);
-      return admin(env, metodo, partes.slice(1), corpo);
+      return admin(env, metodo, partes.slice(1), corpo, new URL(request.url).searchParams);
     }
     return erro('Rota não encontrada.', 404);
   } catch (e) {
@@ -66,7 +91,9 @@ async function tokenValido(env, request) {
 // ---------- público ----------
 const SELECT_EVENTO = `SELECT e.*, l.nome AS local_nome, l.endereco AS local_endereco,
   l.cidade AS local_cidade, l.maps_url AS local_maps_url,
-  (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas
+  (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas,
+  (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pendente') AS pendentes,
+  (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS pagas
   FROM eventos e LEFT JOIN locais l ON l.id = e.local_id`;
 
 async function publico(env, metodo, [rec, id], corpo) {
@@ -113,15 +140,40 @@ async function publico(env, metodo, [rec, id], corpo) {
 }
 
 // ---------- painel da Carol ----------
-async function admin(env, metodo, [rec, id], corpo) {
+async function admin(env, metodo, [rec, id], corpo, busca) {
   const db = env.DB;
-  if (rec === 'resumo' && metodo === 'GET') return resumo(db);
+  if (rec === 'resumo' && metodo === 'GET') return resumo(db, ANO.test(busca.get('ano') || '') ? busca.get('ano') : String(new Date().getFullYear()));
   const campos = CAMPOS[rec];
   if (!campos) return erro('Rota não encontrada.', 404);
 
   if (metodo === 'GET') {
-    const sql = rec === 'eventos' ? `${SELECT_EVENTO} ORDER BY e.data, e.hora` : `SELECT * FROM ${rec} ORDER BY ${ORDEM[rec]}`;
-    return json((await db.prepare(sql).all()).results);
+    // Inscrições só de um evento (?evento_id=): a tabela toda cresce para sempre.
+    if (rec === 'inscricoes') {
+      const ev = Number(busca.get('evento_id'));
+      if (!ev) return erro('Informe o evento (evento_id).');
+      return json((await db.prepare('SELECT * FROM inscricoes WHERE evento_id = ? ORDER BY criado_em DESC').bind(ev).all()).results);
+    }
+    if (rec === 'eventos') {
+      if (id) {
+        const ev = await db.prepare(`${SELECT_EVENTO} WHERE e.id = ?`).bind(id).first();
+        return ev ? json(ev) : erro('Evento não encontrado.', 404);
+      }
+      // Janela de datas (?desde=&ate=): por padrão, dos últimos 60 dias em diante.
+      const desde = DATA.test(busca.get('desde') || '') ? busca.get('desde') : null;
+      const ate = DATA.test(busca.get('ate') || '') ? busca.get('ate') : '9999-12-31';
+      const st = desde
+        ? db.prepare(`${SELECT_EVENTO} WHERE e.data BETWEEN ? AND ? ORDER BY e.data, e.hora`).bind(desde, ate)
+        : db.prepare(`${SELECT_EVENTO} WHERE e.data BETWEEN date('now','-60 days') AND ? ORDER BY e.data, e.hora`).bind(ate);
+      return json((await st.all()).results);
+    }
+    if (rec === 'lancamentos') {
+      const ev = Number(busca.get('evento_id'));
+      if (ev) return json((await db.prepare(`SELECT * FROM lancamentos WHERE evento_id = ? ORDER BY ${ORDEM.lancamentos}`).bind(ev).all()).results);
+      const ano = ANO.test(busca.get('ano') || '') ? busca.get('ano') : String(new Date().getFullYear());
+      return json((await db.prepare(`SELECT * FROM lancamentos WHERE data BETWEEN ? AND ? ORDER BY ${ORDEM.lancamentos}`)
+        .bind(`${ano}-01-01`, `${ano}-12-31`).all()).results);
+    }
+    return json((await db.prepare(`SELECT * FROM ${rec} ORDER BY ${ORDEM[rec]}`).all()).results);
   }
   if (metodo === 'DELETE' && id) {
     await db.prepare(`DELETE FROM ${rec} WHERE id = ?`).bind(id).run();
@@ -156,15 +208,15 @@ async function slugUnico(db, titulo, data) {
   return slug;
 }
 
-async function resumo(db) {
+// Financeiro de um ano (eventos da agenda; a Conexão é gratuita e fica de fora).
+async function resumo(db, ano) {
   const { results } = await db.prepare(`SELECT e.id, e.titulo, e.data, e.comunidade, e.vagas, e.valor,
     (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas,
     (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS pagas,
     (SELECT COALESCE(SUM(valor),0) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS receita_inscricoes,
     (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'receita') AS outras_receitas,
     (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'despesa') AS despesas
-    FROM eventos e ORDER BY e.data DESC`).all();
-  const contatos = (await db.prepare('SELECT COUNT(*) AS n FROM contatos').first()).n;
-  const interesses = (await db.prepare('SELECT COUNT(*) AS n FROM interesses').first()).n;
-  return json({ eventos: results, contatos, interesses });
+    FROM eventos e WHERE e.data BETWEEN ? AND ? AND e.comunidade != 'conexao' ORDER BY e.data DESC`)
+    .bind(`${ano}-01-01`, `${ano}-12-31`).all();
+  return json({ eventos: results });
 }

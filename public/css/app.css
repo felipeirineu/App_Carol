@@ -353,3 +353,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 .palavra-card:active { transform: scale(.98); }
 .palavra-card .frase-mini { font: 600 20px/1.25 var(--serif); letter-spacing: 0; }
 .palavra-card .ref-mini { font-size: 13px; color: var(--suave); }
+
+.seletor-ano { display: flex; align-items: center; justify-content: center; gap: 18px; margin: -4px 0 14px; }
+.seletor-ano strong { font-size: 20px; font-variant-numeric: tabular-nums; min-width: 4ch; text-align: center; }
+.seletor-ano .btn-redondo[disabled] { opacity: .35; }

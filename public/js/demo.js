@@ -56,8 +56,10 @@ function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(memoria)); 
 
 function comLocal(db, e) {
   const l = db.locais.find((x) => x.id == e.local_id) || {};
-  const inscritas = db.inscricoes.filter((i) => i.evento_id == e.id && i.status !== 'cancelado').length;
-  return { ...e, local_nome: l.nome, local_endereco: l.endereco, local_cidade: l.cidade, local_maps_url: l.maps_url, inscritas };
+  const ins = db.inscricoes.filter((i) => i.evento_id == e.id);
+  return { ...e, local_nome: l.nome, local_endereco: l.endereco, local_cidade: l.cidade, local_maps_url: l.maps_url,
+    inscritas: ins.filter((i) => i.status !== 'cancelado').length,
+    pendentes: ins.filter((i) => i.status === 'pendente').length, pagas: ins.filter((i) => i.status === 'pago').length };
 }
 const porData = (a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || ''));
 function slugify(t, d) {
@@ -70,7 +72,9 @@ export function resetDemo() { memoria = semente(); salvar(); }
 
 export async function demoApi(metodo, caminho, corpo = {}) {
   const db = banco();
-  const [area, rec, id] = caminho.replace(/^\/api\//, '').split('/');
+  const [rota, consulta = ''] = caminho.replace(/^\/api\//, '').split('?');
+  const [area, rec, id] = rota.split('/');
+  const busca = new URLSearchParams(consulta);
   if (area === 'login') return { token: 'demo' };
 
   if (area === 'public') {
@@ -97,9 +101,9 @@ export async function demoApi(metodo, caminho, corpo = {}) {
   if (area === 'admin') {
     if (rec === 'resumo') {
       const soma = (arr) => arr.reduce((s, x) => s + Number(x.valor || 0), 0);
+      const ano = busca.get('ano') || String(new Date().getFullYear());
       return {
-        contatos: db.contatos.length, interesses: db.interesses.length,
-        eventos: [...db.eventos].sort(porData).reverse().map((e) => {
+        eventos: [...db.eventos].filter((e) => e.comunidade !== 'conexao' && e.data.startsWith(ano)).sort(porData).reverse().map((e) => {
           const ins = db.inscricoes.filter((i) => i.evento_id == e.id);
           const lan = db.lancamentos.filter((l) => l.evento_id == e.id);
           return { id: e.id, titulo: e.titulo, data: e.data, comunidade: e.comunidade, vagas: e.vagas, valor: e.valor,
@@ -112,9 +116,21 @@ export async function demoApi(metodo, caminho, corpo = {}) {
     const lista = db[rec];
     if (!lista) falha('Rota não encontrada.');
     if (metodo === 'GET') {
-      if (rec === 'eventos') return [...lista].sort(porData).map((e) => comLocal(db, e));
+      if (rec === 'eventos' && id) { const e = lista.find((x) => x.id == id); return e ? comLocal(db, e) : falha('Evento não encontrado.'); }
+      if (rec === 'eventos') {
+        const desde = busca.get('desde') || hoje(-60), ate = busca.get('ate') || '9999-12-31';
+        return lista.filter((e) => e.data >= desde && e.data <= ate).sort(porData).map((e) => comLocal(db, e));
+      }
+      if (rec === 'inscricoes') {
+        if (!busca.get('evento_id')) falha('Informe o evento (evento_id).');
+        return lista.filter((i) => i.evento_id == busca.get('evento_id')).reverse();
+      }
+      if (rec === 'lancamentos') {
+        const ev = busca.get('evento_id'), ano = busca.get('ano') || String(new Date().getFullYear());
+        return lista.filter((l) => (ev ? l.evento_id == ev : (l.data || '').startsWith(ano)))
+          .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+      }
       if (rec === 'contatos') return [...lista].sort((a, b) => a.nome.localeCompare(b.nome));
-      if (rec === 'lancamentos') return [...lista].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
       return [...lista].reverse();
     }
     if (metodo === 'DELETE') { db[rec] = lista.filter((x) => x.id != id); salvar(); return { ok: true }; }

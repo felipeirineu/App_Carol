@@ -76,5 +76,9 @@ CREATE TABLE IF NOT EXISTS interesses (
 );
 
 CREATE INDEX IF NOT EXISTS idx_eventos_data ON eventos(data);
-CREATE INDEX IF NOT EXISTS idx_inscricoes_evento ON inscricoes(evento_id);
+CREATE INDEX IF NOT EXISTS idx_inscricoes_evento ON inscricoes(evento_id, status);
+CREATE INDEX IF NOT EXISTS idx_contatos_telefone ON contatos(telefone);
+CREATE INDEX IF NOT EXISTS idx_contatos_nome ON contatos(nome COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_lancamentos_evento ON lancamentos(evento_id);
+CREATE INDEX IF NOT EXISTS idx_lancamentos_data ON lancamentos(data);
+CREATE INDEX IF NOT EXISTS idx_interesses_criado ON interesses(criado_em);

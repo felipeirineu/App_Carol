@@ -44,6 +44,7 @@ Testes automáticos da API (`functions/api/[[route]].js`) rodando com Wrangler e
 - editar evento **não** muda o `slug`;
 - limite de vagas na inscrição; rota de tabela inexistente retorna 404;
 - Conexão: evento `comunidade = 'conexao'` com `link_online`.
+- **orçamento de leitura** (`docs/DESEMPENHO.md`): com uma base de teste grande (gerada no próprio teste, nunca dados reais), cada chamada fica dentro do orçamento pelo cabeçalho `x-d1-linhas-lidas`; `GET admin/inscricoes` sem `evento_id` retorna 400.
 
 Aceite: `npm run test:api` passa localmente e no CI; nenhum dado real.
 

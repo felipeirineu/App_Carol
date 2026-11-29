@@ -1,0 +1,51 @@
+# Desempenho e cota do Cloudflare
+
+## Por que isto existe
+
+No app da Brigaderia, em 22/11/2026, o D1 passou de **5 milhões de linhas lidas no dia** (limite do plano gratuito) e
+bloqueou as leituras até 00:00 UTC, derrubando o login. A causa foram verificações de estrutura do banco em toda
+requisição: só abrir a sessão lia cerca de 7 mil linhas. Este app nasce com as regras abaixo para isso não se repetir.
+
+## Regras
+
+1. **Nada de consultar a estrutura do banco em tempo de execução** (`sqlite_schema`, `sqlite_master`, `pragma_*`).
+   A estrutura muda só por migração.
+2. **Nunca baixar uma tabela que cresce para sempre.** Inscrições só por evento (`?evento_id=`); eventos por janela de
+   datas (padrão: últimos 60 dias em diante; `?desde=&ate=`); financeiro e lançamentos por ano (`?ano=`).
+3. **Contagens vêm prontas do servidor** (`inscritas`, `pendentes`, `pagas` em cada evento), com índice.
+   Não contar no aparelho baixando linhas.
+4. **Toda consulta com `WHERE`/`ORDER BY` tem índice** (veja `schema.sql`). `COUNT(*)` da tabela inteira lê a tabela inteira.
+5. **Memória no aparelho:** `api()` guarda as respostas GET por 5 minutos e limpa tudo em qualquer alteração.
+   Trocar de aba não volta ao banco.
+6. **Arquivos estáticos não passam pela API:** `public/_routes.json` limita as Functions a `/api/*`.
+7. Toda resposta da API traz o cabeçalho **`x-d1-linhas-lidas`**. Use-o nos testes e para investigar.
+
+## Orçamento por chamada
+
+Medido em D1 local com dados de **5 anos de uso** (300 eventos, incluindo 260 segundas da Conexão, 1.500 contatos,
+6.100 inscrições/presenças, 400 lançamentos e 100 interessadas), em 29/11/2026:
+
+| Chamada | Linhas lidas | Orçamento |
+| --- | ---: | ---: |
+| `GET admin/eventos` (janela padrão) | 447 | 1.000 |
+| `GET admin/eventos/:id` | 16 a 165 (cresce com as inscrições do evento) | 500 |
+| `GET admin/inscricoes?evento_id=` | 161 | 500 |
+| `GET admin/contatos` | 1.500 (= nº de contatos) | 1 por contato |
+| `GET admin/interesses` | 100 | 1 por interessada |
+| `GET admin/resumo?ano=` | 1.352 | 3.000 |
+| `GET admin/lancamentos?ano=` | 400 (ano com 400 lançamentos) | 1 por lançamento do ano |
+| `GET admin/lancamentos?evento_id=` | 27 | 200 |
+
+## Percurso completo
+
+Login → área → agenda → inscritas → contatos → financeiro → agenda → áreas → Conexão → dia da Conexão → Consultoria:
+
+| Versão | Linhas lidas |
+| --- | ---: |
+| Antes (29/11, tabelas inteiras a cada tela) | 164.887 |
+| Depois (janelas, contagens no servidor, memória) | **3.776** |
+
+Com 30 percursos por dia, o app usa cerca de 113 mil linhas, ou seja, uns **2% da cota diária**.
+Antes seriam cerca de 4,9 milhões, praticamente a cota inteira.
+
+**Uma mudança que aumente bastante esses números precisa de justificativa no relatório da tarefa.**
