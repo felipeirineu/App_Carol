@@ -251,3 +251,31 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--r
 .instalar li + li { margin-top: 4px; }
 
 @media (min-width: 600px) { #app { padding-top: 24px; } }
+
+/* ---------- as 4 áreas ---------- */
+:root { --noite: #2f2a4f; --noite-claro: #e6e3f3; }
+.areas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.area {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; min-width: 0;
+  padding: 18px 12px; border-radius: var(--raio); text-decoration: none; color: inherit;
+  background: var(--papel); box-shadow: var(--sombra); border: 1px solid #f1e6df;
+}
+.area:active { transform: scale(.98); }
+.area h3 { font-size: 21px; }
+.area p { font-size: 12.5px; color: var(--suave); line-height: 1.4; }
+.selo-area {
+  position: relative; width: 84px; height: 84px; flex: 0 0 84px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; font: italic 600 40px var(--serif);
+}
+.selo-area.grande { width: 120px; height: 120px; flex-basis: 120px; font-size: 56px; }
+.selo-area img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.selo-area.rosa { background: linear-gradient(150deg, var(--blush), #e9b9bf); color: var(--vinho); box-shadow: 0 0 0 3px var(--blush); }
+.selo-area.ouro { background: linear-gradient(150deg, #f6ecd9, #e4cfa3); color: #7a5a22; box-shadow: 0 0 0 3px var(--ouro-claro); }
+.selo-area.noite { background: linear-gradient(150deg, #4b4380, var(--noite)); color: #efe9ff; box-shadow: 0 0 0 3px var(--noite-claro); }
+.data-selo.noite { background: var(--noite-claro); color: var(--noite); }
+.banner-evento.conexao { background: linear-gradient(150deg, #1f1b38, var(--noite) 55%, #7a6aa8); }
+.barra-area { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -6px; }
+.chip-area { font-size: 12px; font-weight: 600; padding: 3px 12px; border-radius: 999px; background: var(--blush); color: var(--vinho); }
+.chip-area.ouro { background: var(--ouro-claro); color: #7a5a22; }
+.item .data-selo { flex-basis: 50px; height: 54px; }
+.item .data-selo b { font-size: 22px; }

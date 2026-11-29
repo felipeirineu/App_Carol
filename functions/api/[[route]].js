@@ -4,7 +4,7 @@
 const CAMPOS = {
   locais: ['nome', 'endereco', 'cidade', 'maps_url', 'capacidade', 'observacoes'],
   eventos: ['slug', 'comunidade', 'titulo', 'descricao', 'data', 'hora', 'local_id', 'modalidade',
-    'valor', 'vagas', 'link_hotmart', 'pix_chave', 'publicado'],
+    'valor', 'vagas', 'link_hotmart', 'pix_chave', 'link_online', 'publicado'],
   contatos: ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'],
   inscricoes: ['evento_id', 'contato_id', 'nome', 'telefone', 'status', 'forma', 'valor'],
   lancamentos: ['evento_id', 'tipo', 'descricao', 'valor', 'data'],

@@ -1,10 +1,16 @@
 // Modo demonstração: imita a API usando o armazenamento do próprio aparelho.
 // É usado automaticamente quando o app roda sem o backend Cloudflare (ex.: prévia).
-const CHAVE = 'carol-demo-v1';
+const CHAVE = 'carol-demo-v2';
 
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function hoje(mais = 0) {
-  const d = new Date(); d.setDate(d.getDate() + mais);
-  return d.toISOString().slice(0, 10);
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + mais);
+  return iso(d);
+}
+function segunda(semanas = 0) {
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + ((8 - d.getDay()) % 7) + 7 * semanas);
+  return iso(d);
 }
 
 function semente() {
@@ -17,7 +23,8 @@ function semente() {
     eventos: [
       { id: 1, slug: 'cafe-mais-perto-de-deus', comunidade: 'mais-perto-de-deus', titulo: 'Café Mais perto de Deus', descricao: 'Uma manhã de palavra, louvor, testemunhos e comunhão entre mulheres. Valor de custo: cobre o café e o espaço.', data: hoje(19), hora: '09:00', local_id: 1, modalidade: 'custo', valor: 60, vagas: 80, link_hotmart: '', pix_chave: 'carol@exemplo.com', publicado: 1 },
       { id: 2, slug: 'encontro-prosperas', comunidade: 'prosperas', titulo: 'Encontro Prósperas', descricao: 'Experiência especial em grupo menor: mentoria, propósito e prosperidade com fé.', data: hoje(33), hora: '15:00', local_id: 2, modalidade: 'especial', valor: 180, vagas: 30, link_hotmart: 'https://hotmart.com/', pix_chave: '', publicado: 1 },
-      { id: 3, slug: 'conexao-mais-perto-de-deus', comunidade: 'mais-perto-de-deus', titulo: 'Conexão', descricao: 'Encontro online de oração e direção para a semana.', data: hoje(5), hora: '20:00', local_id: null, modalidade: 'custo', valor: 0, vagas: null, link_hotmart: '', pix_chave: '', publicado: 1 },
+      { id: 3, slug: 'conexao-proxima', comunidade: 'conexao', titulo: 'Conexão', descricao: 'Recomeços: confiar no tempo de Deus (exemplo)', data: segunda(0), hora: '20:00', local_id: null, modalidade: 'custo', valor: 0, vagas: null, link_hotmart: '', pix_chave: '', link_online: 'https://meet.google.com/exemplo', publicado: 0 },
+      { id: 4, slug: 'conexao-anterior', comunidade: 'conexao', titulo: 'Conexão', descricao: 'Gratidão nos dias comuns (exemplo)', data: segunda(-1), hora: '20:00', local_id: null, modalidade: 'custo', valor: 0, vagas: null, link_hotmart: '', pix_chave: '', link_online: 'https://meet.google.com/exemplo', publicado: 0 },
     ],
     contatos: [
       { id: 1, nome: 'Ana Paula (exemplo)', telefone: '(11) 99999-0001', email: '', instagram: '@anapaula', cidade: '', comunidade: 'mais-perto-de-deus', origem: 'inscricao', observacoes: 'Veio no último café' },
@@ -26,12 +33,16 @@ function semente() {
     inscricoes: [
       { id: 1, evento_id: 1, contato_id: 1, nome: 'Ana Paula (exemplo)', telefone: '(11) 99999-0001', status: 'pago', forma: 'pix', valor: 60, criado_em: hoje(-2) },
       { id: 2, evento_id: 2, contato_id: 2, nome: 'Juliana (exemplo)', telefone: '(11) 99999-0002', status: 'pendente', forma: '', valor: 180, criado_em: hoje(-1) },
+      { id: 3, evento_id: 4, contato_id: 1, nome: 'Ana Paula (exemplo)', telefone: '(11) 99999-0001', status: 'confirmado', forma: '', valor: 0, criado_em: segunda(-1) },
+      { id: 4, evento_id: 4, contato_id: 2, nome: 'Juliana (exemplo)', telefone: '(11) 99999-0002', status: 'confirmado', forma: '', valor: 0, criado_em: segunda(-1) },
     ],
     lancamentos: [
       { id: 1, evento_id: 1, tipo: 'despesa', descricao: 'Buffet do café (exemplo)', valor: 1500, data: hoje(-3) },
       { id: 2, evento_id: 1, tipo: 'despesa', descricao: 'Decoração (exemplo)', valor: 300, data: hoje(-3) },
     ],
-    interesses: [],
+    interesses: [
+      { id: 1, produto: 'consultoria', nome: 'Fernanda (exemplo)', telefone: '(11) 99999-0003', mensagem: 'Quer organizar a vida financeira da família', criado_em: hoje(-4) },
+    ],
   };
 }
 

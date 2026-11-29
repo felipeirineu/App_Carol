@@ -22,6 +22,12 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 - Salvar na agenda do celular e convidar amiga
 - Consultoria: página "Em breve" com lista de espera (sem produto financeiro)
 
+**As 4 áreas** (primeira tela depois do login)
+1. **Mais perto de Deus**: cafés de valor de custo. Abre o painel só com os eventos, inscritas, contatos e financeiro dessa comunidade.
+2. **Prósperas**: encontros especiais (valor maior). Mesmo painel, filtrado para a Prósperas.
+3. **Conexão**: toda segunda às 20h, online e gratuita. O app mostra as próximas segundas sozinho; em cada uma dá para anotar o tema, o link da reunião, marcar presenças e mandar o lembrete no WhatsApp.
+4. **Consultoria**: "Em breve". Só uma lista de interessadas, sem cobrança.
+
 **Área da Carol** (`#/admin`, protegida por senha)
 - Início: resumo e próximos encontros
 - Agenda: criar e editar eventos (custo ou especial, valor, vagas, Pix, Hotmart) e **gerar o link** para WhatsApp e Instagram
@@ -81,5 +87,9 @@ npx wrangler pages dev public
 ## Personalizar
 
 - **Foto da Carol:** `public/assets/carol.jpg` (também usada nos ícones do app em `public/icons/`).
-- **Imagem da Prósperas:** hoje é um selo "P" dourado. Para trocar, salve `public/assets/prosperas.png` e ajuste `img` em `COMUNIDADES` (`public/js/app.js`).
+- **Imagens das áreas** (quadradas, ~600px, aparecem recortadas em círculo). Basta salvar o arquivo com este nome;
+  enquanto não existir, aparece uma letra no lugar:
+  - `public/assets/prosperas.jpg`
+  - `public/assets/conexao.jpg`
+  - `public/assets/consultoria.jpg`
 - **Textos** (bio, frases): objeto `CAROL` e `COMUNIDADES` no topo de `public/js/app.js`.

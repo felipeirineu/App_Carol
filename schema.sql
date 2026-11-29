@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS locais (
 CREATE TABLE IF NOT EXISTS eventos (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   slug         TEXT UNIQUE NOT NULL,
-  comunidade   TEXT NOT NULL,            -- 'mais-perto-de-deus' | 'prosperas'
+  comunidade   TEXT NOT NULL,            -- 'mais-perto-de-deus' | 'prosperas' | 'conexao' (segundas 20h)
   titulo       TEXT NOT NULL,
   descricao    TEXT,
   data         TEXT NOT NULL,            -- AAAA-MM-DD
@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS eventos (
   vagas        INTEGER,
   link_hotmart TEXT,
   pix_chave    TEXT,
+  link_online  TEXT,                     -- link da reunião (Conexão, online)
   publicado    INTEGER DEFAULT 1,
   criado_em    TEXT DEFAULT (datetime('now'))
 );
@@ -38,7 +39,7 @@ CREATE TABLE IF NOT EXISTS contatos (
   instagram   TEXT,
   cidade      TEXT,
   comunidade  TEXT,
-  origem      TEXT,                      -- 'manual' | 'inscricao' | 'consultoria'
+  origem      TEXT,                      -- 'manual' | 'inscricao' | 'conexao' | 'consultoria'
   observacoes TEXT,
   criado_em   TEXT DEFAULT (datetime('now'))
 );

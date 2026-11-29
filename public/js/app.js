@@ -17,9 +17,16 @@ const COMUNIDADES = {
     frase: 'Cafés, encontros e comunhão entre mulheres. Valor de custo, porque o propósito é estar junto.',
   },
   prosperas: {
-    nome: 'Prósperas', img: null, estilo: 'ouro',
+    nome: 'Prósperas', img: 'assets/prosperas.jpg', estilo: 'ouro',
     frase: 'Encontros especiais para mulheres que crescem com propósito, sabedoria e fé.',
   },
+};
+// As 4 áreas que aparecem depois do login. Imagens: se o arquivo não existir, aparece a letra.
+const AREAS = {
+  'mais-perto-de-deus': { nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.png', letra: 'M', estilo: 'rosa', href: '#/admin/area/mais-perto-de-deus' },
+  prosperas: { nome: 'Prósperas', img: 'assets/prosperas.jpg', letra: 'P', estilo: 'ouro', href: '#/admin/area/prosperas' },
+  conexao: { nome: 'Conexão', img: 'assets/conexao.jpg', letra: 'C', estilo: 'noite', href: '#/admin/conexao' },
+  consultoria: { nome: 'Consultoria', img: 'assets/consultoria.jpg', letra: '✦', estilo: 'ouro', href: '#/admin/consultoria' },
 };
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -31,7 +38,8 @@ const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', c
 const dataObj = (d) => new Date(`${d}T12:00:00`);
 const dataLonga = (d) => { const t = dataObj(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 const dataCurta = (d) => (d ? dataObj(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
-const hojeISO = () => new Date().toISOString().slice(0, 10);
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hojeISO = () => isoLocal(new Date());
 const soDigitos = (t) => String(t || '').replace(/\D/g, '');
 const linkZap = (tel, texto = '') => {
   let n = soDigitos(tel);
@@ -40,7 +48,7 @@ const linkZap = (tel, texto = '') => {
 };
 const preco = (e) => (Number(e.valor) > 0 ? brl(e.valor) : 'Gratuito');
 const linkEvento = (e) => `${location.origin}${location.pathname}#/e/${e.slug}`;
-const comunidade = (id) => COMUNIDADES[id] || COMUNIDADES['mais-perto-de-deus'];
+const comunidade = (id) => COMUNIDADES[id] || AREAS[id] || COMUNIDADES['mais-perto-de-deus'];
 const mapaUrl = (l) => l.maps_url || l.local_maps_url ||
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.endereco || l.local_endereco, l.cidade || l.local_cidade].filter(Boolean).join(', '))}`;
 
@@ -117,6 +125,10 @@ function cardEvento(e, href = `#/e/${e.slug}`) {
 function seloComunidade(id) {
   const c = comunidade(id);
   return c.img ? `<img class="selo" src="${c.img}" alt="">` : '<div class="selo prosperas">P</div>';
+}
+function seloArea(id, grande = false) {
+  const a = AREAS[id];
+  return `<div class="selo-area ${a.estilo}${grande ? ' grande' : ''}">${a.letra}${a.img ? `<img src="${a.img}" alt="" onerror="this.remove()">` : ''}</div>`;
 }
 function avatarCarol() {
   return `<div class="avatar">CV<img src="${CAROL.foto}" alt="${esc(CAROL.nome)}" onerror="this.remove()"></div>`;
@@ -324,11 +336,10 @@ function telaPresente() {
       <p style="font-family:var(--serif);font-size:24px;font-style:italic;opacity:1">Você ganhou o seu app ✨</p>
       <p>Um lugar só seu para organizar os encontros do <b>Mais perto de Deus</b> e das <b>Prósperas</b>.</p>
       <div class="mini-lista">
-        <div>☕ Agenda dos cafés e encontros</div>
-        <div>💬 Convite pronto para mandar no WhatsApp</div>
-        <div>👭 Contatos de todas as participantes</div>
-        <div>📍 Locais dos eventos</div>
-        <div>💰 Financeiro de cada encontro</div>
+        <div>☕ <b>Mais perto de Deus</b> e <b>Prósperas</b>: agenda, inscritas e pagamentos</div>
+        <div>💻 <b>Conexão</b>: as segundas às 20h, presenças e lembrete</div>
+        <div>✨ <b>Consultoria</b>: um espaço reservado para o que vem aí</div>
+        <div>👭 Contatos, 📍 locais e 💰 financeiro</div>
       </div>
       <a class="btn" href="#/admin" id="abrir-app">Abrir meu app</a>
     </div>`;
@@ -346,18 +357,32 @@ function telaPresente() {
 }
 
 // ================= área da Carol (painel) =================
+// Área escolhida (Mais perto de Deus ou Prósperas): filtra agenda, contatos e financeiro.
+let AREA = (() => { try { return sessionStorage.getItem('carol-area') || null; } catch (e) { return null; } })();
+function definirArea(id) { AREA = COMUNIDADES[id] ? id : null; try { sessionStorage.setItem('carol-area', AREA || ''); } catch (e) { /* ok */ } }
+const daArea = (e) => e.comunidade !== 'conexao' && (!AREA || e.comunidade === AREA);
+
 const ABAS = [
-  ['admin', '🏠', 'Início'], ['admin/agenda', '📅', 'Agenda'], ['admin/contatos', '👭', 'Contatos'],
-  ['admin/locais', '📍', 'Locais'], ['admin/financeiro', '💰', 'Financeiro'],
+  ['inicio', '🏠', 'Início'], ['agenda', '📅', 'Agenda'], ['contatos', '👭', 'Contatos'],
+  ['locais', '📍', 'Locais'], ['financeiro', '💰', 'Financeiro'],
 ];
+function avisoDemo() {
+  return MODO_DEMO ? '<div class="aviso-demo"><span>Modo demonstração: os dados ficam só neste aparelho.</span><button id="reset-demo">Restaurar exemplos</button></div>' : '';
+}
+function ligarDemo() { $('#reset-demo')?.addEventListener('click', () => { resetDemo(); toast('Exemplos restaurados'); rotear(); }); }
 function moldura(ativa, titulo, conteudo, acao = '') {
   app.classList.add('com-abas');
+  const href = (k) => (k === 'inicio' ? (AREA ? `#/admin/area/${AREA}` : '#/admin') : `#/admin/${k}`);
   app.innerHTML = `
-    ${MODO_DEMO ? '<div class="aviso-demo"><span>Modo demonstração: os dados ficam só neste aparelho.</span><button id="reset-demo">Restaurar exemplos</button></div>' : ''}
+    ${avisoDemo()}
+    <div class="barra-area">
+      <a class="voltar" href="#/admin">← Áreas</a>
+      ${AREA ? `<span class="chip-area ${AREAS[AREA].estilo}">${esc(AREAS[AREA].nome)}</span>` : ''}
+    </div>
     <div class="topo-painel"><h1>${titulo}</h1>${acao}</div>
     ${conteudo}
-    <div class="abas"><nav>${ABAS.map(([r, ic, n]) => `<a href="#/${r}" class="${r === ativa ? 'ativa' : ''}"><span class="ic">${ic}</span>${n}</a>`).join('')}</nav></div>`;
-  $('#reset-demo')?.addEventListener('click', () => { resetDemo(); toast('Exemplos restaurados'); rotear(); });
+    <div class="abas"><nav>${ABAS.map(([k, ic, n]) => `<a href="${href(k)}" class="${k === ativa ? 'ativa' : ''}"><span class="ic">${ic}</span>${n}</a>`).join('')}</nav></div>`;
+  ligarDemo();
 }
 
 function telaLogin() {
@@ -379,11 +404,15 @@ function telaLogin() {
 
 // ----- início do painel -----
 async function painelInicio() {
-  const [r, eventos, insc] = await Promise.all([api('GET', 'admin/resumo'), api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes')]);
+  const [todosEventos, todasInsc, contatos] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes'), api('GET', 'admin/contatos')]);
+  const eventos = todosEventos.filter(daArea);
+  const ids = new Set(eventos.map((e) => e.id));
+  const insc = todasInsc.filter((i) => ids.has(i.evento_id));
+  const r = { contatos: contatos.filter((c) => !AREA || c.comunidade === AREA).length, interesses: 0 };
   const futuros = eventos.filter((e) => e.data >= hojeISO());
   const pendentes = insc.filter((i) => i.status === 'pendente').length;
   const prox = futuros[0];
-  moldura('admin', 'Olá, Carol 💛', `
+  moldura('inicio', esc(AREA ? AREAS[AREA].nome : 'Início'), `
     <div class="stats">
       <a class="stat" href="#/admin/agenda" style="text-decoration:none"><b>${futuros.length}</b><span>Próximos eventos</span></a>
       <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.contatos}</b><span>Contatos</span></a>
@@ -396,13 +425,11 @@ async function painelInicio() {
     <section class="secao pilha">
       <button class="btn bloco" id="novo-ev">＋ Criar evento</button>
       <div class="linha-btns"><button class="btn sec" id="novo-ct">＋ Contato</button>${PARTE_PUBLICA ? '<a class="btn sec" href="#/">Ver app como visitante</a>' : ''}</div>
-      <button class="btn perigo bloco" id="sair">Sair</button>
     </section>`,
   '');
   ligarCartoes(eventos);
   $('#novo-ev').onclick = () => formEvento();
-  $('#novo-ct').onclick = () => formContato();
-  $('#sair').onclick = () => { token.set(null); location.hash = '#/admin'; rotear(); };
+  $('#novo-ct').onclick = () => formContato(AREA ? { comunidade: AREA } : {});
 }
 
 // ----- agenda -----
@@ -429,10 +456,10 @@ function ligarCartoes(eventos) {
 }
 
 async function painelAgenda() {
-  const eventos = await api('GET', 'admin/eventos');
+  const eventos = (await api('GET', 'admin/eventos')).filter(daArea);
   const futuros = eventos.filter((e) => e.data >= hojeISO());
   const passados = eventos.filter((e) => e.data < hojeISO()).reverse();
-  moldura('admin/agenda', 'Agenda', `
+  moldura('agenda', 'Agenda', `
     <div class="pilha">${futuros.length ? futuros.map(cartaoEventoAdmin).join('') : '<div class="card vazio">Nenhum evento marcado. Que tal criar o próximo café? ☕</div>'}</div>
     ${passados.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
       <div class="pilha">${passados.map(cartaoEventoAdmin).join('')}</div></section>` : ''}`,
@@ -495,9 +522,9 @@ async function formEvento(e = {}) {
     <h2>${novo ? 'Novo evento' : 'Editar evento'}</h2>
     <form id="f-ev" class="pilha">
       <label class="campo"><span>Comunidade</span><select name="comunidade">
-        ${Object.entries(COMUNIDADES).map(([id, c]) => `<option value="${id}" ${e.comunidade === id ? 'selected' : ''}>${c.nome}</option>`).join('')}
+        ${Object.entries(COMUNIDADES).map(([id, c]) => `<option value="${id}" ${(e.comunidade || AREA) === id ? 'selected' : ''}>${c.nome}</option>`).join('')}
       </select></label>
-      <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || 'Café Mais perto de Deus')}"></label>
+      <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || ((e.comunidade || AREA) === 'prosperas' ? 'Encontro Prósperas' : 'Café Mais perto de Deus'))}"></label>
       <div class="grade-2">
         <label class="campo"><span>Data</span><input type="date" name="data" required value="${esc(e.data || '')}"></label>
         <label class="campo"><span>Horário</span><input type="time" name="hora" value="${esc(e.hora || '09:00')}"></label>
@@ -549,7 +576,7 @@ async function painelInscritas(id) {
   const insc = todas.filter((i) => i.evento_id == id);
   const pagas = insc.filter((i) => i.status === 'pago');
   const etiqueta = { pago: 'ok', confirmado: 'ok', pendente: 'alerta', cancelado: 'cinza' };
-  moldura('admin/agenda', esc(e.titulo), `
+  moldura('agenda', esc(e.titulo), `
     <a class="voltar" href="#/admin/agenda" style="margin-top:-8px">← Agenda</a>
     <div class="stats">
       <div class="stat"><b>${insc.filter((i) => i.status !== 'cancelado').length}${e.vagas ? `<small class="pequeno suave">/${e.vagas}</small>` : ''}</b><span>Inscritas</span></div>
@@ -609,9 +636,13 @@ function formInscricao(e, i = {}) {
 // ----- contatos -----
 async function painelContatos() {
   const [contatos, interesses] = await Promise.all([api('GET', 'admin/contatos'), PARTE_PUBLICA ? api('GET', 'admin/interesses') : []]);
-  const desenhar = (filtro = '') => {
+  let todas = !AREA;
+  const desenhar = (filtro = $('#busca')?.value || '') => {
     const q = filtro.toLowerCase();
-    const lista = contatos.filter((c) => !q || `${c.nome} ${c.telefone} ${c.instagram}`.toLowerCase().includes(q));
+    const lista = contatos.filter((c) => (todas || !c.comunidade || c.comunidade === AREA)
+      && (!q || `${c.nome} ${c.telefone} ${c.instagram}`.toLowerCase().includes(q)));
+    const bt = $('#todas-areas');
+    if (bt) bt.textContent = todas ? `Só ${AREAS[AREA].nome}` : 'Ver contatos de todas as áreas';
     $('#lista-ct').innerHTML = lista.length ? lista.map((c) => `
       <div class="item">
         <div class="corpo" data-ct="${c.id}"><strong>${esc(c.nome)}</strong>
@@ -620,8 +651,9 @@ async function painelContatos() {
       </div>`).join('') : '<div class="vazio">Nenhum contato encontrado.</div>';
     app.querySelectorAll('[data-ct]').forEach((d) => { d.onclick = () => formContato(contatos.find((c) => c.id == d.dataset.ct)); });
   };
-  moldura('admin/contatos', 'Contatos', `
+  moldura('contatos', 'Contatos', `
     <input class="busca" type="search" id="busca" placeholder="Buscar por nome, telefone ou @">
+    ${AREA ? '<button class="btn mini sec" id="todas-areas" style="margin-bottom:12px"></button>' : ''}
     <div class="lista" id="lista-ct"></div>
     <div class="linha-btns secao" style="margin-top:12px"><button class="btn sec" id="csv">⬇ Exportar planilha</button></div>
     <section class="secao" ${PARTE_PUBLICA ? '' : 'hidden'}>
@@ -634,7 +666,8 @@ async function painelContatos() {
   '<button class="btn mini" id="novo-ct">＋ Novo</button>');
   desenhar();
   $('#busca').oninput = (ev) => desenhar(ev.target.value);
-  $('#novo-ct').onclick = () => formContato();
+  $('#novo-ct').onclick = () => formContato(AREA ? { comunidade: AREA } : {});
+  $('#todas-areas')?.addEventListener('click', () => { todas = !todas; desenhar(); });
   $('#csv').onclick = () => {
     const cols = ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'];
     const csv = [cols.join(';'), ...contatos.map((c) => cols.map((k) => `"${String(c[k] ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
@@ -683,7 +716,7 @@ function formContato(c = {}) {
 // ----- locais -----
 async function painelLocais() {
   const locais = await api('GET', 'admin/locais');
-  moldura('admin/locais', 'Locais', `
+  moldura('locais', 'Locais', `
     <div class="pilha">${locais.length ? locais.map((l) => `
       <div class="card pilha">
         <div><h3>${esc(l.nome)}</h3><p class="suave pequeno">${esc([l.endereco, l.cidade].filter(Boolean).join(', ') || 'Sem endereço')}${l.capacidade ? ` · até ${l.capacidade} pessoas` : ''}</p>
@@ -733,6 +766,7 @@ function formLocal(l = {}) {
 // ----- financeiro -----
 async function painelFinanceiro() {
   const [r, lanc] = await Promise.all([api('GET', 'admin/resumo'), api('GET', 'admin/lancamentos')]);
+  r.eventos = r.eventos.filter(daArea);
   const ev = r.eventos.map((e) => {
     const receitas = Number(e.receita_inscricoes) + Number(e.outras_receitas);
     return { ...e, receitas, saldo: receitas - Number(e.despesas) };
@@ -742,7 +776,7 @@ async function painelFinanceiro() {
   const totRec = ev.reduce((s, e) => s + e.receitas, 0) + somaGeral('receita');
   const totDesp = ev.reduce((s, e) => s + Number(e.despesas), 0) + somaGeral('despesa');
   const aReceber = ev.reduce((s, e) => s + (e.inscritas - e.pagas) * Number(e.valor || 0), 0);
-  moldura('admin/financeiro', 'Financeiro', `
+  moldura('financeiro', 'Financeiro', `
     <div class="stats">
       <div class="stat ok"><b>${brl(totRec)}</b><span>Entradas</span></div>
       <div class="stat perigo"><b>${brl(totDesp)}</b><span>Saídas</span></div>
@@ -760,7 +794,7 @@ async function painelFinanceiro() {
           <div class="fin-linha total"><span>Resultado</span><span class="${e.saldo >= 0 ? 'pos' : 'neg'}">${brl(e.saldo)}</span></div>
         </div>`).join('') : '<div class="card vazio">Crie um evento para acompanhar o financeiro.</div>'}</div>
     </section>
-    <section class="secao"><div class="secao-titulo"><h2>Lançamentos gerais</h2><button class="btn mini sec" id="add-geral">＋</button></div>
+    <section class="secao"><div class="secao-titulo"><h2>Lançamentos gerais</h2><span class="pequeno suave" style="flex:1">todas as áreas</span><button class="btn mini sec" id="add-geral">＋</button></div>
       <div class="lista">${gerais.length ? gerais.map(linhaLanc).join('') : '<div class="vazio pequeno">Gastos e entradas que não são de um evento específico.</div>'}</div>
     </section>`,
   '<button class="btn mini" id="add-lanc">＋ Lançar</button>');
@@ -830,6 +864,253 @@ function formLancamento(l = {}, eventos = []) {
   });
 }
 
+// ================= as 4 áreas =================
+async function painelAreas() {
+  const [eventos, insc, interesses] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes'), api('GET', 'admin/interesses')]);
+  const hoje = hojeISO();
+  const info = (id) => {
+    if (id === 'conexao') {
+      const prox = proximasSegundas(1)[0];
+      return { texto: `Toda segunda, 20h · online<br>Próxima: ${prox === hoje ? 'hoje' : dataCurta(prox)}`, tag: '' };
+    }
+    if (id === 'consultoria') return { texto: 'Espaço reservado para o que vem aí', tag: `<span class="tag ouro">Em breve</span>${interesses.length ? ` <span class="tag">${interesses.length} interessada${interesses.length > 1 ? 's' : ''}</span>` : ''}` };
+    const evs = eventos.filter((e) => e.comunidade === id);
+    const prox = evs.find((e) => e.data >= hoje);
+    const ids = new Set(evs.map((e) => e.id));
+    const pend = insc.filter((i) => ids.has(i.evento_id) && i.status === 'pendente').length;
+    return {
+      texto: prox ? `Próximo: ${esc(prox.titulo)}<br>${dataCurta(prox.data)}${prox.hora ? ` às ${esc(prox.hora)}` : ''}` : 'Nenhum evento marcado',
+      tag: pend ? `<span class="tag alerta">${pend} a receber</span>` : '',
+    };
+  };
+  app.innerHTML = `
+    ${avisoDemo()}
+    <section class="hero" style="padding-top:8px">
+      ${avatarCarol()}
+      <h1>Olá, Carol 💛</h1>
+      <p class="bio">Por onde vamos começar hoje?</p>
+    </section>
+    <div class="areas secao">
+      ${Object.entries(AREAS).map(([id, a]) => { const i = info(id); return `
+        <a class="area" href="${a.href}">
+          ${seloArea(id)}
+          <h3>${esc(a.nome)}</h3>
+          <p>${i.texto}</p>
+          ${i.tag ? `<div>${i.tag}</div>` : ''}
+        </a>`; }).join('')}
+    </div>
+    <section class="secao pilha">
+      <a class="btn sec bloco" href="#/admin/locais">📍 Locais dos eventos</a>
+      <button class="btn perigo bloco" id="sair">Sair</button>
+    </section>`;
+  ligarDemo();
+  definirArea(null);
+  $('#sair').onclick = () => { token.set(null); rotear(); };
+}
+
+// ----- Conexão: toda segunda às 20h, online e gratuita -----
+function proximasSegundas(n) {
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); // hoje, se for segunda
+  return Array.from({ length: n }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + 7 * i); return isoLocal(x); });
+}
+async function dadosConexao() {
+  const [eventos, insc, contatos] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes'), api('GET', 'admin/contatos')]);
+  const linhas = eventos.filter((e) => e.comunidade === 'conexao');
+  const porData = Object.fromEntries(linhas.map((e) => [e.data, e]));
+  const presencas = (e) => (e ? insc.filter((i) => i.evento_id === e.id) : []);
+  const linkPadrao = [...linhas].sort((a, b) => b.data.localeCompare(a.data)).find((e) => e.link_online)?.link_online || '';
+  return { linhas, porData, presencas, linkPadrao, contatos };
+}
+async function garantirSegunda(data, d) {
+  if (d.porData[data]) return d.porData[data];
+  const novo = await api('POST', 'admin/eventos', { comunidade: 'conexao', titulo: 'Conexão', data, hora: '20:00', valor: 0,
+    modalidade: 'custo', publicado: 0, link_online: d.linkPadrao || null });
+  d.porData[data] = novo; d.linhas.push(novo);
+  return novo;
+}
+function textoLembrete(data, e, link) {
+  const quando = data === hojeISO() ? 'Hoje' : `Segunda (${dataCurta(data)})`;
+  return `💛 ${quando} às 20h tem *Conexão*!${e?.descricao ? `\nTema: ${e.descricao}` : ''}${link ? `\n\nEntre pelo link: ${link}` : ''}\n\nTe espero lá!\nCarol`;
+}
+function itemSegunda(data, e, n) {
+  return `<a class="item" href="#/admin/conexao/${data}" style="text-decoration:none;color:inherit">
+    ${seloData({ data, comunidade: 'conexao' })}
+    <div class="corpo"><strong>${e?.descricao ? esc(e.descricao) : 'Tema a definir'}</strong>
+      <small>${data === hojeISO() ? 'Hoje · ' : ''}20h · ${n} presença${n === 1 ? '' : 's'}</small></div>
+    <span class="suave">›</span></a>`;
+}
+async function painelConexao() {
+  const d = await dadosConexao();
+  const proximas = proximasSegundas(6);
+  const passadas = d.linhas.filter((e) => e.data < hojeISO()).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
+  app.innerHTML = `
+    ${avisoDemo()}
+    <a class="voltar" href="#/admin">← Áreas</a>
+    <div class="banner-evento conexao">
+      <span class="tag">Online · gratuito</span>
+      <h1 style="margin-top:10px">Conexão</h1>
+      <p style="opacity:.9;margin-top:4px">Toda segunda-feira às 20h</p>
+    </div>
+    <div class="card pilha">
+      <strong>Link da reunião</strong>
+      <div class="pix"><span style="flex:1">${d.linkPadrao ? esc(d.linkPadrao) : 'Nenhum link cadastrado ainda'}</span>
+        ${d.linkPadrao ? '<button class="btn mini" id="copiar-link">Copiar</button>' : ''}</div>
+      <button class="btn mini sec" id="alterar-link" style="align-self:flex-start">${d.linkPadrao ? 'Trocar link' : '＋ Cadastrar link (Meet, Zoom...)'}</button>
+    </div>
+    <section class="secao"><div class="secao-titulo"><h2>Próximas segundas</h2></div>
+      <div class="lista">${proximas.map((x) => itemSegunda(x, d.porData[x], d.presencas(d.porData[x]).length)).join('')}</div></section>
+    ${passadas.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
+      <div class="lista">${passadas.map((e) => itemSegunda(e.data, e, d.presencas(e).length)).join('')}</div></section>` : ''}`;
+  ligarDemo();
+  $('#copiar-link')?.addEventListener('click', () => copiar(d.linkPadrao, 'Link copiado!'));
+  $('#alterar-link').onclick = () => abrirSheet(`
+    <h2>Link da reunião</h2>
+    <p class="suave" style="margin-bottom:12px">Vale para esta e para as próximas segundas.</p>
+    <form id="f-link" class="pilha">
+      <label class="campo"><span>Link (Google Meet, Zoom...)</span><input name="link" type="url" required value="${esc(d.linkPadrao)}" placeholder="https://meet.google.com/..."></label>
+      <button class="btn bloco">Salvar</button>
+    </form>`, (s) => {
+    const f = $('#f-link', s);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const link = dadosForm(f).link;
+      try {
+        await garantirSegunda(proximas[0], d);
+        const futuras = d.linhas.filter((e) => e.data >= proximas[0]);
+        await Promise.all(futuras.map((e) => api('PUT', `admin/eventos/${e.id}`, { link_online: link })));
+        fecharSheet(); toast('Link salvo'); rotear();
+      } catch (err) { toast(err.message); }
+    };
+  });
+}
+async function painelConexaoDia(data) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return telaNaoEncontrada();
+  const d = await dadosConexao();
+  const e = d.porData[data];
+  const link = e?.link_online || d.linkPadrao;
+  const pres = d.presencas(e);
+  const presentes = new Set(pres.map((i) => i.contato_id));
+  const lembrete = textoLembrete(data, e, link);
+  app.innerHTML = `
+    ${avisoDemo()}
+    <a class="voltar" href="#/admin/conexao">← Conexão</a>
+    <div class="topo-painel"><div><h1>Conexão</h1><p class="suave">${dataLonga(data)} · 20h · online</p></div></div>
+    <form id="f-tema" class="card pilha">
+      <label class="campo"><span>Tema do encontro</span><input name="descricao" value="${esc(e?.descricao || '')}" placeholder="Ex.: Recomeços e o tempo de Deus"></label>
+      <label class="campo"><span>Link da reunião</span><input name="link_online" type="url" value="${esc(link)}" placeholder="https://meet.google.com/..."></label>
+      <button class="btn bloco">Salvar</button>
+    </form>
+    <section class="secao card pilha">
+      <h3>Lembrete</h3>
+      <div class="pix" style="white-space:pre-line;font-family:var(--sans);word-break:normal;overflow-wrap:anywhere">${esc(lembrete)}</div>
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(lembrete)}">Enviar no WhatsApp</a>
+      <button class="btn sec bloco" id="copiar-lembrete">Copiar lembrete</button>
+    </section>
+    <section class="secao">
+      <div class="secao-titulo"><h2>Presenças · ${pres.length}</h2><button class="btn mini" id="nova-pessoa">＋ Nova pessoa</button></div>
+      <input class="busca" type="search" id="busca" placeholder="Buscar contato">
+      <div class="lista" id="lista-pres"></div>
+    </section>`;
+  ligarDemo();
+  const desenhar = (q = '') => {
+    const lista = d.contatos.filter((c) => !q || `${c.nome} ${c.telefone}`.toLowerCase().includes(q.toLowerCase()))
+      .sort((a, b) => (presentes.has(b.id) - presentes.has(a.id)) || a.nome.localeCompare(b.nome));
+    $('#lista-pres').innerHTML = lista.length ? lista.map((c) => `
+      <div class="item"><div class="corpo"><strong>${esc(c.nome)}</strong><small>${esc(c.telefone || '')}</small></div>
+        <button class="btn mini ${presentes.has(c.id) ? 'verde' : 'sec'}" data-pres="${c.id}">${presentes.has(c.id) ? '✓ Participou' : 'Marcar'}</button></div>`).join('')
+      : '<div class="vazio">Nenhum contato encontrado.</div>';
+    app.querySelectorAll('[data-pres]').forEach((b) => { b.onclick = () => alternar(d.contatos.find((c) => c.id == b.dataset.pres)); });
+  };
+  const alternar = async (c) => {
+    try {
+      const linha = await garantirSegunda(data, d);
+      const ja = pres.find((i) => i.contato_id === c.id);
+      if (ja) await api('DELETE', `admin/inscricoes/${ja.id}`);
+      else await api('POST', 'admin/inscricoes', { evento_id: linha.id, contato_id: c.id, nome: c.nome, telefone: c.telefone, status: 'confirmado', valor: 0 });
+      rotear();
+    } catch (err) { toast(err.message); }
+  };
+  desenhar();
+  $('#busca').oninput = (ev) => desenhar(ev.target.value);
+  $('#copiar-lembrete').onclick = () => copiar(lembrete, 'Lembrete copiado!');
+  const f = $('#f-tema');
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    try {
+      const linha = await garantirSegunda(data, d);
+      await api('PUT', `admin/eventos/${linha.id}`, dadosForm(f));
+      toast('Salvo'); rotear();
+    } catch (err) { toast(err.message); }
+  };
+  $('#nova-pessoa').onclick = () => abrirSheet(`
+    <h2>Nova pessoa</h2>
+    <form id="f-np" class="pilha">
+      <label class="campo"><span>Nome</span><input name="nome" required></label>
+      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel"></label>
+      <button class="btn bloco">Salvar e marcar presença</button>
+    </form>`, (s) => {
+    const fp = $('#f-np', s);
+    fp.onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        const c = await api('POST', 'admin/contatos', { ...dadosForm(fp), origem: 'conexao' });
+        d.contatos.push(c); await alternar(c);
+      } catch (err) { toast(err.message); }
+    };
+  });
+}
+
+// ----- Consultoria: em breve, só lista de interessadas -----
+async function painelConsultoria() {
+  const lista = await api('GET', 'admin/interesses');
+  app.innerHTML = `
+    ${avisoDemo()}
+    <a class="voltar" href="#/admin">← Áreas</a>
+    <section class="hero">
+      <div style="display:flex;justify-content:center;margin-bottom:12px">${seloArea('consultoria', true)}</div>
+      <span class="tag ouro">Em breve</span>
+      <h1 style="margin-top:8px">Consultoria</h1>
+      <p class="bio">Espaço reservado para o acompanhamento individual que você está preparando. Por enquanto, anote aqui quem demonstrou interesse, para avisar quando abrir.</p>
+    </section>
+    <section class="secao">
+      <div class="secao-titulo"><h2>Interessadas · ${lista.length}</h2><button class="btn mini" id="add-int">＋ Anotar</button></div>
+      <div class="lista">${lista.length ? lista.map((i) => `
+        <div class="item"><div class="corpo" data-int="${i.id}"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || i.telefone || '')}</small></div>
+        ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}">💬</a>` : ''}</div>`).join('')
+        : '<div class="vazio">Ninguém anotado ainda.</div>'}</div>
+    </section>`;
+  ligarDemo();
+  $('#add-int').onclick = () => formInteresse();
+  app.querySelectorAll('[data-int]').forEach((x) => { x.onclick = () => formInteresse(lista.find((i) => i.id == x.dataset.int)); });
+}
+function formInteresse(i = {}) {
+  const novo = !i.id;
+  abrirSheet(`
+    <h2>${novo ? 'Anotar interessada' : esc(i.nome)}</h2>
+    <form id="f-int" class="pilha">
+      <label class="campo"><span>Nome</span><input name="nome" required value="${esc(i.nome || '')}"></label>
+      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(i.telefone || '')}"></label>
+      <label class="campo"><span>O que ela busca</span><textarea name="mensagem">${esc(i.mensagem || '')}</textarea></label>
+      <button class="btn bloco">Salvar</button>
+      ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar</button>'}
+    </form>`, (s) => {
+    const f = $('#f-int', s);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        if (novo) await api('POST', 'admin/interesses', { ...dadosForm(f), produto: 'consultoria' });
+        else await api('PUT', `admin/interesses/${i.id}`, dadosForm(f));
+        fecharSheet(); toast('Salvo'); rotear();
+      } catch (err) { toast(err.message); }
+    };
+    $('#apagar', s)?.addEventListener('click', async () => {
+      if (!(await confirmar('Apagar esta anotação?'))) return;
+      await api('DELETE', `admin/interesses/${i.id}`); fecharSheet(); rotear();
+    });
+  });
+}
+
 // ================= roteador =================
 async function rotear() {
   fecharSheet();
@@ -849,7 +1130,10 @@ async function rotear() {
     else if (a === 'consultoria') telaConsultoria();
     else if (a === 'admin') {
       if (!token.get()) return telaLogin();
-      if (!b) await painelInicio();
+      if (!b) await painelAreas();
+      else if (b === 'area') { definirArea(c); await painelInicio(); }
+      else if (b === 'conexao') await (c ? painelConexaoDia(c) : painelConexao());
+      else if (b === 'consultoria') await painelConsultoria();
       else if (b === 'agenda') await painelAgenda();
       else if (b === 'contatos') await painelContatos();
       else if (b === 'locais') await painelLocais();
