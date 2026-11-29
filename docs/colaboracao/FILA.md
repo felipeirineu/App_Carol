@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C2** (migrações versionadas). C1 publicada pelo Claude em 29/11 (PR #1).
+`VEZ: CODEX` — **C3** (exportar o financeiro). C1 e C2 publicadas pelo Claude em 29/11 (PRs #1 e #2).
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -32,7 +32,7 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **1/3** (C1).
+Contador de entregas desde a última revisão: **2/3** (C1, C2). Depois da C3: revisão geral.
 
 ## Fila aprovada
 
@@ -48,7 +48,7 @@ Testes automáticos da API (`functions/api/[[route]].js`) rodando com Wrangler e
 
 Aceite: `npm run test:api` passa localmente e no CI; nenhum dado real.
 
-### C2 — Migrações versionadas
+### ✅ C2 — Migrações versionadas (publicada em 29/11)
 
 Trocar o `schema.sql` único por `database/migrations/0001_inicial.sql` (estado atual, incluindo `link_online` **e todos os índices** de `schema.sql`, que agora fazem parte do orçamento de leitura) e um script `npm run db:migrate:local`. As duas suítes de `tests/api*.test.js` passam a criar o banco pelas migrações. Documentar no README como aplicar no remoto, **sem aplicar**.
 
