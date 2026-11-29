@@ -36,6 +36,8 @@ Medido em D1 local com dados de **5 anos de uso** (300 eventos, incluindo 260 se
 | `GET admin/lancamentos?ano=` | 400 (ano com 400 lançamentos) | 1 por lançamento do ano |
 | `GET admin/lancamentos?evento_id=` | 27 | 200 |
 
+As rotas de diagnóstico `GET dev/estado` e `GET dev/tabelas` têm orçamentos de 0 e 20 linhas, respectivamente.
+
 ## Percurso completo
 
 Login → área → agenda → inscritas → contatos → financeiro → agenda → áreas → Mulheres de Propósito → dia do encontro → Consultoria:

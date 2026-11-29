@@ -84,6 +84,17 @@ async function linhasLidas(rota) {
   return n;
 }
 
+test('sem DEV_SENHA, o login válido só emite o papel Carol', async () => {
+  const login = (senha) => fetch(`${origem}/api/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ senha }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const carol = await login(senha);
+  assert.equal(carol.status, 200);
+  assert.equal((await carol.json()).papel, 'carol');
+  assert.equal((await login('dev')).status, 401);
+});
+
 const ano = new Date().getFullYear();
 const orcamento = [
   ['eventos', 1000],

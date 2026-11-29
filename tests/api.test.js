@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,6 +11,8 @@ import { after, before, test } from 'node:test';
 
 const wrangler = fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url));
 const senha = randomUUID();
+const senhaDev = randomUUID();
+const segredo = randomUUID();
 const ambiente = { ...process.env, WRANGLER_SEND_METRICS: 'false', FORCE_COLOR: '0' };
 let pasta;
 let servidor;
@@ -41,7 +43,7 @@ before(async () => {
 
   const dev = executarWrangler([
     'pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', '0', '--persist-to', pasta,
-    '--binding', `ADMIN_SENHA=${senha}`, `TOKEN_SEGREDO=${randomUUID()}`,
+    '--binding', `ADMIN_SENHA=${senha}`, `TOKEN_SEGREDO=${segredo}`, `DEV_SENHA=${senhaDev}`,
   ]);
   servidor = dev.processo;
   servidorFechado = dev.fechado;
@@ -61,6 +63,7 @@ before(async () => {
   }
   assert.ok(origem, dev.saida());
   const login = await api('POST', '/login', 200, { senha });
+  assert.equal(login.papel, 'carol');
   assert.equal(typeof login.token, 'string');
   assert.ok(login.token.length > 0);
   token = login.token;
@@ -77,9 +80,9 @@ after(async () => {
   }
 });
 
-async function api(method, rota, status, dados, autenticado = false) {
+async function api(method, rota, status, dados, sessao) {
   const headers = {};
-  if (autenticado) headers.authorization = `Bearer ${token}`;
+  if (sessao) headers.authorization = `Bearer ${sessao}`;
   if (dados !== undefined) headers['content-type'] = 'application/json';
 
   const resposta = await fetch(`${origem}/api${rota}`, {
@@ -94,13 +97,50 @@ async function api(method, rota, status, dados, autenticado = false) {
 }
 
 function admin(method, rota, status, dados) {
-  return api(method, `/admin/${rota}`, status, dados, true);
+  return api(method, `/admin/${rota}`, status, dados, token);
 }
 
 test('autentica com a senha do teste e rejeita senha incorreta e acesso sem token', async () => {
   assert.deepEqual(await api('POST', '/login', 401, { senha: randomUUID() }), { erro: 'Senha incorreta.' });
   await api('GET', '/admin/eventos', 401);
   assert.ok(Array.isArray(await admin('GET', 'eventos', 200)));
+});
+
+test('protege as rotas de desenvolvedor e preserva a sessão antiga da Carol', async () => {
+  await api('GET', '/dev/estado', 401);
+  for (const rota of ['estado', 'tabelas']) await api('GET', `/dev/${rota}`, 403, undefined, token);
+  const exp = String(Date.now() + 60_000);
+  const assinatura = createHmac('sha256', segredo).update(exp).digest('base64').replace(/[+/=]/g, '');
+  const legado = `${exp}.${assinatura}`;
+  await api('GET', '/admin/eventos', 200, undefined, legado);
+  await api('GET', '/dev/estado', 403, undefined, legado);
+});
+
+test('login dev permite gestão e diagnóstico dentro do orçamento', async () => {
+  const login = await api('POST', '/login', 200, { senha: senhaDev });
+  assert.equal(login.papel, 'dev');
+  assert.match(login.token, /^\d{13}\.dev\.[A-Za-z0-9_-]{43}$/);
+  await api('GET', '/admin/eventos', 200, undefined, login.token);
+  const estado = await api('GET', '/dev/estado', 200, undefined, login.token);
+  assert.ok(Math.abs(Date.now() - Date.parse(estado.hora_servidor)) < 60_000);
+
+  const contatos = [];
+  for (let i = 0; i < 25; i++) contatos.push(await admin('POST', 'contatos', 201, { nome: 'Contato sintético' }));
+  try {
+    const resposta = await fetch(`${origem}/api/dev/tabelas`, {
+      headers: { authorization: `Bearer ${login.token}` }, signal: AbortSignal.timeout(10_000),
+    });
+    assert.equal(resposta.status, 200);
+    const linhas = resposta.headers.get('x-d1-linhas-lidas');
+    assert.match(linhas, /^\d+$/);
+    assert.ok(Number(linhas) <= 20, `Leu ${linhas} linhas`);
+    const tabelas = await resposta.json();
+    assert.deepEqual(Object.keys(tabelas).sort(),
+      ['contatos', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais']);
+    assert.equal(tabelas.contatos, contatos.at(-1).id);
+  } finally {
+    for (const contato of contatos) await admin('DELETE', `contatos/${contato.id}`, 200);
+  }
 });
 
 const casos = [

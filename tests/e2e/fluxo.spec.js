@@ -9,9 +9,9 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }) => { expect(page.erros, 'erros de JavaScript na página').toEqual([]); });
 
-async function entrar(page) {
+async function entrar(page, senha = 'demo') {
   await page.goto('/#/admin');
-  await page.getByLabel('Senha').fill('demo');
+  await page.getByLabel('Senha').fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
   // Palavra do dia aparece no primeiro acesso do dia
@@ -135,3 +135,38 @@ test('Conexão é um projeto com agenda própria', async ({ page }) => {
   await expect(page.locator('.card h3', { hasText: 'Encontro Conexão' })).toBeVisible();
   await expect(page.locator('.card h3', { hasText: 'Encontro Prósperas' })).toHaveCount(0);
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`Carol não vê nem abre a área do desenvolvedor (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await entrar(page);
+    const entrada = page.getByRole('link', { name: 'Desenvolvedor' });
+    await expect(entrada).toHaveCount(0);
+    await page.evaluate(() => { location.hash = '#/dev'; });
+    await expect(page).toHaveURL(/#\/admin$/);
+    await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
+    await expect(entrada).toHaveCount(0);
+  });
+
+  test(`desenvolvedor acessa diagnóstico e Palavras do dia (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await entrar(page, 'dev');
+    await page.getByRole('link', { name: 'Desenvolvedor' }).click();
+    await expect(page).toHaveURL(/#\/dev$/);
+    await expect(page.getByRole('heading', { name: 'Desenvolvedor' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tamanho aproximado das tabelas' })).toBeVisible();
+    await expect(page.getByText('Modo demonstração', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar memória das consultas' }).click();
+    await expect(page.getByRole('status')).toContainText('Memória das consultas limpa.');
+    await page.getByRole('button', { name: 'Navegar pelas Palavras do dia' }).click();
+    const folha = page.getByRole('dialog');
+    await expect(folha.getByText(/^Palavra 1 de \d+$/)).toBeVisible();
+    await folha.getByRole('button', { name: 'Próxima' }).click();
+    await expect(folha.getByText(/^Palavra 2 de \d+$/)).toBeVisible();
+    await folha.getByRole('button', { name: 'Fechar' }).click();
+    await page.getByRole('link', { name: 'Áreas', exact: true }).click();
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Desenvolvedor' })).toHaveCount(0);
+  });
+}

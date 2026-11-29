@@ -5,6 +5,36 @@
 
 ## Histórico
 
+### 2026-11-29 — C5 — Relatório
+
+#### Produzido
+
+- Área **Desenvolvedor** com acesso pelo login existente. O papel é assinado no token e conferido pela API. Sessões anteriores continuam válidas como Carol.
+- Diagnóstico com versão, hora do servidor, leituras do D1 e orçamento por rota, tamanho aproximado das tabelas, ferramentas de manutenção, navegação pelas 43 Palavras do dia e os últimos 20 erros de JavaScript em memória.
+- A consulta de tamanho usa o maior ID de cada tabela. O README documenta o segredo opcional `DEV_SENHA`.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:api` passou nos 21 casos em D1 local, incluindo login dev, 403 para Carol, sessão legada, segredo ausente e limite de 20 linhas para consultar o tamanho das tabelas.
+- Os 16 casos do projeto Android passaram com Chromium local, incluindo os fluxos da Carol e do desenvolvedor em claro e escuro. O projeto iPhone parou na abertura do WebKit, que está ausente no ambiente local.
+
+#### Limitações
+
+- O maior ID é uma estimativa do tamanho e pode incluir lacunas de exclusões. O registro de erros conserva horário, tipo e, quando disponível, arquivo e linha. Mensagens e dados de formulários ficam fora do registro.
+
+#### Pendências
+
+- Confirmar os testes de tela no WebKit pelo GitHub Actions.
+- A habilitação em produção depende da configuração autorizada de `DEV_SENHA` no Cloudflare Pages.
+
+### 2026-11-29 — C5 — Plano
+
+- Em `functions/api/[[route]].js`, assinar o papel na sessão, preservar as sessões antigas da Carol e exigir papel dev para estado e tamanho aproximado das tabelas.
+- Em `public/js/app.js`, `public/js/demo.js` e `public/css/app.css`, integrar a área privada ao login, mostrar diagnósticos e ferramentas no padrão iOS e manter métricas e erros em memória. Sincronizar a versão em `public/sw.js`.
+- Documentar o segredo opcional no README e o orçamento das rotas em `docs/DESEMPENHO.md`.
+- Aceite em `tests/api*.test.js` e `tests/e2e/fluxo.spec.js`: validar login dev, compatibilidade da Carol, 403 nas rotas dev, segredo ausente, até 20 linhas lidas e acesso pela interface em claro e escuro. Rodar check, API e e2e.
+
 ### 2026-11-29 — C4 — Relatório
 
 #### Produzido

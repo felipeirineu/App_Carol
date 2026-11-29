@@ -1,10 +1,10 @@
 import { demoApi, resetDemo } from './demo.js';
-import { palavraDoDia, TRADUCAO } from './palavras.js';
+import { PALAVRAS, palavraDoDia, TRADUCAO } from './palavras.js';
 
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v11';
+const VERSAO_APP = 'carol-v12';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -99,9 +99,51 @@ const dadosForm = (f) => Object.fromEntries(new FormData(f).entries());
 
 // ================= API (Cloudflare D1 ou modo demonstração) =================
 let MODO_DEMO = false;
+const leiturasD1 = new Map();
+const errosJs = [];
+function registrarErroJs(tipo, arquivo = '', linha = 0) {
+  const dados = [tipo, arquivo && `${arquivo}:${linha}`].filter(Boolean);
+  errosJs.unshift(`${new Date().toISOString()} · ${dados.join(' · ')}`);
+  if (errosJs.length > 20) errosJs.pop();
+}
+function tipoErro(erro, padrao) {
+  const nome = erro?.name;
+  return ['TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'URIError', 'EvalError'].includes(nome) ? nome : padrao;
+}
+addEventListener('error', (e) => {
+  // Registre apenas tipo e localização dos scripts do app. Mensagens podem incluir dados do formulário.
+  const arquivo = ['app.js', 'demo.js', 'palavras.js'].find((nome) =>
+    new URL(`js/${nome}`, document.baseURI).href === e.filename);
+  registrarErroJs(tipoErro(e.error, 'Erro de JavaScript'), arquivo, e.lineno);
+});
+addEventListener('unhandledrejection', (e) => registrarErroJs(tipoErro(e.reason, 'Rejeição de promessa')));
+
+const orcamentosD1 = {
+  'GET admin/eventos': '1.000',
+  'GET admin/eventos/:id': '500',
+  'GET admin/inscricoes?evento_id=': '500',
+  'GET admin/contatos': '1 por contato',
+  'GET admin/interesses': '1 por interessada',
+  'GET admin/resumo?ano=': '3.000',
+  'GET admin/lancamentos?ano=': '1 por lançamento do ano',
+  'GET admin/lancamentos?evento_id=': '200',
+  'GET dev/estado': '0',
+  'GET dev/tabelas': '20',
+};
+function registrarLeitura(metodo, caminho, resposta) {
+  const cabecalho = resposta.headers.get('x-d1-linhas-lidas');
+  if (cabecalho === null || !/^\d+$/.test(cabecalho)) return;
+  const [rota, consulta] = caminho.split('?');
+  const busca = new URLSearchParams(consulta);
+  const parametro = busca.has('evento_id') ? '?evento_id=' : (busca.has('ano') ? '?ano=' : '');
+  const chave = `${metodo} ${rota.replace(/\/\d+$/, '/:id')}${parametro}`;
+  leiturasD1.set(chave, (leiturasD1.get(chave) || 0) + Number(cabecalho));
+}
+
 async function detectarBackend() {
   try {
     const r = await fetch('api/saude', { cache: 'no-store' });
+    registrarLeitura('GET', 'saude', r);
     MODO_DEMO = !(r.ok && (await r.json()).ok);
   } catch (e) { MODO_DEMO = true; }
 }
@@ -109,6 +151,10 @@ const token = {
   get: () => { try { return localStorage.getItem('carol-token'); } catch (e) { return token.mem; } },
   set: (v) => { token.mem = v; try { v ? localStorage.setItem('carol-token', v) : localStorage.removeItem('carol-token'); } catch (e) { /* ok */ } },
 };
+function sessaoDev() {
+  const atual = token.get();
+  return MODO_DEMO ? atual === 'demo.dev' : /^\d{13}\.dev\.[A-Za-z0-9_-]{43}$/.test(atual);
+}
 // Memória das consultas: trocar de aba não volta ao banco. Qualquer alteração (POST/PUT/DELETE)
 // limpa a memória; sem alteração, os dados valem por 5 minutos. Cada leitura no D1 conta na cota diária.
 const MEMORIA_MS = 5 * 60 * 1000;
@@ -124,15 +170,20 @@ async function api(metodo, caminho, corpo) {
   return dados;
 }
 async function chamarApi(metodo, caminho, corpo) {
-  if (MODO_DEMO) return demoApi(metodo, `/api/${caminho}`, corpo);
+  if (MODO_DEMO) return demoApi(metodo, `/api/${caminho}`, corpo, token.get());
   const r = await fetch(`api/${caminho}`, {
     method: metodo,
     headers: { 'content-type': 'application/json', ...(token.get() ? { authorization: `Bearer ${token.get()}` } : {}) },
     body: corpo ? JSON.stringify(corpo) : undefined,
   });
+  registrarLeitura(metodo, caminho, r);
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && caminho.startsWith('admin')) { token.set(null); location.hash = '#/admin'; }
-  if (!r.ok) throw new Error(j.erro || 'Algo deu errado. Tente de novo.');
+  if (r.status === 401 && /^(admin|dev)\//.test(caminho)) {
+    token.set(null);
+    memoria.clear();
+    location.hash = '#/admin';
+  }
+  if (!r.ok) throw Object.assign(new Error(j.erro || 'Algo deu errado. Tente de novo.'), { status: r.status });
   return j;
 }
 
@@ -958,7 +1009,10 @@ function formLancamento(l = {}, eventos = []) {
 
 // ================= as 5 áreas =================
 async function painelAreas() {
-  const [eventos, interesses] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/interesses')]);
+  const [eventos, interesses, acessoDev] = await Promise.all([
+    api('GET', 'admin/eventos'), api('GET', 'admin/interesses'),
+    sessaoDev() && chamarApi('GET', 'dev/estado').then(() => true, () => false),
+  ]);
   const hoje = hojeISO();
   const info = (id) => {
     if (id === 'proposito') {
@@ -998,12 +1052,87 @@ async function painelAreas() {
     <section class="secao pilha">
       <a class="btn sec bloco" href="#/admin/locais">${ic('local')}Locais dos eventos</a>
       <button class="btn perigo bloco" id="sair">${ic('sair')}Sair</button>
+      ${acessoDev ? `<div class="lista"><a class="item item-dev" href="#/dev">Desenvolvedor${ic('seta', 'p')}</a></div>` : ''}
     </section>`;
   ligarDemo();
   definirArea(null);
-  $('#sair').onclick = () => { token.set(null); rotear(); };
+  $('#sair').onclick = () => { token.set(null); memoria.clear(); rotear(); };
   $('#abrir-palavra').onclick = mostrarPalavra;
   if (palavraVista.get() !== hojeISO()) mostrarPalavra();
+}
+
+// ----- Diagnóstico do desenvolvedor -----
+async function painelDesenvolvedor() {
+  let estado;
+  try {
+    // Confirme o papel no servidor a cada entrada, mesmo se houver dados em memória.
+    estado = await chamarApi('GET', 'dev/estado');
+  } catch (err) {
+    if (err.status !== 401 && err.status !== 403) throw err;
+    location.hash = '#/admin';
+    return;
+  }
+  const tabelas = await api('GET', 'dev/tabelas');
+  if (location.hash.replace(/^#\/?/, '').split('/')[0] !== 'dev' || !sessaoDev()) return;
+
+  const linha = (rotulo, valor, detalhe = '') => `<div class="item dev-dado"><div><strong>${esc(rotulo)}</strong>
+    ${detalhe ? `<small class="suave">${esc(detalhe)}</small>` : ''}</div><span>${esc(valor)}</span></div>`;
+  const grupo = (titulo, linhas) => `<section class="secao"><div class="secao-titulo"><h2>${titulo}</h2></div>
+    <div class="lista">${linhas}</div></section>`;
+  const hora = estado.hora_servidor ? new Date(estado.hora_servidor).toLocaleString('pt-BR') : 'Indisponível na demonstração';
+  const numero = (n) => n.toLocaleString('pt-BR');
+  app.innerHTML = `
+    <div class="barra-area"><a class="voltar" href="#/admin">${ic('voltar')}Áreas</a></div>
+    <h1>Desenvolvedor</h1>
+    ${grupo('Estado', linha('Versão', VERSAO_APP) + linha('Banco', MODO_DEMO ? 'Modo demonstração' : 'D1')
+      + linha('Hora do servidor', hora))}
+    ${grupo('Leituras do D1 nesta sessão', [...leiturasD1].sort(([a], [b]) => a.localeCompare(b)).map(([rota, total]) =>
+      linha(rota, numero(total), orcamentosD1[rota] ? `Orçamento por chamada: ${orcamentosD1[rota]}` : '')).join('')
+      || '<p class="item suave">Nenhuma leitura registrada.</p>')}
+    ${grupo('Tamanho aproximado das tabelas', Object.entries(tabelas).map(([nome, max]) =>
+      linha(nome, numero(max), 'Maior ID')).join(''))}
+    ${grupo('Ferramentas', `
+      <button class="item item-dev" id="dev-limpar" type="button">Limpar memória das consultas</button>
+      <button class="item item-dev" id="dev-atualizar" type="button">Atualizar o app</button>
+      <a class="item item-dev" href="#/parabens">Rever tela de presente${ic('seta', 'p')}</a>
+      <button class="item item-dev" id="dev-palavras" type="button">Navegar pelas Palavras do dia</button>`)}
+    ${grupo('Erros recentes de JavaScript', errosJs.length
+      ? errosJs.map((erro) => `<p class="item pequeno">${esc(erro)}</p>`).join('')
+        + '<button class="item item-dev" id="dev-copiar-erros" type="button">Copiar erros</button>'
+      : '<p class="item suave">Nenhum erro nesta sessão.</p>')}`;
+
+  $('#dev-limpar').onclick = () => { memoria.clear(); toast('Memória das consultas limpa.'); };
+  $('#dev-atualizar').onclick = async () => {
+    try {
+      if ('caches' in window) {
+        const nomes = (await caches.keys()).filter((nome) => /^carol-v\d+$/.test(nome));
+        await Promise.all(nomes.map((nome) => caches.delete(nome)));
+      }
+      location.reload();
+    } catch {
+      toast('Não foi possível atualizar o app.');
+    }
+  };
+  $('#dev-palavras').onclick = () => navegarPalavras(0);
+  $('#dev-copiar-erros')?.addEventListener('click', () => copiar(errosJs.join('\n')));
+}
+
+function navegarPalavras(indice) {
+  const p = PALAVRAS[indice];
+  abrirSheet(`
+    <div class="palavra">
+      <span class="eyebrow">Palavra ${indice + 1} de ${PALAVRAS.length}</span>
+      <p class="frase">${esc(p.frase)}</p>
+      <blockquote><p>“${esc(p.texto)}”</p><cite>${esc(p.ref)} · ${esc(TRADUCAO)}</cite></blockquote>
+    </div>
+    <div class="linha-btns secao">
+      <button class="btn sec" type="button" id="palavra-anterior" ${indice === 0 ? 'disabled' : ''}>Anterior</button>
+      <button class="btn sec" type="button" id="palavra-proxima" ${indice === PALAVRAS.length - 1 ? 'disabled' : ''}>Próxima</button>
+      <button class="btn sec" type="button" data-fechar>Fechar</button>
+    </div>`, (s) => {
+    $('#palavra-anterior', s).onclick = () => navegarPalavras(indice - 1);
+    $('#palavra-proxima', s).onclick = () => navegarPalavras(indice + 1);
+  });
 }
 
 // ----- Palavra do dia: aparece uma vez por dia ao abrir o app -----
@@ -1268,6 +1397,10 @@ async function rotear() {
     else if (a === 'c') await telaComunidade(b);
     else if (a === 'e') await telaEvento(b);
     else if (a === 'consultoria') telaConsultoria();
+    else if (a === 'dev') {
+      if (!sessaoDev()) { location.hash = '#/admin'; return; }
+      await painelDesenvolvedor();
+    }
     else if (a === 'admin') {
       if (!token.get()) return telaLogin();
       if (!b) await painelAreas();

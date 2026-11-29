@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C5** (área do desenvolvedor). C1 a C4 publicadas pelo Claude em 29/11 (PRs #1 a #4). C5 e C6 aprovadas pelo Felipe em 29/11.
+`VEZ: CODEX` — **C6** (cópia de segurança, dentro da área do desenvolvedor). C1 a C5 publicadas pelo Claude em 29/11 (PRs #1 a #5).
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -32,7 +32,7 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **1/3** (C4).
+Contador de entregas desde a última revisão: **2/3** (C4, C5).
 
 **Revisão geral de 29/11 (depois de C1, C2 e C3):** capturas de Áreas, Agenda, Financeiro e Conexão no iPhone, claro e escuro; nenhum erro de JavaScript; `AGENTS.md` conferido (login em todas as rotas `/api/admin/*`, parte pública desligada, sem consulta de estrutura, sem dados reais fora do `demo.js`). Problemas pequenos, resolvidos pelo Claude: valores em reais do Financeiro quebravam linha no iPhone (agora numa linha, com teste de tela); dois emojis em botões da parte pública trocados por ícones; proteção contra fórmula estendida à planilha de contatos.
 
@@ -72,7 +72,7 @@ Como no app da Brigaderia (`AppUpdate`): quando o service worker baixar uma vers
 
 Aceite: teste de tela que simula a troca de versão (aviso aparece e o toque recarrega); `npm run check`, `test:api` e `test:e2e` verdes.
 
-### C5 — Área do desenvolvedor (só para o Felipe)
+### ✅ C5 — Área do desenvolvedor (só para o Felipe) (publicada em 29/11)
 
 Uma área técnica que **a Carol nunca vê**, para não confundir.
 

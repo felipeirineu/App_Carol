@@ -71,12 +71,26 @@ function falha(msg) { const e = new Error(msg); throw e; }
 
 export function resetDemo() { memoria = semente(); salvar(); }
 
-export async function demoApi(metodo, caminho, corpo = {}) {
+export async function demoApi(metodo, caminho, corpo = {}, sessao) {
   const db = banco();
   const [rota, consulta = ''] = caminho.replace(/^\/api\//, '').split('?');
   const [area, rec, id] = rota.split('/');
   const busca = new URLSearchParams(consulta);
-  if (area === 'login') return { token: 'demo' };
+  if (area === 'login') {
+    const papel = corpo.senha === 'dev' ? 'dev' : 'carol';
+    return { token: `demo.${papel}`, papel };
+  }
+
+  if (area === 'dev') {
+    if (sessao !== 'demo.dev') falha('Acesso restrito.');
+    if (rec === 'estado') return { hora_servidor: null };
+    if (rec === 'tabelas') {
+      return Object.fromEntries(['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses'].map(
+        (nome) => [nome, db[nome].reduce((maior, item) => Math.max(maior, item.id), 0)],
+      ));
+    }
+    falha('Rota não encontrada.');
+  }
 
   if (area === 'public') {
     if (rec === 'eventos' && !id) return db.eventos.filter((e) => e.publicado && e.data >= hoje(-1)).sort(porData).map((e) => comLocal(db, e));

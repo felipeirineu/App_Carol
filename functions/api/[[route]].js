@@ -1,5 +1,5 @@
 // API do app (Cloudflare Pages Functions + D1).
-// Rotas públicas: /api/public/*   Rotas da Carol (com login): /api/admin/*
+// Rotas públicas: /api/public/*   Gestão: /api/admin/*   Diagnóstico: /api/dev/*
 
 const CAMPOS = {
   locais: ['nome', 'endereco', 'cidade', 'maps_url', 'capacidade', 'observacoes'],
@@ -46,6 +46,8 @@ export async function onRequest(ctx) {
   const { db, total } = medir(ctx.env.DB);
   const resposta = await rotear({ ...ctx, env: { ...ctx.env, DB: db } });
   resposta.headers.set('x-d1-linhas-lidas', String(total.linhas));
+  const [area] = [].concat(ctx.params.route || []);
+  if (area === 'login' || area === 'dev') resposta.headers.set('cache-control', 'no-store');
   return resposta;
 }
 
@@ -58,8 +60,13 @@ async function rotear({ request, env, params }) {
     if (partes[0] === 'saude') return json({ ok: true });
     if (partes[0] === 'login' && metodo === 'POST') return login(env, corpo);
     if (partes[0] === 'public') return publico(env, metodo, partes.slice(1), corpo);
-    if (partes[0] === 'admin') {
-      if (!(await tokenValido(env, request))) return erro('Faça login novamente.', 401);
+    if (partes[0] === 'admin' || partes[0] === 'dev') {
+      const papel = await papelDaSessao(env, request);
+      if (!papel) return erro('Faça login novamente.', 401);
+      if (partes[0] === 'dev') {
+        if (papel !== 'dev') return erro('Acesso restrito.', 403);
+        return await desenvolvedor(env.DB, metodo, partes.slice(1));
+      }
       return admin(env, metodo, partes.slice(1), corpo, new URL(request.url).searchParams);
     }
     return erro('Rota não encontrada.', 404);
@@ -69,23 +76,51 @@ async function rotear({ request, env, params }) {
 }
 
 // ---------- login ----------
-async function hmac(segredo, texto) {
-  const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(segredo),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const assin = await crypto.subtle.sign('HMAC', chave, new TextEncoder().encode(texto));
-  return btoa(String.fromCharCode(...new Uint8Array(assin))).replace(/[+/=]/g, '');
+const encoder = new TextEncoder();
+const base64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+
+function chaveHmac(segredo) {
+  return crypto.subtle.importKey('raw', encoder.encode(segredo), { name: 'HMAC', hash: 'SHA-256' },
+    false, ['sign', 'verify']);
 }
 async function login(env, { senha }) {
   if (!env.ADMIN_SENHA || !env.TOKEN_SEGREDO) return erro('Senha do painel ainda não configurada.', 500);
-  if (senha !== env.ADMIN_SENHA) return erro('Senha incorreta.', 401);
-  const exp = String(Date.now() + 1000 * 60 * 60 * 24 * 60); // 60 dias
-  return json({ token: `${exp}.${await hmac(env.TOKEN_SEGREDO, exp)}` });
+  const papel = senha === env.ADMIN_SENHA ? 'carol' : (env.DEV_SENHA && senha === env.DEV_SENHA ? 'dev' : null);
+  if (!papel) return erro('Senha incorreta.', 401);
+  const exp = Date.now() + 1000 * 60 * 60 * 24 * 60;
+  const dados = `${exp}.${papel}`;
+  const assin = await crypto.subtle.sign('HMAC', await chaveHmac(env.TOKEN_SEGREDO), encoder.encode(dados));
+  return json({ token: `${dados}.${base64(assin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`, papel });
 }
-async function tokenValido(env, request) {
-  const t = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  const [exp, assin] = t.split('.');
-  if (!exp || !assin || Number(exp) < Date.now() || !env.TOKEN_SEGREDO) return false;
-  return assin === (await hmac(env.TOKEN_SEGREDO, exp));
+async function papelDaSessao(env, request) {
+  const partes = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').split('.');
+  const [exp, papel, assin] = partes;
+  if (!/^\d{13}$/.test(exp) || Number(exp) <= Date.now() || !env.TOKEN_SEGREDO) return null;
+
+  // Sessões emitidas antes dos papéis continuam válidas apenas como Carol.
+  if (partes.length === 2 && /^[A-Za-z0-9]{1,43}$/.test(papel)) {
+    const anterior = await crypto.subtle.sign('HMAC', await chaveHmac(env.TOKEN_SEGREDO), encoder.encode(exp));
+    return papel === base64(anterior).replace(/[+/=]/g, '') ? 'carol' : null;
+  }
+  if (partes.length !== 3 || (papel !== 'carol' && (papel !== 'dev' || !env.DEV_SENHA))
+    || !/^[A-Za-z0-9_-]{43}$/.test(assin)) return null;
+  const bytes = Uint8Array.from(atob(assin.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const valido = await crypto.subtle.verify('HMAC', await chaveHmac(env.TOKEN_SEGREDO),
+    bytes, encoder.encode(`${exp}.${papel}`));
+  return valido ? papel : null;
+}
+
+async function desenvolvedor(db, metodo, [recurso, ...resto]) {
+  if (metodo !== 'GET' || resto.length) return erro('Rota não encontrada.', 404);
+  if (recurso === 'estado') return json({ hora_servidor: new Date().toISOString() });
+  if (recurso === 'tabelas') {
+    const tamanhos = await Promise.all(Object.keys(CAMPOS).map(async (tabela) => {
+      const { ultimo_id } = await db.prepare(`SELECT MAX(id) AS ultimo_id FROM ${tabela}`).first();
+      return [tabela, ultimo_id ?? 0];
+    }));
+    return json(Object.fromEntries(tamanhos));
+  }
+  return erro('Rota não encontrada.', 404);
 }
 
 // ---------- público ----------
