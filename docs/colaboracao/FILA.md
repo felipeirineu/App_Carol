@@ -111,9 +111,16 @@ Como o workflow "Homologação D1" da Brigaderia: um workflow manual (`workflow_
 
 Aceite: workflow validado em D1 local/efêmero no CI; documentação passo a passo em `docs/PUBLICAR.md`.
 
-### C8 — Importar contatos de uma planilha
+### C8 — Importar contatos do celular
 
-Na aba Contatos, "Importar planilha" (CSV exportado do Google Contatos, Excel ou Numbers): prévia com as linhas, detecção de repetidos pelo telefone e confirmação antes de gravar. Gravação em lotes, dentro do orçamento de `docs/DESEMPENHO.md`. Sem fórmulas, com limite de linhas por importação.
+A Carol tem os contatos no iPhone. Na aba Contatos, botão **"Importar contatos"**:
 
-Aceite: testes da API (lote, repetidos, limite) e teste de tela da prévia e confirmação, claro e escuro.
+- **Arquivo vCard (.vcf)** — caminho principal no iPhone: no app Contatos, ela cria uma lista (ex.: "Meninas"), toca e segura → **Exportar** → salva em Arquivos, e escolhe o arquivo no app. Ler vários contatos num só arquivo (vCard 3.0 e 4.0, `FN`, `N`, `TEL`, `EMAIL`; ignorar foto e demais campos; acentos em UTF-8 e quoted-printable).
+- **Planilha CSV** (Google Contatos, Excel, Numbers), com o mesmo fluxo.
+- **"Escolher dos contatos"** (Contact Picker API, `navigator.contacts.select`) **só quando o aparelho oferecer** (detectar o recurso; hoje funciona no Chrome do Android). Sem o recurso, o botão não aparece.
+- **Prévia com caixinhas** para escolher quem entra (todas marcadas por padrão), com busca por nome. Telefones normalizados; quem já existe (mesmo telefone) aparece como "já cadastrada" e fica desmarcada.
+- Campo para escolher a **comunidade** das importadas (ou nenhuma). `origem = 'importacao'`.
+- Gravação **em lotes** numa rota nova (`POST /api/admin/contatos/importar`, até 200 por chamada, com `INSERT` em lote e checagem de repetidos por telefone com índice), dentro do orçamento de `docs/DESEMPENHO.md`. Limite de 2.000 contatos por importação.
+- Nenhum contato sai do aparelho antes de ela confirmar.
 
+Aceite: testes da API (lote, repetidos, limite, orçamento de leitura) e testes de tela com um `.vcf` e um `.csv` de exemplo (dados fictícios), claro e escuro.
