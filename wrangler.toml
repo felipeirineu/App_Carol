@@ -1,0 +1,13 @@
+name = "app-carol"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "app-carol"
+# Troque pelo ID mostrado em: npx wrangler d1 create app-carol
+database_id = "COLOQUE-AQUI-O-ID-DO-D1"
+
+# Segredos (não ficam no código):
+#   npx wrangler pages secret put ADMIN_SENHA   -> senha do painel da Carol
+#   npx wrangler pages secret put TOKEN_SEGREDO -> texto aleatório longo para assinar o login

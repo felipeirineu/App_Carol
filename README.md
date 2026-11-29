@@ -1,1 +1,80 @@
-# App_Carol
+# App Caroline Vessani
+
+App (PWA) da Carol para as comunidades **Mais perto de Deus** e **Prósperas**.
+Funciona no navegador e pode ser instalado na tela inicial:
+
+- **iPhone (Safari):** Compartilhar ⬆️ → *Adicionar à Tela de Início*
+- **Android (Chrome):** menu ⋮ → *Instalar app*
+
+Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
+
+## O que tem
+
+**Para as visitantes**
+- Página inicial com a Carol e as duas comunidades (Mais perto de Deus / Prósperas)
+- Agenda dos próximos encontros, página de cada evento com inscrição
+- Pagamento: chave Pix (com botão copiar) e/ou link Hotmart, configurados em cada evento
+- Salvar na agenda do celular e convidar amiga
+- Consultoria: página "Em breve" com lista de espera (sem produto financeiro)
+
+**Área da Carol** (`#/admin`, protegida por senha)
+- Início: resumo e próximos encontros
+- Agenda: criar e editar eventos (custo ou especial, valor, vagas, Pix, Hotmart) e **gerar o link** para WhatsApp e Instagram
+- Inscritas por evento: marcar como pago, forma de pagamento, chamar no WhatsApp
+- Contatos: cadastro, busca, WhatsApp, exportar planilha (CSV), lista de espera da consultoria
+- Locais: endereço, capacidade, mapa, observações
+- Financeiro: entradas, saídas e resultado por evento, valores a receber e lançamentos gerais
+
+**Tela de presente:** abra `https://SEU-ENDERECO/#/parabens` para mostrar "Parabéns, Carol! Você ganhou o seu app".
+
+**Modo demonstração:** se o app roda sem o backend (ex.: servidor estático), ele entra sozinho em modo demonstração,
+com dados de exemplo salvos só no aparelho. No painel, qualquer senha entra.
+
+## Estrutura
+
+```
+public/                 # o app (HTML/CSS/JS puro, sem build)
+  index.html  manifest.webmanifest  sw.js
+  css/app.css  js/app.js  js/demo.js
+  assets/  icons/
+functions/api/[[route]].js   # API (Pages Functions)
+schema.sql              # tabelas do D1
+wrangler.toml
+```
+
+## Publicar na Cloudflare
+
+```bash
+npm i -g wrangler          # ou use npx wrangler
+wrangler login
+
+# 1. banco
+wrangler d1 create app-carol           # copie o database_id para o wrangler.toml
+wrangler d1 execute app-carol --remote --file=schema.sql
+
+# 2. projeto Pages
+wrangler pages project create app-carol --production-branch main
+wrangler pages secret put ADMIN_SENHA --project-name app-carol     # senha do painel da Carol
+wrangler pages secret put TOKEN_SEGREDO --project-name app-carol   # texto aleatório longo
+
+# 3. publicar
+wrangler pages deploy
+```
+
+Também dá para conectar este repositório no painel da Cloudflare (Workers & Pages → Create → Pages → Connect to Git),
+com *build output directory* = `public`, sem comando de build. Depois, em *Settings → Bindings*, adicione o D1 com o nome `DB`
+e, em *Variables and Secrets*, as variáveis `ADMIN_SENHA` e `TOKEN_SEGREDO`.
+
+## Rodar localmente
+
+```bash
+printf 'ADMIN_SENHA=teste\nTOKEN_SEGREDO=local\n' > .dev.vars
+npx wrangler d1 execute app-carol --local --file=schema.sql
+npx wrangler pages dev public
+```
+
+## Personalizar
+
+- **Foto da Carol:** salve a foto como `public/assets/carol.jpg` (quadrada, ~600px). Sem ela, aparecem as iniciais "CV".
+- **Imagem da Prósperas:** hoje é um selo "P" dourado. Para trocar, salve `public/assets/prosperas.png` e ajuste `img` em `COMUNIDADES` (`public/js/app.js`).
+- **Textos** (bio, frases): objeto `CAROL` e `COMUNIDADES` no topo de `public/js/app.js`.

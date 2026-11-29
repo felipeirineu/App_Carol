@@ -1,0 +1,170 @@
+// API do app (Cloudflare Pages Functions + D1).
+// Rotas públicas: /api/public/*   Rotas da Carol (com login): /api/admin/*
+
+const CAMPOS = {
+  locais: ['nome', 'endereco', 'cidade', 'maps_url', 'capacidade', 'observacoes'],
+  eventos: ['slug', 'comunidade', 'titulo', 'descricao', 'data', 'hora', 'local_id', 'modalidade',
+    'valor', 'vagas', 'link_hotmart', 'pix_chave', 'publicado'],
+  contatos: ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'],
+  inscricoes: ['evento_id', 'contato_id', 'nome', 'telefone', 'status', 'forma', 'valor'],
+  lancamentos: ['evento_id', 'tipo', 'descricao', 'valor', 'data'],
+  interesses: ['produto', 'nome', 'telefone', 'mensagem'],
+};
+const OBRIGATORIOS = {
+  locais: ['nome'], eventos: ['titulo', 'data', 'comunidade'], contatos: ['nome'],
+  inscricoes: ['evento_id', 'nome'], lancamentos: ['tipo', 'descricao', 'valor'], interesses: ['nome'],
+};
+const ORDEM = {
+  locais: 'nome', eventos: 'data, hora', contatos: 'nome COLLATE NOCASE',
+  inscricoes: 'criado_em DESC', lancamentos: 'data DESC, id DESC', interesses: 'criado_em DESC',
+};
+
+const json = (dados, status = 200) =>
+  new Response(JSON.stringify(dados), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+const erro = (msg, status = 400) => json({ erro: msg }, status);
+
+export async function onRequest({ request, env, params }) {
+  try {
+    if (!env.DB) return erro('Banco D1 não configurado (binding DB).', 500);
+    const partes = [].concat(params.route || []);
+    const metodo = request.method;
+    const corpo = ['POST', 'PUT'].includes(metodo) ? await request.json().catch(() => ({})) : {};
+
+    if (partes[0] === 'saude') return json({ ok: true });
+    if (partes[0] === 'login' && metodo === 'POST') return login(env, corpo);
+    if (partes[0] === 'public') return publico(env, metodo, partes.slice(1), corpo);
+    if (partes[0] === 'admin') {
+      if (!(await tokenValido(env, request))) return erro('Faça login novamente.', 401);
+      return admin(env, metodo, partes.slice(1), corpo);
+    }
+    return erro('Rota não encontrada.', 404);
+  } catch (e) {
+    return erro(e.message || 'Erro inesperado.', 500);
+  }
+}
+
+// ---------- login ----------
+async function hmac(segredo, texto) {
+  const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(segredo),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const assin = await crypto.subtle.sign('HMAC', chave, new TextEncoder().encode(texto));
+  return btoa(String.fromCharCode(...new Uint8Array(assin))).replace(/[+/=]/g, '');
+}
+async function login(env, { senha }) {
+  if (!env.ADMIN_SENHA || !env.TOKEN_SEGREDO) return erro('Senha do painel ainda não configurada.', 500);
+  if (senha !== env.ADMIN_SENHA) return erro('Senha incorreta.', 401);
+  const exp = String(Date.now() + 1000 * 60 * 60 * 24 * 60); // 60 dias
+  return json({ token: `${exp}.${await hmac(env.TOKEN_SEGREDO, exp)}` });
+}
+async function tokenValido(env, request) {
+  const t = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const [exp, assin] = t.split('.');
+  if (!exp || !assin || Number(exp) < Date.now() || !env.TOKEN_SEGREDO) return false;
+  return assin === (await hmac(env.TOKEN_SEGREDO, exp));
+}
+
+// ---------- público ----------
+const SELECT_EVENTO = `SELECT e.*, l.nome AS local_nome, l.endereco AS local_endereco,
+  l.cidade AS local_cidade, l.maps_url AS local_maps_url,
+  (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas
+  FROM eventos e LEFT JOIN locais l ON l.id = e.local_id`;
+
+async function publico(env, metodo, [rec, id], corpo) {
+  const db = env.DB;
+  if (rec === 'eventos' && metodo === 'GET' && !id) {
+    const { results } = await db.prepare(
+      `${SELECT_EVENTO} WHERE e.publicado = 1 AND e.data >= date('now','-1 day') ORDER BY e.data, e.hora`).all();
+    return json(results);
+  }
+  if (rec === 'eventos' && metodo === 'GET' && id) {
+    const ev = await db.prepare(`${SELECT_EVENTO} WHERE e.slug = ? AND e.publicado = 1`).bind(id).first();
+    return ev ? json(ev) : erro('Evento não encontrado.', 404);
+  }
+  if (rec === 'inscricoes' && metodo === 'POST') {
+    const nome = (corpo.nome || '').trim();
+    const telefone = (corpo.telefone || '').trim();
+    if (!nome || !telefone) return erro('Informe nome e WhatsApp.');
+    const ev = await db.prepare('SELECT * FROM eventos WHERE slug = ? AND publicado = 1').bind(corpo.slug || '').first();
+    if (!ev) return erro('Evento não encontrado.', 404);
+    if (ev.vagas) {
+      const { n } = await db.prepare(
+        "SELECT COUNT(*) AS n FROM inscricoes WHERE evento_id = ? AND status != 'cancelado'").bind(ev.id).first();
+      if (n >= ev.vagas) return erro('As vagas deste evento esgotaram.');
+    }
+    let contato = await db.prepare('SELECT id FROM contatos WHERE telefone = ?').bind(telefone).first();
+    if (!contato) {
+      contato = await db.prepare(
+        "INSERT INTO contatos (nome, telefone, comunidade, origem) VALUES (?, ?, ?, 'inscricao') RETURNING id")
+        .bind(nome, telefone, ev.comunidade).first();
+    }
+    const insc = await db.prepare(
+      'INSERT INTO inscricoes (evento_id, contato_id, nome, telefone, status, valor) VALUES (?, ?, ?, ?, ?, ?) RETURNING *')
+      .bind(ev.id, contato.id, nome, telefone, Number(ev.valor) > 0 ? 'pendente' : 'confirmado', ev.valor || 0).first();
+    return json({ inscricao: insc, pagamento: { link_hotmart: ev.link_hotmart, pix_chave: ev.pix_chave, valor: ev.valor } }, 201);
+  }
+  if (rec === 'interesses' && metodo === 'POST') {
+    const nome = (corpo.nome || '').trim();
+    if (!nome) return erro('Informe seu nome.');
+    await db.prepare('INSERT INTO interesses (produto, nome, telefone, mensagem) VALUES (?, ?, ?, ?)')
+      .bind(corpo.produto || 'consultoria', nome, corpo.telefone || '', corpo.mensagem || '').run();
+    return json({ ok: true }, 201);
+  }
+  return erro('Rota não encontrada.', 404);
+}
+
+// ---------- painel da Carol ----------
+async function admin(env, metodo, [rec, id], corpo) {
+  const db = env.DB;
+  if (rec === 'resumo' && metodo === 'GET') return resumo(db);
+  const campos = CAMPOS[rec];
+  if (!campos) return erro('Rota não encontrada.', 404);
+
+  if (metodo === 'GET') {
+    const sql = rec === 'eventos' ? `${SELECT_EVENTO} ORDER BY e.data, e.hora` : `SELECT * FROM ${rec} ORDER BY ${ORDEM[rec]}`;
+    return json((await db.prepare(sql).all()).results);
+  }
+  if (metodo === 'DELETE' && id) {
+    await db.prepare(`DELETE FROM ${rec} WHERE id = ?`).bind(id).run();
+    return json({ ok: true });
+  }
+  const dados = {};
+  for (const c of campos) if (c in corpo) dados[c] = corpo[c] === '' ? null : corpo[c];
+  if (rec === 'eventos' && metodo === 'POST' && !dados.slug && dados.titulo) dados.slug = await slugUnico(db, dados.titulo, dados.data);
+
+  if (metodo === 'POST') {
+    for (const c of OBRIGATORIOS[rec]) if (dados[c] == null) return erro(`Campo obrigatório: ${c}`);
+    const cols = Object.keys(dados);
+    const r = await db.prepare(`INSERT INTO ${rec} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) RETURNING *`)
+      .bind(...cols.map((c) => dados[c])).first();
+    return json(r, 201);
+  }
+  if (metodo === 'PUT' && id) {
+    const cols = Object.keys(dados);
+    if (!cols.length) return erro('Nada para atualizar.');
+    const r = await db.prepare(`UPDATE ${rec} SET ${cols.map((c) => `${c} = ?`).join(',')} WHERE id = ? RETURNING *`)
+      .bind(...cols.map((c) => dados[c]), id).first();
+    return r ? json(r) : erro('Registro não encontrado.', 404);
+  }
+  return erro('Método não suportado.', 405);
+}
+
+async function slugUnico(db, titulo, data) {
+  const base = `${titulo}-${(data || '').slice(5).replace('-', '')}`.toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+  let slug = base, n = 2;
+  while (await db.prepare('SELECT 1 FROM eventos WHERE slug = ?').bind(slug).first()) slug = `${base}-${n++}`;
+  return slug;
+}
+
+async function resumo(db) {
+  const { results } = await db.prepare(`SELECT e.id, e.titulo, e.data, e.comunidade, e.vagas, e.valor,
+    (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas,
+    (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS pagas,
+    (SELECT COALESCE(SUM(valor),0) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS receita_inscricoes,
+    (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'receita') AS outras_receitas,
+    (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'despesa') AS despesas
+    FROM eventos e ORDER BY e.data DESC`).all();
+  const contatos = (await db.prepare('SELECT COUNT(*) AS n FROM contatos').first()).n;
+  const interesses = (await db.prepare('SELECT COUNT(*) AS n FROM interesses').first()).n;
+  return json({ eventos: results, contatos, interesses });
+}

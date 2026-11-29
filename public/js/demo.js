@@ -1,0 +1,120 @@
+// Modo demonstração: imita a API usando o armazenamento do próprio aparelho.
+// É usado automaticamente quando o app roda sem o backend Cloudflare (ex.: prévia).
+const CHAVE = 'carol-demo-v1';
+
+function hoje(mais = 0) {
+  const d = new Date(); d.setDate(d.getDate() + mais);
+  return d.toISOString().slice(0, 10);
+}
+
+function semente() {
+  return {
+    seq: 100,
+    locais: [
+      { id: 1, nome: 'Salão de Eventos (exemplo)', endereco: 'Rua Exemplo, 123', cidade: 'Sua cidade', maps_url: '', capacidade: 80, observacoes: 'Mesas redondas, projetor' },
+      { id: 2, nome: 'Café Jardim (exemplo)', endereco: 'Av. das Flores, 45', cidade: 'Sua cidade', maps_url: '', capacidade: 30, observacoes: '' },
+    ],
+    eventos: [
+      { id: 1, slug: 'cafe-mais-perto-de-deus', comunidade: 'mais-perto-de-deus', titulo: 'Café Mais perto de Deus', descricao: 'Uma manhã de palavra, louvor, testemunhos e comunhão entre mulheres. Valor de custo: cobre o café e o espaço.', data: hoje(19), hora: '09:00', local_id: 1, modalidade: 'custo', valor: 60, vagas: 80, link_hotmart: '', pix_chave: 'carol@exemplo.com', publicado: 1 },
+      { id: 2, slug: 'encontro-prosperas', comunidade: 'prosperas', titulo: 'Encontro Prósperas', descricao: 'Experiência especial em grupo menor: mentoria, propósito e prosperidade com fé.', data: hoje(33), hora: '15:00', local_id: 2, modalidade: 'especial', valor: 180, vagas: 30, link_hotmart: 'https://hotmart.com/', pix_chave: '', publicado: 1 },
+      { id: 3, slug: 'conexao-mais-perto-de-deus', comunidade: 'mais-perto-de-deus', titulo: 'Conexão', descricao: 'Encontro online de oração e direção para a semana.', data: hoje(5), hora: '20:00', local_id: null, modalidade: 'custo', valor: 0, vagas: null, link_hotmart: '', pix_chave: '', publicado: 1 },
+    ],
+    contatos: [
+      { id: 1, nome: 'Ana Paula (exemplo)', telefone: '(11) 99999-0001', email: '', instagram: '@anapaula', cidade: '', comunidade: 'mais-perto-de-deus', origem: 'inscricao', observacoes: 'Veio no último café' },
+      { id: 2, nome: 'Juliana (exemplo)', telefone: '(11) 99999-0002', email: '', instagram: '', cidade: '', comunidade: 'prosperas', origem: 'manual', observacoes: '' },
+    ],
+    inscricoes: [
+      { id: 1, evento_id: 1, contato_id: 1, nome: 'Ana Paula (exemplo)', telefone: '(11) 99999-0001', status: 'pago', forma: 'pix', valor: 60, criado_em: hoje(-2) },
+      { id: 2, evento_id: 2, contato_id: 2, nome: 'Juliana (exemplo)', telefone: '(11) 99999-0002', status: 'pendente', forma: '', valor: 180, criado_em: hoje(-1) },
+    ],
+    lancamentos: [
+      { id: 1, evento_id: 1, tipo: 'despesa', descricao: 'Buffet do café (exemplo)', valor: 1500, data: hoje(-3) },
+      { id: 2, evento_id: 1, tipo: 'despesa', descricao: 'Decoração (exemplo)', valor: 300, data: hoje(-3) },
+    ],
+    interesses: [],
+  };
+}
+
+function ler() {
+  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.eventos) return s; } catch (e) { /* sem storage */ }
+  return semente();
+}
+let memoria = null;
+function banco() { if (!memoria) memoria = ler(); return memoria; }
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(memoria)); } catch (e) { /* ok */ } }
+
+function comLocal(db, e) {
+  const l = db.locais.find((x) => x.id == e.local_id) || {};
+  const inscritas = db.inscricoes.filter((i) => i.evento_id == e.id && i.status !== 'cancelado').length;
+  return { ...e, local_nome: l.nome, local_endereco: l.endereco, local_cidade: l.cidade, local_maps_url: l.maps_url, inscritas };
+}
+const porData = (a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || ''));
+function slugify(t, d) {
+  return `${t}-${(d || '').slice(5).replace('-', '')}`.toLowerCase().normalize('NFD')
+    .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+function falha(msg) { const e = new Error(msg); throw e; }
+
+export function resetDemo() { memoria = semente(); salvar(); }
+
+export async function demoApi(metodo, caminho, corpo = {}) {
+  const db = banco();
+  const [area, rec, id] = caminho.replace(/^\/api\//, '').split('/');
+  if (area === 'login') return { token: 'demo' };
+
+  if (area === 'public') {
+    if (rec === 'eventos' && !id) return db.eventos.filter((e) => e.publicado && e.data >= hoje(-1)).sort(porData).map((e) => comLocal(db, e));
+    if (rec === 'eventos') { const e = db.eventos.find((x) => x.slug === id && x.publicado); return e ? comLocal(db, e) : falha('Evento não encontrado.'); }
+    if (rec === 'inscricoes') {
+      const ev = db.eventos.find((x) => x.slug === corpo.slug);
+      if (!ev) falha('Evento não encontrado.');
+      if (!corpo.nome || !corpo.telefone) falha('Informe nome e WhatsApp.');
+      if (ev.vagas && comLocal(db, ev).inscritas >= ev.vagas) falha('As vagas deste evento esgotaram.');
+      let c = db.contatos.find((x) => x.telefone === corpo.telefone);
+      if (!c) { c = { id: ++db.seq, nome: corpo.nome, telefone: corpo.telefone, comunidade: ev.comunidade, origem: 'inscricao' }; db.contatos.push(c); }
+      const i = { id: ++db.seq, evento_id: ev.id, contato_id: c.id, nome: corpo.nome, telefone: corpo.telefone, status: Number(ev.valor) > 0 ? 'pendente' : 'confirmado', forma: '', valor: ev.valor || 0, criado_em: hoje() };
+      db.inscricoes.push(i); salvar();
+      return { inscricao: i, pagamento: { link_hotmart: ev.link_hotmart, pix_chave: ev.pix_chave, valor: ev.valor } };
+    }
+    if (rec === 'interesses') {
+      if (!corpo.nome) falha('Informe seu nome.');
+      db.interesses.push({ id: ++db.seq, produto: corpo.produto || 'consultoria', nome: corpo.nome, telefone: corpo.telefone, mensagem: corpo.mensagem, criado_em: hoje() });
+      salvar(); return { ok: true };
+    }
+  }
+
+  if (area === 'admin') {
+    if (rec === 'resumo') {
+      const soma = (arr) => arr.reduce((s, x) => s + Number(x.valor || 0), 0);
+      return {
+        contatos: db.contatos.length, interesses: db.interesses.length,
+        eventos: [...db.eventos].sort(porData).reverse().map((e) => {
+          const ins = db.inscricoes.filter((i) => i.evento_id == e.id);
+          const lan = db.lancamentos.filter((l) => l.evento_id == e.id);
+          return { id: e.id, titulo: e.titulo, data: e.data, comunidade: e.comunidade, vagas: e.vagas, valor: e.valor,
+            inscritas: ins.filter((i) => i.status !== 'cancelado').length, pagas: ins.filter((i) => i.status === 'pago').length,
+            receita_inscricoes: soma(ins.filter((i) => i.status === 'pago')), outras_receitas: soma(lan.filter((l) => l.tipo === 'receita')),
+            despesas: soma(lan.filter((l) => l.tipo === 'despesa')) };
+        }),
+      };
+    }
+    const lista = db[rec];
+    if (!lista) falha('Rota não encontrada.');
+    if (metodo === 'GET') {
+      if (rec === 'eventos') return [...lista].sort(porData).map((e) => comLocal(db, e));
+      if (rec === 'contatos') return [...lista].sort((a, b) => a.nome.localeCompare(b.nome));
+      if (rec === 'lancamentos') return [...lista].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+      return [...lista].reverse();
+    }
+    if (metodo === 'DELETE') { db[rec] = lista.filter((x) => x.id != id); salvar(); return { ok: true }; }
+    const dados = { ...corpo };
+    if (rec === 'eventos' && !dados.slug && dados.titulo && metodo === 'POST') {
+      let s = slugify(dados.titulo, dados.data), b = s, n = 2;
+      while (lista.some((e) => e.slug === s)) s = `${b}-${n++}`;
+      dados.slug = s;
+    }
+    if (metodo === 'POST') { const novo = { id: ++db.seq, criado_em: hoje(), ...dados }; lista.push(novo); salvar(); return novo; }
+    if (metodo === 'PUT') { const x = lista.find((y) => y.id == id); if (!x) falha('Registro não encontrado.'); Object.assign(x, dados); salvar(); return x; }
+  }
+  falha('Rota não encontrada.');
+}

@@ -1,0 +1,831 @@
+import { demoApi, resetDemo } from './demo.js';
+
+// ================= configuração =================
+const CAROL = {
+  nome: 'Caroline Vessani',
+  subtitulo: 'Mulheres mais perto de Deus',
+  bio: 'Palavras, direção e fé para sua caminhada. Porque quando nos aproximamos dEle, tudo muda.',
+  foto: 'assets/carol.jpg', // coloque a foto do WhatsApp dela com este nome
+  instagram: 'https://www.instagram.com/maispertodedeus.mulheres/',
+};
+const COMUNIDADES = {
+  'mais-perto-de-deus': {
+    nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.png', estilo: '',
+    frase: 'Cafés, encontros e comunhão entre mulheres. Valor de custo, porque o propósito é estar junto.',
+  },
+  prosperas: {
+    nome: 'Prósperas', img: null, estilo: 'ouro',
+    frase: 'Encontros especiais para mulheres que crescem com propósito, sabedoria e fé.',
+  },
+};
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+// ================= utilidades =================
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app');
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const dataObj = (d) => new Date(`${d}T12:00:00`);
+const dataLonga = (d) => { const t = dataObj(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
+const dataCurta = (d) => (d ? dataObj(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
+const hojeISO = () => new Date().toISOString().slice(0, 10);
+const soDigitos = (t) => String(t || '').replace(/\D/g, '');
+const linkZap = (tel, texto = '') => {
+  let n = soDigitos(tel);
+  if (n && n.length <= 11) n = `55${n}`;
+  return `https://wa.me/${n}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;
+};
+const preco = (e) => (Number(e.valor) > 0 ? brl(e.valor) : 'Gratuito');
+const linkEvento = (e) => `${location.origin}${location.pathname}#/e/${e.slug}`;
+const comunidade = (id) => COMUNIDADES[id] || COMUNIDADES['mais-perto-de-deus'];
+const mapaUrl = (l) => l.maps_url || l.local_maps_url ||
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.endereco || l.local_endereco, l.cidade || l.local_cidade].filter(Boolean).join(', '))}`;
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+async function copiar(texto, msg = 'Copiado!') {
+  try { await navigator.clipboard.writeText(texto); } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = texto; document.body.append(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  toast(msg);
+}
+const dadosForm = (f) => Object.fromEntries(new FormData(f).entries());
+
+// ================= API (Cloudflare D1 ou modo demonstração) =================
+let MODO_DEMO = false;
+async function detectarBackend() {
+  try {
+    const r = await fetch('api/saude', { cache: 'no-store' });
+    MODO_DEMO = !(r.ok && (await r.json()).ok);
+  } catch (e) { MODO_DEMO = true; }
+}
+const token = {
+  get: () => { try { return localStorage.getItem('carol-token'); } catch (e) { return token.mem; } },
+  set: (v) => { token.mem = v; try { v ? localStorage.setItem('carol-token', v) : localStorage.removeItem('carol-token'); } catch (e) { /* ok */ } },
+};
+async function api(metodo, caminho, corpo) {
+  if (MODO_DEMO) return demoApi(metodo, `/api/${caminho}`, corpo);
+  const r = await fetch(`api/${caminho}`, {
+    method: metodo,
+    headers: { 'content-type': 'application/json', ...(token.get() ? { authorization: `Bearer ${token.get()}` } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && caminho.startsWith('admin')) { token.set(null); location.hash = '#/admin'; }
+  if (!r.ok) throw new Error(j.erro || 'Algo deu errado. Tente de novo.');
+  return j;
+}
+
+// ================= folha (bottom sheet) =================
+function abrirSheet(html, aoMontar) {
+  const root = $('#sheet-root');
+  root.innerHTML = `<div class="fundo-sheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="alca"></div>${html}</div>`;
+  $('.fundo-sheet', root).onclick = fecharSheet;
+  root.querySelectorAll('[data-fechar]').forEach((b) => { b.onclick = fecharSheet; });
+  aoMontar?.($('.sheet', root));
+}
+function fecharSheet() { $('#sheet-root').innerHTML = ''; }
+
+// ================= componentes =================
+function seloData(e) {
+  const d = dataObj(e.data);
+  return `<div class="data-selo ${comunidade(e.comunidade).estilo}"><b>${d.getDate()}</b><small>${MESES[d.getMonth()]}</small></div>`;
+}
+function cardEvento(e, href = `#/e/${e.slug}`) {
+  return `<a class="card evento" href="${href}">
+    ${seloData(e)}
+    <div class="info">
+      <h3>${esc(e.titulo)}</h3>
+      <p>${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.local_nome || 'Local a confirmar')}</p>
+    </div>
+    <span class="preco">${preco(e)}</span>
+  </a>`;
+}
+function seloComunidade(id) {
+  const c = comunidade(id);
+  return c.img ? `<img class="selo" src="${c.img}" alt="">` : '<div class="selo prosperas">P</div>';
+}
+function avatarCarol() {
+  return `<div class="avatar">CV<img src="${CAROL.foto}" alt="${esc(CAROL.nome)}" onerror="this.remove()"></div>`;
+}
+function ehIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function estaInstalado() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+let promptInstalar = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalar = e; });
+
+function blocoInstalar() {
+  if (estaInstalado()) return '';
+  const passos = ehIOS()
+    ? '<ol><li>Toque no botão <b>Compartilhar</b> (quadrado com a seta ⬆️) do Safari</li><li>Escolha <b>Adicionar à Tela de Início</b></li><li>Toque em <b>Adicionar</b>. Pronto!</li></ol>'
+    : '<ol><li>No Chrome, toque no menu <b>⋮</b></li><li>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b></li></ol>';
+  return `<div class="card instalar pilha">
+    <strong>📲 Instale o app no seu celular</strong>
+    ${promptInstalar ? '<button class="btn bloco" id="btn-instalar">Instalar agora</button>' : passos}
+  </div>`;
+}
+function ligarInstalar() {
+  const b = $('#btn-instalar');
+  if (b) b.onclick = async () => { promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; rotear(); };
+}
+
+// ================= telas públicas =================
+async function telaInicio() {
+  const eventos = await api('GET', 'public/eventos');
+  app.innerHTML = `
+    <section class="hero">
+      ${avatarCarol()}
+      <h1>${esc(CAROL.nome)}</h1>
+      <div class="subtitulo">${esc(CAROL.subtitulo)}</div>
+      <p class="bio">${esc(CAROL.bio)}</p>
+    </section>
+
+    <section class="secao">
+      <div class="comunidades">
+        ${Object.entries(COMUNIDADES).map(([id, c]) => `
+          <a class="comunidade" href="#/c/${id}">
+            ${seloComunidade(id)}
+            <h3>${esc(c.nome)}</h3>
+            <p>${id === 'prosperas' ? 'Encontros especiais' : 'Cafés e comunhão'}</p>
+          </a>`).join('')}
+      </div>
+    </section>
+
+    <section class="secao">
+      <div class="secao-titulo"><h2>Próximos encontros</h2></div>
+      <div class="pilha">
+        ${eventos.length ? eventos.map((e) => cardEvento(e)).join('') : '<div class="card vazio">Em breve novas datas. Fique de olho! 💛</div>'}
+      </div>
+    </section>
+
+    <section class="secao">
+      <a class="consultoria" href="#/consultoria">
+        <span class="tag ouro">Em breve</span>
+        <h3 style="margin-top:8px">Consultoria</h3>
+        <p class="suave pequeno" style="margin-top:4px">Um acompanhamento individual com a Carol está sendo preparado. Entre na lista de espera →</p>
+      </a>
+    </section>
+
+    <section class="secao">${blocoInstalar()}</section>
+
+    <footer class="rodape pilha">
+      <a href="${CAROL.instagram}" target="_blank" rel="noopener">Instagram @maispertodedeus.mulheres</a><br>
+      <a href="#/admin">Área da Carol 🔒</a>
+    </footer>`;
+  ligarInstalar();
+}
+
+async function telaComunidade(id) {
+  const c = COMUNIDADES[id];
+  if (!c) return telaNaoEncontrada();
+  const eventos = (await api('GET', 'public/eventos')).filter((e) => e.comunidade === id);
+  app.innerHTML = `
+    <a class="voltar" href="#/">← Início</a>
+    <section class="hero">
+      <div style="display:flex;justify-content:center;margin-bottom:12px">${seloComunidade(id).replace('class="selo', 'style="width:120px;height:120px;font-size:56px" class="selo')}</div>
+      <h1>${esc(c.nome)}</h1>
+      <p class="bio">${esc(c.frase)}</p>
+    </section>
+    <section class="secao">
+      <div class="secao-titulo"><h2>Agenda</h2></div>
+      <div class="pilha">
+        ${eventos.length ? eventos.map((e) => cardEvento(e)).join('') : '<div class="card vazio">Novas datas em breve 💛</div>'}
+      </div>
+    </section>`;
+}
+
+function arquivoAgenda(e) {
+  const ini = `${e.data.replace(/-/g, '')}T${(e.hora || '09:00').replace(':', '')}00`;
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Carol Vessani//PT', 'BEGIN:VEVENT',
+    `UID:${e.slug}@carolvessani`, `DTSTART:${ini}`, `SUMMARY:${e.titulo}`,
+    `LOCATION:${[e.local_nome, e.local_endereco].filter(Boolean).join(' - ')}`,
+    `DESCRIPTION:${(e.descricao || '').replace(/\n/g, '\\n')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+}
+
+async function telaEvento(slug) {
+  let e;
+  try { e = await api('GET', `public/eventos/${slug}`); } catch (err) { return telaNaoEncontrada('Este evento não está mais disponível.'); }
+  const c = comunidade(e.comunidade);
+  const esgotado = e.vagas && e.inscritas >= e.vagas;
+  app.innerHTML = `
+    <a class="voltar" href="#/">← Início</a>
+    <div class="banner-evento ${e.comunidade}">
+      <span class="tag">${esc(c.nome)}</span>
+      <h1 style="margin-top:10px">${esc(e.titulo)}</h1>
+      <p style="opacity:.9;margin-top:6px">${esc(CAROL.nome)}</p>
+    </div>
+    <div class="card detalhes">
+      <div class="detalhe"><span class="ic">📅</span><div><strong>${dataLonga(e.data)}</strong>${e.hora ? `<br><span class="suave">às ${esc(e.hora)}</span>` : ''}</div></div>
+      <div class="detalhe"><span class="ic">📍</span><div><strong>${esc(e.local_nome || 'Local a confirmar')}</strong>
+        ${e.local_endereco ? `<br><a href="${mapaUrl(e)}" target="_blank" rel="noopener">${esc(e.local_endereco)}${e.local_cidade ? ', ' + esc(e.local_cidade) : ''}</a>` : ''}</div></div>
+      <div class="detalhe"><span class="ic">💛</span><div><strong>${preco(e)}</strong>
+        <br><span class="suave pequeno">${e.modalidade === 'especial' ? 'Experiência especial' : 'Valor de custo'}${e.vagas ? ` · ${Math.max(e.vagas - e.inscritas, 0)} vagas restantes` : ''}</span></div></div>
+    </div>
+    ${e.descricao ? `<p class="secao" style="margin-top:18px;white-space:pre-line">${esc(e.descricao)}</p>` : ''}
+
+    <section class="secao card pilha" id="inscricao">
+      ${esgotado ? '<h3>Vagas esgotadas</h3><p class="suave">Fale com a Carol pelo Instagram para entrar na lista de espera.</p>' : `
+      <h3>Garanta sua vaga</h3>
+      <form id="f-insc" class="pilha">
+        <label class="campo"><span>Seu nome</span><input name="nome" required autocomplete="name"></label>
+        <label class="campo"><span>WhatsApp</span><input name="telefone" required inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000"></label>
+        <button class="btn bloco">Quero participar</button>
+      </form>`}
+    </section>
+    <div class="secao linha-btns">
+      <a class="btn sec" href="${arquivoAgenda(e)}" download="${e.slug}.ics">📅 Salvar na agenda</a>
+      <button class="btn sec" id="compartilhar">↗ Convidar amiga</button>
+    </div>`;
+
+  $('#compartilhar').onclick = () => compartilhar(e);
+  const f = $('#f-insc');
+  if (f) f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const b = $('button', f); b.disabled = true; b.textContent = 'Enviando...';
+    try {
+      const r = await api('POST', 'public/inscricoes', { ...dadosForm(f), slug: e.slug });
+      mostrarPagamento(r.pagamento, e);
+    } catch (err) { toast(err.message); b.disabled = false; b.textContent = 'Quero participar'; }
+  };
+}
+
+function mostrarPagamento(p, e) {
+  const box = $('#inscricao');
+  const temValor = Number(p.valor) > 0;
+  box.innerHTML = `
+    <h3>🎉 Inscrição recebida!</h3>
+    ${!temValor ? '<p>Sua vaga está reservada. Te esperamos lá! 💛</p>' : `
+      <p>Para confirmar sua vaga, faça o pagamento de <b>${brl(p.valor)}</b>:</p>
+      ${p.pix_chave ? `<div><span class="pequeno suave">Chave Pix</span><div class="pix"><span style="flex:1">${esc(p.pix_chave)}</span>
+        <button class="btn mini" id="copiar-pix">Copiar</button></div></div>` : ''}
+      ${p.link_hotmart ? `<a class="btn bloco ouro" href="${esc(p.link_hotmart)}" target="_blank" rel="noopener">Pagar com cartão (Hotmart)</a>` : ''}
+      ${!p.pix_chave && !p.link_hotmart ? '<p class="suave">A Carol vai te chamar no WhatsApp com as informações de pagamento.</p>' : ''}
+      ${p.pix_chave ? '<p class="suave pequeno">Depois do Pix, envie o comprovante para a Carol. Ela confirma sua vaga.</p>' : ''}`}
+  `;
+  $('#copiar-pix')?.addEventListener('click', () => copiar(p.pix_chave, 'Chave Pix copiada!'));
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function telaConsultoria() {
+  app.innerHTML = `
+    <a class="voltar" href="#/">← Início</a>
+    <section class="hero">
+      ${avatarCarol()}
+      <span class="tag ouro">Em breve</span>
+      <h1 style="margin-top:10px">Consultoria</h1>
+      <p class="bio">Um acompanhamento individual com a Carol está sendo preparado com muito carinho. Deixe seu contato e seja a primeira a saber quando abrir.</p>
+    </section>
+    <section class="secao card pilha">
+      <h3>Lista de espera</h3>
+      <form id="f-int" class="pilha">
+        <label class="campo"><span>Seu nome</span><input name="nome" required autocomplete="name"></label>
+        <label class="campo"><span>WhatsApp</span><input name="telefone" required inputmode="tel" autocomplete="tel"></label>
+        <label class="campo"><span>Conte em uma frase o que você busca (opcional)</span><textarea name="mensagem"></textarea></label>
+        <button class="btn bloco ouro">Quero entrar na lista</button>
+      </form>
+    </section>`;
+  const f = $('#f-int');
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    try {
+      await api('POST', 'public/interesses', { ...dadosForm(f), produto: 'consultoria' });
+      f.outerHTML = '<p>💛 Prontinho! Você está na lista. A Carol vai te avisar assim que abrir.</p>';
+    } catch (err) { toast(err.message); }
+  };
+}
+
+function telaNaoEncontrada(msg = 'Página não encontrada.') {
+  app.innerHTML = `<a class="voltar" href="#/">← Início</a><div class="card vazio"><h3>Ops!</h3><p>${esc(msg)}</p></div>`;
+}
+
+// ================= presente: "Parabéns, você ganhou o app" =================
+function telaPresente() {
+  app.innerHTML = `
+    <div class="presente">
+      <div class="laco">🎁</div>
+      <h1>Parabéns, Carol!</h1>
+      <p style="font-family:var(--serif);font-size:24px;font-style:italic;opacity:1">Você ganhou o seu app ✨</p>
+      <p>Um lugar só seu para cuidar das mulheres do <b>Mais perto de Deus</b> e das <b>Prósperas</b>.</p>
+      <div class="mini-lista">
+        <div>☕ Agenda dos cafés e encontros</div>
+        <div>🔗 Link de inscrição para mandar no WhatsApp</div>
+        <div>👭 Contatos de todas as participantes</div>
+        <div>📍 Locais dos eventos</div>
+        <div>💰 Financeiro de cada encontro</div>
+      </div>
+      <a class="btn" href="#/">Abrir meu app</a>
+      <a href="#/admin" style="color:#fff;margin-top:14px;font-size:14px;opacity:.85">Ir direto para a minha área →</a>
+    </div>`;
+  const emojis = ['💛', '✨', '🌸', '🎉', '☕', '🤍'];
+  for (let i = 0; i < 36; i++) {
+    const s = document.createElement('span');
+    s.className = 'confete'; s.textContent = emojis[i % emojis.length];
+    s.style.left = `${Math.random() * 100}vw`;
+    s.style.animationDuration = `${2.8 + Math.random() * 3}s`;
+    s.style.animationDelay = `${Math.random() * 1.5}s`;
+    app.append(s);
+    setTimeout(() => s.remove(), 7000);
+  }
+}
+
+// ================= área da Carol (painel) =================
+const ABAS = [
+  ['admin', '🏠', 'Início'], ['admin/agenda', '📅', 'Agenda'], ['admin/contatos', '👭', 'Contatos'],
+  ['admin/locais', '📍', 'Locais'], ['admin/financeiro', '💰', 'Financeiro'],
+];
+function moldura(ativa, titulo, conteudo, acao = '') {
+  app.classList.add('com-abas');
+  app.innerHTML = `
+    ${MODO_DEMO ? '<div class="aviso-demo"><span>Modo demonstração: os dados ficam só neste aparelho.</span><button id="reset-demo">Restaurar exemplos</button></div>' : ''}
+    <div class="topo-painel"><h1>${titulo}</h1>${acao}</div>
+    ${conteudo}
+    <div class="abas"><nav>${ABAS.map(([r, ic, n]) => `<a href="#/${r}" class="${r === ativa ? 'ativa' : ''}"><span class="ic">${ic}</span>${n}</a>`).join('')}</nav></div>`;
+  $('#reset-demo')?.addEventListener('click', () => { resetDemo(); toast('Exemplos restaurados'); rotear(); });
+}
+
+function telaLogin() {
+  app.innerHTML = `
+    <a class="voltar" href="#/">← Início</a>
+    <section class="hero">${avatarCarol()}<h1>Área da Carol</h1>
+      <p class="bio">Entre para cuidar da agenda, contatos, locais e financeiro.</p></section>
+    <form id="f-login" class="card pilha secao">
+      <label class="campo"><span>Senha</span><input type="password" name="senha" required autocomplete="current-password"></label>
+      <button class="btn bloco">Entrar</button>
+      ${MODO_DEMO ? '<p class="suave pequeno">Demonstração: qualquer senha entra.</p>' : ''}
+    </form>`;
+  const f = $('#f-login');
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    try { token.set((await api('POST', 'login', dadosForm(f))).token); rotear(); } catch (err) { toast(err.message); }
+  };
+}
+
+// ----- início do painel -----
+async function painelInicio() {
+  const [r, eventos, insc] = await Promise.all([api('GET', 'admin/resumo'), api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes')]);
+  const futuros = eventos.filter((e) => e.data >= hojeISO());
+  const pendentes = insc.filter((i) => i.status === 'pendente').length;
+  const prox = futuros[0];
+  moldura('admin', 'Olá, Carol 💛', `
+    <div class="stats">
+      <a class="stat" href="#/admin/agenda" style="text-decoration:none"><b>${futuros.length}</b><span>Próximos eventos</span></a>
+      <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.contatos}</b><span>Contatos</span></a>
+      <div class="stat ${pendentes ? 'perigo' : ''}"><b>${pendentes}</b><span>Pagamentos pendentes</span></div>
+      <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.interesses}</b><span>Na espera da consultoria</span></a>
+    </div>
+    ${prox ? `<section class="secao"><div class="secao-titulo"><h2>Próximo encontro</h2></div>
+      ${cartaoEventoAdmin(prox)}</section>` : ''}
+    <section class="secao pilha">
+      <button class="btn bloco" id="novo-ev">＋ Criar evento</button>
+      <div class="linha-btns"><button class="btn sec" id="novo-ct">＋ Contato</button><a class="btn sec" href="#/">Ver app como visitante</a></div>
+      <button class="btn perigo bloco" id="sair">Sair</button>
+    </section>`,
+  '');
+  ligarCartoes(eventos);
+  $('#novo-ev').onclick = () => formEvento();
+  $('#novo-ct').onclick = () => formContato();
+  $('#sair').onclick = () => { token.set(null); location.hash = '#/'; };
+}
+
+// ----- agenda -----
+function cartaoEventoAdmin(e) {
+  const pct = e.vagas ? Math.min(100, Math.round((e.inscritas / e.vagas) * 100)) : 0;
+  return `<div class="card pilha">
+    <div class="evento">${seloData(e)}<div class="info">
+      <h3>${esc(e.titulo)}</h3>
+      <p>${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.local_nome || 'Sem local')} · ${preco(e)}</p>
+    </div></div>
+    <div class="pequeno suave">${esc(comunidade(e.comunidade).nome)} · ${e.inscritas || 0}${e.vagas ? ` de ${e.vagas}` : ''} inscritas
+      ${e.publicado ? '' : ' · <span class="tag cinza">rascunho</span>'}</div>
+    ${e.vagas ? `<div class="barra"><i style="width:${pct}%"></i></div>` : ''}
+    <div class="linha-btns">
+      <button class="btn mini" data-link="${e.id}">🔗 Gerar link</button>
+      <a class="btn mini sec" href="#/admin/evento/${e.id}">Inscritas</a>
+      <button class="btn mini sec" data-editar="${e.id}">Editar</button>
+    </div>
+  </div>`;
+}
+function ligarCartoes(eventos) {
+  app.querySelectorAll('[data-link]').forEach((b) => { b.onclick = () => gerarLink(eventos.find((e) => e.id == b.dataset.link)); });
+  app.querySelectorAll('[data-editar]').forEach((b) => { b.onclick = () => formEvento(eventos.find((e) => e.id == b.dataset.editar)); });
+}
+
+async function painelAgenda() {
+  const eventos = await api('GET', 'admin/eventos');
+  const futuros = eventos.filter((e) => e.data >= hojeISO());
+  const passados = eventos.filter((e) => e.data < hojeISO()).reverse();
+  moldura('admin/agenda', 'Agenda', `
+    <div class="pilha">${futuros.length ? futuros.map(cartaoEventoAdmin).join('') : '<div class="card vazio">Nenhum evento marcado. Que tal criar o próximo café? ☕</div>'}</div>
+    ${passados.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
+      <div class="pilha">${passados.map(cartaoEventoAdmin).join('')}</div></section>` : ''}`,
+  '<button class="btn mini" id="novo-ev">＋ Novo</button>');
+  ligarCartoes(eventos);
+  $('#novo-ev').onclick = () => formEvento();
+}
+
+function textoConvite(e) {
+  return `✨ *${e.titulo}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}\n\nGaranta sua vaga: ${linkEvento(e)}`;
+}
+async function compartilhar(e) {
+  const texto = textoConvite(e);
+  if (navigator.share) { try { await navigator.share({ title: e.titulo, text: texto }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  copiar(texto, 'Convite copiado!');
+}
+function gerarLink(e) {
+  const url = linkEvento(e);
+  abrirSheet(`
+    <h2>Link do evento</h2>
+    <p class="suave">Mande este link para as mulheres. Elas veem os detalhes e já fazem a inscrição.</p>
+    <div class="pix secao" style="margin-top:14px"><span style="flex:1">${esc(url)}</span></div>
+    <div class="pilha secao" style="margin-top:16px">
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoConvite(e))}">Enviar no WhatsApp</a>
+      <div class="linha-btns">
+        <button class="btn sec" id="copiar-link">Copiar link</button>
+        <button class="btn sec" id="copiar-convite">Copiar convite</button>
+      </div>
+      ${navigator.share ? '<button class="btn sec bloco" id="share">Compartilhar (Instagram, etc.)</button>' : ''}
+      <a class="btn sec bloco" href="#/e/${e.slug}" data-fechar>Ver página do evento</a>
+    </div>`, (s) => {
+    $('#copiar-link', s).onclick = () => copiar(url, 'Link copiado!');
+    $('#copiar-convite', s).onclick = () => copiar(textoConvite(e), 'Convite copiado!');
+    $('#share', s)?.addEventListener('click', () => compartilhar(e));
+  });
+}
+
+async function formEvento(e = {}) {
+  const locais = await api('GET', 'admin/locais');
+  const novo = !e.id;
+  abrirSheet(`
+    <h2>${novo ? 'Novo evento' : 'Editar evento'}</h2>
+    <form id="f-ev" class="pilha">
+      <label class="campo"><span>Comunidade</span><select name="comunidade">
+        ${Object.entries(COMUNIDADES).map(([id, c]) => `<option value="${id}" ${e.comunidade === id ? 'selected' : ''}>${c.nome}</option>`).join('')}
+      </select></label>
+      <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || 'Café Mais perto de Deus')}"></label>
+      <div class="grade-2">
+        <label class="campo"><span>Data</span><input type="date" name="data" required value="${esc(e.data || '')}"></label>
+        <label class="campo"><span>Horário</span><input type="time" name="hora" value="${esc(e.hora || '09:00')}"></label>
+      </div>
+      <label class="campo"><span>Local</span><select name="local_id">
+        <option value="">A confirmar</option>
+        ${locais.map((l) => `<option value="${l.id}" ${e.local_id == l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
+      </select></label>
+      <div class="grade-2">
+        <label class="campo"><span>Tipo</span><select name="modalidade">
+          <option value="custo" ${e.modalidade !== 'especial' ? 'selected' : ''}>Valor de custo</option>
+          <option value="especial" ${e.modalidade === 'especial' ? 'selected' : ''}>Especial (maior)</option>
+        </select></label>
+        <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(e.valor ?? '')}" placeholder="0,00"></label>
+      </div>
+      <label class="campo"><span>Vagas (deixe vazio se não houver limite)</span><input name="vagas" inputmode="numeric" value="${esc(e.vagas ?? '')}"></label>
+      <label class="campo"><span>Descrição</span><textarea name="descricao">${esc(e.descricao || '')}</textarea></label>
+      <label class="campo"><span>Chave Pix (opcional)</span><input name="pix_chave" value="${esc(e.pix_chave || '')}"></label>
+      <label class="campo"><span>Link de pagamento Hotmart (opcional)</span><input name="link_hotmart" type="url" value="${esc(e.link_hotmart || '')}" placeholder="https://pay.hotmart.com/..."></label>
+      <label class="check"><input type="checkbox" name="publicado" ${e.publicado === 0 ? '' : 'checked'}> Aparecer no app para as visitantes</label>
+      <button class="btn bloco">${novo ? 'Criar evento' : 'Salvar'}</button>
+      ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar evento</button>'}
+    </form>`, (s) => {
+    const f = $('#f-ev', s);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const d = dadosForm(f);
+      const dados = { ...d, valor: Number(String(d.valor || 0).replace(',', '.')) || 0, vagas: d.vagas ? Number(d.vagas) : null,
+        local_id: d.local_id ? Number(d.local_id) : null, publicado: d.publicado ? 1 : 0 };
+      try {
+        const salvo = novo ? await api('POST', 'admin/eventos', dados) : await api('PUT', `admin/eventos/${e.id}`, dados);
+        fecharSheet(); toast(novo ? 'Evento criado!' : 'Evento salvo');
+        await rotear();
+        if (novo) gerarLink({ ...salvo, ...dados, slug: salvo.slug, local_nome: locais.find((l) => l.id == dados.local_id)?.nome });
+      } catch (err) { toast(err.message); }
+    };
+    $('#apagar', s)?.addEventListener('click', async () => {
+      if (!confirm('Apagar este evento e as inscrições dele?')) return;
+      await api('DELETE', `admin/eventos/${e.id}`); fecharSheet(); toast('Evento apagado'); location.hash = '#/admin/agenda'; rotear();
+    });
+  });
+}
+
+// ----- inscritas de um evento -----
+async function painelInscritas(id) {
+  const [eventos, todas] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/inscricoes')]);
+  const e = eventos.find((x) => x.id == id);
+  if (!e) return telaNaoEncontrada();
+  const insc = todas.filter((i) => i.evento_id == id);
+  const pagas = insc.filter((i) => i.status === 'pago');
+  const etiqueta = { pago: 'ok', confirmado: 'ok', pendente: 'alerta', cancelado: 'cinza' };
+  moldura('admin/agenda', esc(e.titulo), `
+    <a class="voltar" href="#/admin/agenda" style="margin-top:-8px">← Agenda</a>
+    <div class="stats">
+      <div class="stat"><b>${insc.filter((i) => i.status !== 'cancelado').length}${e.vagas ? `<small class="pequeno suave">/${e.vagas}</small>` : ''}</b><span>Inscritas</span></div>
+      <div class="stat ok"><b>${pagas.length}</b><span>Pagas · ${brl(pagas.reduce((s, i) => s + Number(i.valor || 0), 0))}</span></div>
+    </div>
+    <section class="secao">
+      <div class="secao-titulo"><h2>Participantes</h2><button class="btn mini" id="add-insc">＋ Adicionar</button></div>
+      <div class="lista">${insc.length ? insc.map((i) => `
+        <div class="item">
+          <div class="corpo" data-insc="${i.id}"><strong>${esc(i.nome)}</strong>
+            <small><span class="tag ${etiqueta[i.status] || ''}">${esc(i.status)}</span> ${i.forma ? esc(i.forma) + ' · ' : ''}${brl(i.valor)}</small></div>
+          ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone, `Oi ${i.nome.split(' ')[0]}! Aqui é a Carol, sobre o ${e.titulo} 💛`)}">💬</a>` : ''}
+        </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o link! 🔗</div>'}</div>
+    </section>`,
+  '<button class="btn mini" id="link-ev">🔗 Link</button>');
+  $('#link-ev').onclick = () => gerarLink(e);
+  $('#add-insc').onclick = () => formInscricao(e);
+  app.querySelectorAll('[data-insc]').forEach((d) => { d.onclick = () => formInscricao(e, insc.find((i) => i.id == d.dataset.insc)); });
+}
+
+function formInscricao(e, i = {}) {
+  const novo = !i.id;
+  abrirSheet(`
+    <h2>${novo ? 'Adicionar participante' : esc(i.nome)}</h2>
+    <form id="f-i" class="pilha">
+      <label class="campo"><span>Nome</span><input name="nome" required value="${esc(i.nome || '')}"></label>
+      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(i.telefone || '')}"></label>
+      <div class="grade-2">
+        <label class="campo"><span>Situação</span><select name="status">
+          ${['pendente', 'pago', 'confirmado', 'cancelado'].map((s) => `<option ${i.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select></label>
+        <label class="campo"><span>Pagou com</span><select name="forma">
+          ${[['', '—'], ['pix', 'Pix'], ['hotmart', 'Hotmart'], ['dinheiro', 'Dinheiro']].map(([v, n]) => `<option value="${v}" ${i.forma === v ? 'selected' : ''}>${n}</option>`).join('')}
+        </select></label>
+      </div>
+      <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(i.valor ?? e.valor ?? 0)}"></label>
+      <button class="btn bloco">Salvar</button>
+      ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Remover</button>'}
+    </form>`, (s) => {
+    const f = $('#f-i', s);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const d = dadosForm(f);
+      const dados = { ...d, evento_id: e.id, valor: Number(String(d.valor).replace(',', '.')) || 0 };
+      try {
+        if (novo) await api('POST', 'admin/inscricoes', dados); else await api('PUT', `admin/inscricoes/${i.id}`, dados);
+        fecharSheet(); toast('Salvo'); rotear();
+      } catch (err) { toast(err.message); }
+    };
+    $('#apagar', s)?.addEventListener('click', async () => {
+      if (!confirm('Remover esta participante?')) return;
+      await api('DELETE', `admin/inscricoes/${i.id}`); fecharSheet(); rotear();
+    });
+  });
+}
+
+// ----- contatos -----
+async function painelContatos() {
+  const [contatos, interesses] = await Promise.all([api('GET', 'admin/contatos'), api('GET', 'admin/interesses')]);
+  const desenhar = (filtro = '') => {
+    const q = filtro.toLowerCase();
+    const lista = contatos.filter((c) => !q || `${c.nome} ${c.telefone} ${c.instagram}`.toLowerCase().includes(q));
+    $('#lista-ct').innerHTML = lista.length ? lista.map((c) => `
+      <div class="item">
+        <div class="corpo" data-ct="${c.id}"><strong>${esc(c.nome)}</strong>
+          <small>${esc(c.telefone || 'sem telefone')}${c.comunidade ? ' · ' + esc(comunidade(c.comunidade).nome) : ''}</small></div>
+        ${c.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(c.telefone)}">💬</a>` : ''}
+      </div>`).join('') : '<div class="vazio">Nenhum contato encontrado.</div>';
+    app.querySelectorAll('[data-ct]').forEach((d) => { d.onclick = () => formContato(contatos.find((c) => c.id == d.dataset.ct)); });
+  };
+  moldura('admin/contatos', 'Contatos', `
+    <input class="busca" type="search" id="busca" placeholder="Buscar por nome, telefone ou @">
+    <div class="lista" id="lista-ct"></div>
+    <div class="linha-btns secao" style="margin-top:12px"><button class="btn sec" id="csv">⬇ Exportar planilha</button></div>
+    <section class="secao">
+      <div class="secao-titulo"><h2>Lista de espera · Consultoria</h2></div>
+      <div class="lista">${interesses.length ? interesses.map((i) => `
+        <div class="item"><div class="corpo"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || i.telefone || '')}</small></div>
+        ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}">💬</a>` : ''}</div>`).join('')
+        : '<div class="vazio">Ninguém ainda. Quem se inscrever pela página "Consultoria" aparece aqui.</div>'}</div>
+    </section>`,
+  '<button class="btn mini" id="novo-ct">＋ Novo</button>');
+  desenhar();
+  $('#busca').oninput = (ev) => desenhar(ev.target.value);
+  $('#novo-ct').onclick = () => formContato();
+  $('#csv').onclick = () => {
+    const cols = ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'];
+    const csv = [cols.join(';'), ...contatos.map((c) => cols.map((k) => `"${String(c[k] ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
+    a.download = `contatos-${hojeISO()}.csv`; a.click();
+  };
+}
+
+function formContato(c = {}) {
+  const novo = !c.id;
+  abrirSheet(`
+    <h2>${novo ? 'Novo contato' : esc(c.nome)}</h2>
+    <form id="f-ct" class="pilha">
+      <label class="campo"><span>Nome</span><input name="nome" required value="${esc(c.nome || '')}"></label>
+      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(c.telefone || '')}"></label>
+      <div class="grade-2">
+        <label class="campo"><span>Instagram</span><input name="instagram" value="${esc(c.instagram || '')}" placeholder="@"></label>
+        <label class="campo"><span>Cidade</span><input name="cidade" value="${esc(c.cidade || '')}"></label>
+      </div>
+      <label class="campo"><span>E-mail</span><input name="email" type="email" value="${esc(c.email || '')}"></label>
+      <label class="campo"><span>Comunidade</span><select name="comunidade">
+        <option value="">—</option>
+        ${Object.entries(COMUNIDADES).map(([id, x]) => `<option value="${id}" ${c.comunidade === id ? 'selected' : ''}>${x.nome}</option>`).join('')}
+      </select></label>
+      <label class="campo"><span>Anotações</span><textarea name="observacoes">${esc(c.observacoes || '')}</textarea></label>
+      <button class="btn bloco">Salvar</button>
+      ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar contato</button>'}
+    </form>`, (s) => {
+    const f = $('#f-ct', s);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        if (novo) await api('POST', 'admin/contatos', { ...dadosForm(f), origem: 'manual' });
+        else await api('PUT', `admin/contatos/${c.id}`, dadosForm(f));
+        fecharSheet(); toast('Contato salvo'); rotear();
+      } catch (err) { toast(err.message); }
+    };
+    $('#apagar', s)?.addEventListener('click', async () => {
+      if (!confirm('Apagar este contato?')) return;
+      await api('DELETE', `admin/contatos/${c.id}`); fecharSheet(); rotear();
+    });
+  });
+}
+
+// ----- locais -----
+async function painelLocais() {
+  const locais = await api('GET', 'admin/locais');
+  moldura('admin/locais', 'Locais', `
+    <div class="pilha">${locais.length ? locais.map((l) => `
+      <div class="card pilha">
+        <div><h3>${esc(l.nome)}</h3><p class="suave pequeno">${esc([l.endereco, l.cidade].filter(Boolean).join(', ') || 'Sem endereço')}${l.capacidade ? ` · até ${l.capacidade} pessoas` : ''}</p>
+        ${l.observacoes ? `<p class="pequeno" style="margin-top:4px">${esc(l.observacoes)}</p>` : ''}</div>
+        <div class="linha-btns">
+          ${l.endereco || l.maps_url ? `<a class="btn mini sec" target="_blank" rel="noopener" href="${mapaUrl(l)}">🗺 Mapa</a>` : ''}
+          <button class="btn mini sec" data-local="${l.id}">Editar</button>
+        </div>
+      </div>`).join('') : '<div class="card vazio">Cadastre os lugares onde acontecem os encontros.</div>'}</div>`,
+  '<button class="btn mini" id="novo-lc">＋ Novo</button>');
+  $('#novo-lc').onclick = () => formLocal();
+  app.querySelectorAll('[data-local]').forEach((b) => { b.onclick = () => formLocal(locais.find((l) => l.id == b.dataset.local)); });
+}
+
+function formLocal(l = {}) {
+  const novo = !l.id;
+  abrirSheet(`
+    <h2>${novo ? 'Novo local' : 'Editar local'}</h2>
+    <form id="f-lc" class="pilha">
+      <label class="campo"><span>Nome do lugar</span><input name="nome" required value="${esc(l.nome || '')}"></label>
+      <label class="campo"><span>Endereço</span><input name="endereco" value="${esc(l.endereco || '')}"></label>
+      <div class="grade-2">
+        <label class="campo"><span>Cidade</span><input name="cidade" value="${esc(l.cidade || '')}"></label>
+        <label class="campo"><span>Capacidade</span><input name="capacidade" inputmode="numeric" value="${esc(l.capacidade ?? '')}"></label>
+      </div>
+      <label class="campo"><span>Link do Google Maps (opcional)</span><input name="maps_url" type="url" value="${esc(l.maps_url || '')}"></label>
+      <label class="campo"><span>Observações (contato do lugar, valor, estrutura...)</span><textarea name="observacoes">${esc(l.observacoes || '')}</textarea></label>
+      <button class="btn bloco">Salvar</button>
+      ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar local</button>'}
+    </form>`, (s) => {
+    const f = $('#f-lc', s);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const d = dadosForm(f); d.capacidade = d.capacidade ? Number(d.capacidade) : null;
+      try {
+        if (novo) await api('POST', 'admin/locais', d); else await api('PUT', `admin/locais/${l.id}`, d);
+        fecharSheet(); toast('Local salvo'); rotear();
+      } catch (err) { toast(err.message); }
+    };
+    $('#apagar', s)?.addEventListener('click', async () => {
+      if (!confirm('Apagar este local?')) return;
+      await api('DELETE', `admin/locais/${l.id}`); fecharSheet(); rotear();
+    });
+  });
+}
+
+// ----- financeiro -----
+async function painelFinanceiro() {
+  const [r, lanc] = await Promise.all([api('GET', 'admin/resumo'), api('GET', 'admin/lancamentos')]);
+  const ev = r.eventos.map((e) => {
+    const receitas = Number(e.receita_inscricoes) + Number(e.outras_receitas);
+    return { ...e, receitas, saldo: receitas - Number(e.despesas) };
+  });
+  const gerais = lanc.filter((l) => !l.evento_id);
+  const somaGeral = (t) => gerais.filter((l) => l.tipo === t).reduce((s, l) => s + Number(l.valor), 0);
+  const totRec = ev.reduce((s, e) => s + e.receitas, 0) + somaGeral('receita');
+  const totDesp = ev.reduce((s, e) => s + Number(e.despesas), 0) + somaGeral('despesa');
+  const aReceber = ev.reduce((s, e) => s + (e.inscritas - e.pagas) * Number(e.valor || 0), 0);
+  moldura('admin/financeiro', 'Financeiro', `
+    <div class="stats">
+      <div class="stat ok"><b>${brl(totRec)}</b><span>Entradas</span></div>
+      <div class="stat perigo"><b>${brl(totDesp)}</b><span>Saídas</span></div>
+      <div class="stat"><b class="${totRec - totDesp >= 0 ? 'pos' : 'neg'}">${brl(totRec - totDesp)}</b><span>Saldo</span></div>
+      <div class="stat"><b>${brl(aReceber)}</b><span>A receber (pendentes)</span></div>
+    </div>
+    <section class="secao"><div class="secao-titulo"><h2>Por evento</h2></div>
+      <div class="pilha">${ev.length ? ev.map((e) => `
+        <div class="card" data-fin="${e.id}" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+            <h3>${esc(e.titulo)}</h3><span class="pequeno suave">${dataCurta(e.data)}</span></div>
+          <div class="fin-linha"><span>Inscrições pagas (${e.pagas})</span><span class="pos">${brl(e.receita_inscricoes)}</span></div>
+          ${Number(e.outras_receitas) ? `<div class="fin-linha"><span>Outras entradas</span><span class="pos">${brl(e.outras_receitas)}</span></div>` : ''}
+          <div class="fin-linha"><span>Custos</span><span class="neg">− ${brl(e.despesas)}</span></div>
+          <div class="fin-linha total"><span>Resultado</span><span class="${e.saldo >= 0 ? 'pos' : 'neg'}">${brl(e.saldo)}</span></div>
+        </div>`).join('') : '<div class="card vazio">Crie um evento para acompanhar o financeiro.</div>'}</div>
+    </section>
+    <section class="secao"><div class="secao-titulo"><h2>Lançamentos gerais</h2><button class="btn mini sec" id="add-geral">＋</button></div>
+      <div class="lista">${gerais.length ? gerais.map(linhaLanc).join('') : '<div class="vazio pequeno">Gastos e entradas que não são de um evento específico.</div>'}</div>
+    </section>`,
+  '<button class="btn mini" id="add-lanc">＋ Lançar</button>');
+  $('#add-lanc').onclick = () => formLancamento({}, r.eventos);
+  $('#add-geral').onclick = () => formLancamento({ evento_id: '' }, r.eventos);
+  app.querySelectorAll('[data-fin]').forEach((c) => { c.onclick = () => detalheFinanceiro(r.eventos.find((e) => e.id == c.dataset.fin), lanc, r.eventos); });
+  ligarLanc(lanc, r.eventos);
+}
+function linhaLanc(l) {
+  return `<div class="item"><div class="corpo" data-lanc="${l.id}"><strong>${esc(l.descricao)}</strong><small>${dataCurta(l.data)} · ${l.tipo === 'receita' ? 'entrada' : 'saída'}</small></div>
+    <span class="${l.tipo === 'receita' ? 'pos' : 'neg'}" style="font-weight:600">${l.tipo === 'receita' ? '' : '− '}${brl(l.valor)}</span></div>`;
+}
+function ligarLanc(lanc, eventos, raiz = app) {
+  raiz.querySelectorAll('[data-lanc]').forEach((d) => { d.onclick = () => formLancamento(lanc.find((l) => l.id == d.dataset.lanc), eventos); });
+}
+function detalheFinanceiro(e, lanc, eventos) {
+  const meus = lanc.filter((l) => l.evento_id == e.id);
+  abrirSheet(`
+    <h2>${esc(e.titulo)}</h2>
+    <p class="suave pequeno" style="margin:-8px 0 12px">${e.pagas} pagas de ${e.inscritas} inscritas · ${brl(e.valor)} por pessoa</p>
+    <div class="lista">${meus.length ? meus.map(linhaLanc).join('') : '<div class="vazio pequeno">Nenhum custo lançado ainda (buffet, local, decoração...).</div>'}</div>
+    <div class="pilha secao" style="margin-top:16px">
+      <button class="btn bloco" id="add">＋ Lançar custo ou entrada</button>
+      <a class="btn sec bloco" href="#/admin/evento/${e.id}" data-fechar>Ver inscritas</a>
+    </div>`, (s) => {
+    $('#add', s).onclick = () => formLancamento({ evento_id: e.id, tipo: 'despesa' }, eventos);
+    ligarLanc(lanc, eventos, s);
+  });
+}
+function formLancamento(l = {}, eventos = []) {
+  const novo = !l.id;
+  abrirSheet(`
+    <h2>${novo ? 'Novo lançamento' : 'Editar lançamento'}</h2>
+    <form id="f-l" class="pilha">
+      <div class="grade-2">
+        <label class="campo"><span>Tipo</span><select name="tipo">
+          <option value="despesa" ${l.tipo !== 'receita' ? 'selected' : ''}>Saída (custo)</option>
+          <option value="receita" ${l.tipo === 'receita' ? 'selected' : ''}>Entrada</option>
+        </select></label>
+        <label class="campo"><span>Valor (R$)</span><input name="valor" required inputmode="decimal" value="${esc(l.valor ?? '')}"></label>
+      </div>
+      <label class="campo"><span>Descrição</span><input name="descricao" required value="${esc(l.descricao || '')}" placeholder="Ex.: Buffet, aluguel do salão, brindes"></label>
+      <div class="grade-2">
+        <label class="campo"><span>Data</span><input type="date" name="data" value="${esc(l.data || hojeISO())}"></label>
+        <label class="campo"><span>Evento</span><select name="evento_id">
+          <option value="">Geral</option>
+          ${eventos.map((e) => `<option value="${e.id}" ${l.evento_id == e.id ? 'selected' : ''}>${esc(e.titulo)} (${dataCurta(e.data)})</option>`).join('')}
+        </select></label>
+      </div>
+      <button class="btn bloco">Salvar</button>
+      ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar</button>'}
+    </form>`, (s) => {
+    const f = $('#f-l', s);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const d = dadosForm(f);
+      const dados = { ...d, valor: Number(String(d.valor).replace(',', '.')) || 0, evento_id: d.evento_id ? Number(d.evento_id) : null };
+      try {
+        if (novo) await api('POST', 'admin/lancamentos', dados); else await api('PUT', `admin/lancamentos/${l.id}`, dados);
+        fecharSheet(); toast('Lançado!'); rotear();
+      } catch (err) { toast(err.message); }
+    };
+    $('#apagar', s)?.addEventListener('click', async () => {
+      await api('DELETE', `admin/lancamentos/${l.id}`); fecharSheet(); rotear();
+    });
+  });
+}
+
+// ================= roteador =================
+async function rotear() {
+  fecharSheet();
+  app.classList.remove('com-abas');
+  const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const [a, b, c] = partes;
+  try {
+    if (!a) await telaInicio();
+    else if (a === 'parabens') telaPresente();
+    else if (a === 'c') await telaComunidade(b);
+    else if (a === 'e') await telaEvento(b);
+    else if (a === 'consultoria') telaConsultoria();
+    else if (a === 'admin') {
+      if (!token.get()) return telaLogin();
+      if (!b) await painelInicio();
+      else if (b === 'agenda') await painelAgenda();
+      else if (b === 'contatos') await painelContatos();
+      else if (b === 'locais') await painelLocais();
+      else if (b === 'financeiro') await painelFinanceiro();
+      else if (b === 'evento') await painelInscritas(c);
+      else telaNaoEncontrada();
+    } else telaNaoEncontrada();
+  } catch (err) {
+    app.innerHTML = `<div class="card vazio"><h3>Não foi possível carregar</h3><p>${esc(err.message)}</p>
+      <button class="btn secao" onclick="location.reload()">Tentar de novo</button></div>`;
+  }
+  scrollTo(0, 0);
+}
+
+addEventListener('hashchange', rotear);
+await detectarBackend();
+rotear();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
