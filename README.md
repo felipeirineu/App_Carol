@@ -87,6 +87,10 @@ e, em *Variables and Secrets*, as variáveis `ADMIN_SENHA` e `TOKEN_SEGREDO`.
 Para habilitar a área do desenvolvedor no ambiente real, configure `DEV_SENHA` como segredo opcional do Pages,
 com valor distinto de `ADMIN_SENHA`. A configuração no ambiente real exige autorização do responsável.
 
+Na área Desenvolvedor, **Baixar cópia de segurança** gera um JSON com os registros das tabelas do app e a última
+migração registrada. O arquivo pode conter dados pessoais. Guarde-o em local protegido. A exportação lê
+uma página de cada vez, então alterações feitas durante a cópia podem aparecer parcialmente no arquivo.
+
 ## Testes
 
 Use Node.js 22.12 ou mais recente.

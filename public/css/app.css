@@ -153,6 +153,9 @@ p { margin: 0; }
 .item .corpo small { display: block; color: var(--suave); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item-dev { width: 100%; border: 0; background: none; color: var(--destaque); text-decoration: none;
   font: inherit; text-align: left; justify-content: space-between; cursor: pointer; }
+#dev-copia { justify-content: flex-start; }
+#dev-copia:disabled { opacity: .5; cursor: default; }
+#dev-copia-status[hidden] { display: none; }
 .dev-dado { justify-content: space-between; overflow-wrap: anywhere; }
 .dev-dado small { display: block; }
 .dev-dado > span { text-align: right; }

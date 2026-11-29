@@ -4,7 +4,7 @@ import { PALAVRAS, palavraDoDia, TRADUCAO } from './palavras.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v12';
+const VERSAO_APP = 'carol-v13';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -129,6 +129,7 @@ const orcamentosD1 = {
   'GET admin/lancamentos?evento_id=': '200',
   'GET dev/estado': '0',
   'GET dev/tabelas': '20',
+  'GET dev/copia': '1 para metadados ou 500 por página',
 };
 function registrarLeitura(metodo, caminho, resposta) {
   const cabecalho = resposta.headers.get('x-d1-linhas-lidas');
@@ -778,7 +779,11 @@ const textoCsv = (valor) => (/^(?:\s*[=+@-]|[\t\r\n])/.test(String(valor)) ? `'$
 function baixarCsv(nome, colunas, linhas) {
   const linhaCsv = (linha) => linha.map((valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`).join(';');
   const csv = [colunas.join(';'), ...linhas.map(linhaCsv)].join('\r\n');
-  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+  baixarArquivo(nome, new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+}
+
+function baixarArquivo(nome, arquivo) {
+  const url = URL.createObjectURL(arquivo);
   const a = document.createElement('a');
   a.href = url;
   a.download = nome;
@@ -1094,6 +1099,8 @@ async function painelDesenvolvedor() {
     ${grupo('Ferramentas', `
       <button class="item item-dev" id="dev-limpar" type="button">Limpar memória das consultas</button>
       <button class="item item-dev" id="dev-atualizar" type="button">Atualizar o app</button>
+      <button class="item item-dev" id="dev-copia" type="button">${ic('baixar', 'p')}Baixar cópia de segurança</button>
+      <p id="dev-copia-status" class="item pequeno suave" role="status" hidden></p>
       <a class="item item-dev" href="#/parabens">Rever tela de presente${ic('seta', 'p')}</a>
       <button class="item item-dev" id="dev-palavras" type="button">Navegar pelas Palavras do dia</button>`)}
     ${grupo('Erros recentes de JavaScript', errosJs.length
@@ -1113,8 +1120,45 @@ async function painelDesenvolvedor() {
       toast('Não foi possível atualizar o app.');
     }
   };
+  $('#dev-copia').onclick = (ev) => baixarCopiaSeguranca(ev.currentTarget, $('#dev-copia-status'));
   $('#dev-palavras').onclick = () => navegarPalavras(0);
   $('#dev-copiar-erros')?.addEventListener('click', () => copiar(errosJs.join('\n')));
+}
+
+async function baixarCopiaSeguranca(botao, status) {
+  const sessao = token.get();
+  const emTela = () => botao.isConnected && sessao === token.get();
+  const inicio = new Date();
+  botao.disabled = true;
+  status.hidden = false;
+  status.textContent = 'Preparando cópia…';
+  try {
+    const { tabelas, ultima_migracao } = await chamarApi('GET', 'dev/copia');
+    const copia = { exportado_em: inicio.toISOString(), ultima_migracao, tabelas: {} };
+    let total = 0;
+    for (const [indice, tabela] of tabelas.entries()) {
+      const busca = new URLSearchParams({ tabela, limite: '500' });
+      const registros = [];
+      do {
+        if (!emTela()) return;
+        status.textContent = `Tabela ${indice + 1} de ${tabelas.length}: ${tabela} · ${total} registros lidos`;
+        const pagina = await chamarApi('GET', `dev/copia?${busca}`);
+        registros.push(...pagina.registros);
+        total += pagina.registros.length;
+        if (pagina.proximo_cursor === null) break;
+        busca.set('depois_de', pagina.proximo_cursor);
+      } while (true);
+      copia.tabelas[tabela] = registros;
+    }
+    if (!emTela()) return;
+    baixarArquivo(`app-carol-copia-${isoLocal(inicio)}.json`,
+      new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
+    status.textContent = `Cópia pronta · ${total} registros`;
+  } catch {
+    if (emTela()) status.textContent = 'Não foi possível concluir a cópia. Tente novamente.';
+  } finally {
+    botao.disabled = false;
+  }
 }
 
 function navegarPalavras(indice) {

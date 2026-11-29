@@ -5,6 +5,33 @@
 
 ## Histórico
 
+### 2026-11-29 — C6 — Relatório
+
+#### Produzido
+
+- Botão **Baixar cópia de segurança** em `#/dev`, com progresso por tabela e download de `app-carol-copia-AAAA-MM-DD.json`. O JSON inclui as seis tabelas do app e a última migração registrada.
+- Exportação de leitura restrita ao papel dev. Cada página usa a chave primária e retorna até 500 registros. As respostas da API usam `Cache-Control: no-store`.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:api` passou nos 22 casos em D1 local. O teste exportou todos os registros de uma tabela com mais de 500 contatos sintéticos, conferiu o orçamento de cada página e confirmou o retorno 403 para Carol.
+- Os 19 casos do projeto Android passaram com Chromium local, incluindo a conferência do nome e do conteúdo do download em claro e escuro. Os testes de tela do projeto iPhone pararam na abertura porque o WebKit está ausente neste ambiente.
+
+#### Limitações
+
+- A cópia é montada no aparelho a partir de leituras sucessivas. Alterações feitas durante a exportação podem aparecer parcialmente. Sem histórico de migrações, o campo `ultima_migracao` é nulo.
+
+#### Pendências
+
+- Confirmar os testes de tela no WebKit pelo GitHub Actions.
+
+### 2026-11-29 — C6 — Plano
+
+- Em `functions/api/[[route]].js`, usar a autorização dev existente para exportar somente as tabelas do app, paginadas por ID, e consultar a última migração registrada no D1.
+- Em `public/js/app.js`, `public/js/demo.js` e `public/css/app.css`, acrescentar o botão, o progresso e o download JSON. Em `public/sw.js`, sincronizar a versão. Documentar a cópia e o orçamento no README e em `docs/DESEMPENHO.md`.
+- Aceite em `tests/api.test.js` e `tests/e2e/fluxo.spec.js`: conteúdo integral com mais de 500 registros sintéticos, até 500 linhas lidas por página, 403 para Carol e download com nome e conteúdo corretos. Rodar check, API e e2e.
+
 ### 2026-11-29 — C5 — Relatório
 
 #### Produzido

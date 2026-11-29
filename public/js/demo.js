@@ -84,8 +84,19 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
   if (area === 'dev') {
     if (sessao !== 'demo.dev') falha('Acesso restrito.');
     if (rec === 'estado') return { hora_servidor: null };
+    const tabelas = ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses'];
+    if (rec === 'copia') {
+      if (busca.size === 0) return { tabelas, ultima_migracao: null };
+      const tabela = busca.get('tabela');
+      if (!tabelas.includes(tabela)) falha('Tabela da cópia não encontrada.');
+      const cursor = busca.get('depois_de');
+      const limite = Number(busca.get('limite') ?? 500);
+      const registros = db[tabela].filter((r) => cursor === null || r.id > Number(cursor))
+        .sort((a, b) => a.id - b.id).slice(0, limite);
+      return { registros, proximo_cursor: registros.length === limite ? registros.at(-1).id : null };
+    }
     if (rec === 'tabelas') {
-      return Object.fromEntries(['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses'].map(
+      return Object.fromEntries(tabelas.map(
         (nome) => [nome, db[nome].reduce((maior, item) => Math.max(maior, item.id), 0)],
       ));
     }

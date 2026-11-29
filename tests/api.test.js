@@ -222,3 +222,46 @@ test('persiste a comunidade e o link online do encontro Mulheres de Propósito',
   assert.equal(evento.comunidade, 'proposito');
   assert.equal(evento.link_online, link);
 });
+
+test('exporta todos os registros em páginas de até 500 linhas e só aceita desenvolvedor', async () => {
+  const rota = '/dev/copia';
+  await api('GET', rota, 401);
+  await api('GET', rota, 403, undefined, token);
+  await api('GET', `${rota}?tabela=contatos`, 403, undefined, token);
+
+  const { token: sessao } = await api('POST', '/login', 200, { senha: senhaDev });
+  const metadados = await api('GET', rota, 200, undefined, sessao);
+  assert.deepEqual(metadados, {
+    ultima_migracao: '0001_inicial.sql',
+    tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses'],
+  });
+  await api('POST', rota, 404, {}, sessao);
+  await api('GET', `${rota}?tabela=desconhecida`, 404, undefined, sessao);
+  await api('GET', `${rota}?tabela=contatos&limite=501`, 400, undefined, sessao);
+  await api('GET', `${rota}?tabela=contatos&depois_de=abc`, 400, undefined, sessao);
+
+  const esperados = await admin('GET', 'contatos', 200);
+  for (let i = 0; i < 507; i++) {
+    esperados.push(await admin('POST', 'contatos', 201, { nome: `Contato sintético ${i}` }));
+  }
+  esperados.sort((a, b) => a.id - b.id);
+
+  const dados = [];
+  const busca = new URLSearchParams({ tabela: 'contatos', limite: '500' });
+  for (const tamanho of [500, esperados.length - 500]) {
+    const resposta = await fetch(`${origem}/api${rota}?${busca}`, {
+      headers: { authorization: `Bearer ${sessao}` }, signal: AbortSignal.timeout(10_000),
+    });
+    assert.equal(resposta.status, 200);
+    assert.equal(resposta.headers.get('cache-control'), 'no-store');
+    const linhas = resposta.headers.get('x-d1-linhas-lidas');
+    assert.match(linhas, /^\d+$/);
+    assert.ok(Number(linhas) <= 500, `Página leu ${linhas} linhas`);
+    const { registros, proximo_cursor } = await resposta.json();
+    assert.equal(registros.length, tamanho);
+    assert.equal(proximo_cursor, tamanho === 500 ? registros.at(-1).id : null);
+    dados.push(...registros);
+    busca.set('depois_de', proximo_cursor);
+  }
+  assert.deepEqual(dados, esperados);
+});

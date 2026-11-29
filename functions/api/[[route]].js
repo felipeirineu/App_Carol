@@ -61,13 +61,14 @@ async function rotear({ request, env, params }) {
     if (partes[0] === 'login' && metodo === 'POST') return login(env, corpo);
     if (partes[0] === 'public') return publico(env, metodo, partes.slice(1), corpo);
     if (partes[0] === 'admin' || partes[0] === 'dev') {
+      const busca = new URL(request.url).searchParams;
       const papel = await papelDaSessao(env, request);
       if (!papel) return erro('Faça login novamente.', 401);
       if (partes[0] === 'dev') {
         if (papel !== 'dev') return erro('Acesso restrito.', 403);
-        return await desenvolvedor(env.DB, metodo, partes.slice(1));
+        return await desenvolvedor(env.DB, metodo, partes.slice(1), busca);
       }
-      return admin(env, metodo, partes.slice(1), corpo, new URL(request.url).searchParams);
+      return admin(env, metodo, partes.slice(1), corpo, busca);
     }
     return erro('Rota não encontrada.', 404);
   } catch (e) {
@@ -110,9 +111,10 @@ async function papelDaSessao(env, request) {
   return valido ? papel : null;
 }
 
-async function desenvolvedor(db, metodo, [recurso, ...resto]) {
+async function desenvolvedor(db, metodo, [recurso, ...resto], busca) {
   if (metodo !== 'GET' || resto.length) return erro('Rota não encontrada.', 404);
   if (recurso === 'estado') return json({ hora_servidor: new Date().toISOString() });
+  if (recurso === 'copia') return copiaSeguranca(db, busca);
   if (recurso === 'tabelas') {
     const tamanhos = await Promise.all(Object.keys(CAMPOS).map(async (tabela) => {
       const { ultimo_id } = await db.prepare(`SELECT MAX(id) AS ultimo_id FROM ${tabela}`).first();
@@ -121,6 +123,36 @@ async function desenvolvedor(db, metodo, [recurso, ...resto]) {
     return json(Object.fromEntries(tamanhos));
   }
   return erro('Rota não encontrada.', 404);
+}
+
+async function copiaSeguranca(db, busca) {
+  if (busca.size === 0) {
+    let ultima_migracao = null;
+    try {
+      const registro = await db.prepare('SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 1').first();
+      ultima_migracao = registro?.name ?? null;
+    } catch (err) {
+      // Instalações anteriores ao Wrangler Migrations podem ainda não ter histórico.
+      if (!/no such table: d1_migrations\b/i.test(err.message)) throw err;
+    }
+    return json({ tabelas: Object.keys(CAMPOS), ultima_migracao });
+  }
+
+  const tabela = busca.get('tabela');
+  if (!Object.hasOwn(CAMPOS, tabela)) return erro('Tabela da cópia não encontrada.', 404);
+  const cursor = busca.get('depois_de');
+  if (cursor !== null && (!/^-?\d+$/.test(cursor) || !Number.isSafeInteger(Number(cursor)))) {
+    return erro('Cursor da cópia inválido.');
+  }
+  const limite = busca.get('limite') ?? '500';
+  if (!/^\d+$/.test(limite) || Number(limite) < 1 || Number(limite) > 500) {
+    return erro('Informe um limite entre 1 e 500.');
+  }
+  const stmt = cursor === null
+    ? db.prepare(`SELECT * FROM ${tabela} ORDER BY id LIMIT ?`).bind(Number(limite))
+    : db.prepare(`SELECT * FROM ${tabela} WHERE id > ? ORDER BY id LIMIT ?`).bind(Number(cursor), Number(limite));
+  const { results: registros } = await stmt.all();
+  return json({ registros, proximo_cursor: registros.length === Number(limite) ? registros.at(-1).id : null });
 }
 
 // ---------- público ----------

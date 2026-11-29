@@ -38,6 +38,10 @@ Medido em D1 local com dados de **5 anos de uso** (300 eventos, incluindo 260 se
 
 As rotas de diagnóstico `GET dev/estado` e `GET dev/tabelas` têm orçamentos de 0 e 20 linhas, respectivamente.
 
+A cópia de segurança é restrita ao desenvolvedor. `GET dev/copia` lê até 1 linha para identificar a última
+migração. Cada página de registros de `GET dev/copia?tabela=&depois_de=&limite=500` lê até 500 linhas pela chave
+primária e é solicitada sequencialmente.
+
 ## Percurso completo
 
 Login → área → agenda → inscritas → contatos → financeiro → agenda → áreas → Mulheres de Propósito → dia do encontro → Consultoria:

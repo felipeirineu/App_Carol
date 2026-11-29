@@ -170,3 +170,23 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(page.getByRole('link', { name: 'Desenvolvedor' })).toHaveCount(0);
   });
 }
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`desenvolvedor baixa a cópia de segurança (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+    await entrar(page, 'dev');
+    await page.getByRole('link', { name: 'Desenvolvedor' }).click();
+    const botao = page.getByRole('button', { name: 'Baixar cópia de segurança' });
+    await expect(botao).toBeVisible();
+    const [download] = await Promise.all([page.waitForEvent('download'), botao.click()]);
+    expect(download.suggestedFilename()).toBe('app-carol-copia-2026-06-15.json');
+    const copia = JSON.parse(await readFile(await download.path(), 'utf8'));
+    expect(copia.ultima_migracao).toBeNull();
+    expect(Object.keys(copia.tabelas).sort()).toEqual(
+      ['contatos', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais'],
+    );
+    expect(copia.tabelas.contatos[0].nome).toContain('(exemplo)');
+    await expect(page.getByRole('status').filter({ hasText: 'Cópia pronta' })).toHaveText(/^Cópia pronta · \d+ registros$/);
+  });
+}
