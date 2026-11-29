@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: FELIPE` — **fila vazia.** C1 a C6 publicadas pelo Claude em 29/11 (PRs #1 a #6). Propostas C7 e C8 no fim do arquivo, aguardando aprovação.
+`VEZ: CODEX` — **C7** (migrações do banco real pelo GitHub). Depois, **C8** (importar contatos do celular). C1 a C6 publicadas pelo Claude em 29/11 (PRs #1 a #6). C7 e C8 aprovadas pelo Felipe em 29/11.
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -103,7 +103,7 @@ Botão "Baixar cópia de segurança" em `#/dev`: um arquivo `app-carol-copia-AAA
 
 Aceite: testes da API (conteúdo completo com base sintética de mais de 500 linhas, orçamento por página, 403 para a Carol) e teste de tela do download.
 
-## Propostas (aguardando aprovação do Felipe)
+## Aprovadas em 29/11
 
 ### C7 — Migrações do banco real pelo GitHub (sem copiar e colar)
 
