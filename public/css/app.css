@@ -243,7 +243,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
   background: linear-gradient(155deg, #5c1a2b, #8b2c43 60%, #c66a7f);
 }
 .banner-evento.prosperas { background: linear-gradient(155deg, #5a4318, #a87a33 60%, #d7b97c); }
-.banner-evento.conexao { background: linear-gradient(155deg, #1d1936, #3a3370 55%, #7a6ab0); }
+.banner-evento.proposito { background: linear-gradient(155deg, #1d1936, #3a3370 55%, #7a6ab0); }
+.banner-evento.conexao { background: linear-gradient(155deg, #5a2a1a, #a5533a 60%, #d99a7c); }
 .banner-evento h1 { color: #fff; }
 .banner-evento .tag { background: rgba(255, 255, 255, .2); color: #fff; }
 .detalhes { display: grid; gap: 10px; }
@@ -371,3 +372,17 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 
 /* Valores em reais: sempre numa linha, com a fonte ajustada à largura do aparelho. */
 .stats.dinheiro .stat b { white-space: nowrap; overflow-wrap: normal; font-size: clamp(16px, 5.2vw, 28px); letter-spacing: -.035em; }
+
+/* Conexão (projeto): terracota. Mulheres de Propósito usa o estilo "noite". */
+:root { --terracota: rgba(196, 98, 66, .14); --terracota-txt: #9a4528; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --terracota: rgba(226, 132, 100, .2); --terracota-txt: #f0a78b; } }
+:root[data-theme="dark"] { --terracota: rgba(226, 132, 100, .2); --terracota-txt: #f0a78b; }
+.selo-area.terracota { background: linear-gradient(160deg, #f6dccf, #d98a6a); color: #6e2d17; }
+.data-selo.terracota { background: var(--terracota); color: var(--terracota-txt); }
+.chip-area.terracota { background: var(--terracota); color: var(--terracota-txt); }
+.chip-area.noite { background: var(--noite-suave); color: var(--noite-txt); }
+/* Com número ímpar de áreas, a última ocupa a linha inteira. */
+.areas .area:last-child:nth-child(odd) {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; align-content: center;
+}
+.areas .area:last-child:nth-child(odd) > .selo-area { grid-row: 1 / span 3; align-self: center; }

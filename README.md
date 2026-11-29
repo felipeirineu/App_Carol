@@ -22,11 +22,12 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 - Salvar na agenda do celular e convidar amiga
 - Consultoria: página "Em breve" com lista de espera (sem produto financeiro)
 
-**As 4 áreas** (primeira tela depois do login)
+**As 5 áreas** (primeira tela depois do login)
 1. **Mais perto de Deus**: cafés de valor de custo. Abre o painel só com os eventos, inscritas, contatos e financeiro dessa comunidade.
-2. **Prósperas**: encontros especiais (valor maior). Mesmo painel, filtrado para a Prósperas.
-3. **Conexão**: toda segunda às 20h, online e gratuita. O app mostra as próximas segundas sozinho; em cada uma dá para anotar o tema, o link da reunião, marcar presenças e mandar o lembrete no WhatsApp.
-4. **Consultoria**: "Em breve". Só uma lista de interessadas, sem cobrança.
+2. **Prósperas**: projeto de encontros especiais (valor maior). Mesmo painel, filtrado.
+3. **Conexão**: projeto com outro tema, com agenda, inscritas e financeiro próprios (mesmo painel, filtrado).
+4. **Mulheres de Propósito**: a comunidade online e gratuita, com data certa às segundas (hoje toda semana; a ideia é passar a ser de 15 em 15 dias: veja `PROPOSITO` em `public/js/app.js`). O app mostra os próximos encontros sozinho; em cada um dá para anotar o tema, o link da reunião, marcar presenças e mandar o lembrete no WhatsApp.
+5. **Consultoria**: "Em breve". Só uma lista de interessadas, sem cobrança.
 
 **Área da Carol** (`#/admin`, protegida por senha)
 - Início: resumo e próximos encontros
@@ -125,6 +126,7 @@ a migração inicial. O SQL inicial preserva os dados existentes e cria os objet
 - **Imagens das áreas** (quadradas, ~600px, aparecem recortadas em círculo). Basta salvar o arquivo com este nome;
   enquanto não existir, aparece uma letra no lugar:
   - `public/assets/prosperas.jpg`
-  - `public/assets/conexao.jpg`
+  - `public/assets/conexao.jpg` (Conexão, ainda sem imagem: aparece um "C" terracota)
+  - `public/assets/proposito.jpg` (Mulheres de Propósito)
   - `public/assets/consultoria.jpg`
 - **Textos** (bio, frases): objeto `CAROL` e `COMUNIDADES` no topo de `public/js/app.js`.

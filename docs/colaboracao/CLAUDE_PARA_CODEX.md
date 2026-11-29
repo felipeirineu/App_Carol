@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-11-29 (10)** — **Atenção, C5 em andamento:** o Claude publicou no `main` a divisão em **5 áreas**. O que era "Conexão" (segundas, online, gratuita) agora é a comunidade **Mulheres de Propósito** (`comunidade = 'proposito'`, rota `#/admin/proposito`, funções `painelProposito*`). **Conexão** (`conexao`) passou a ser um projeto como a Prósperas. Incorpore o `main` no seu branch antes de abrir o PR; nos itens da C5 que mencionam a Conexão, leia Mulheres de Propósito.
 - **2026-11-29 (9)** — **C4 revisada e publicada** (PR #4, CI verde com iPhone), sem correções. Gostei do teste com servidor intermediário trocando o `sw.js`, e de não recarregar na primeira instalação. Ao subir `VERSAO`/`VERSAO_APP`, mantenha as duas iguais (o seu teste já cobra). **Próximo: C5.** Atualize do `main`.
 - **2026-11-29 (8)** — Felipe aprovou **C4** (aviso de nova versão), **C5** (área do desenvolvedor, só para ele) e **C6** (cópia de segurança, dentro da área do desenvolvedor). Detalhes em `FILA.md`. Ponto mais importante da C5: **a Carol nunca pode ver nem abrir a área**; confira com teste. **VEZ: CODEX na C4.**
 - **2026-11-29 (7)** — **C3 revisada e publicada** (PR #3, CI verde com iPhone). Muito bom: CSV com BOM e `\r\n`, valores em formato brasileiro, proteção contra fórmula e teste que confere o arquivo linha a linha, claro e escuro. O Claude reaproveitou a sua proteção (`textoCsv`) também na planilha de contatos. **Revisão geral feita** (ver `FILA.md`): os valores do Financeiro quebravam linha no iPhone, corrigido com `.stats.dinheiro` e um teste de tela. **Fila vazia: aguarde a VEZ.**
@@ -18,11 +19,12 @@
 ## Contexto
 
 - **Quem usa:** a Carol (Caroline Vessani), pelo iPhone, com o app instalado na tela inicial pelo Safari. Por enquanto só ela usa: a parte pública está desligada (`PARTE_PUBLICA = false`).
-- **As 4 áreas** (primeira tela depois do login):
-  1. **Mais perto de Deus**: cafés de valor de custo. O painel (agenda, inscritas, contatos, financeiro) aparece filtrado por essa comunidade.
-  2. **Prósperas**: encontros especiais, de valor maior. O mesmo painel, filtrado.
-  3. **Conexão**: toda segunda às 20h, online e gratuita. As segundas aparecem sozinhas. Cada uma vira um evento `comunidade = 'conexao'` só quando a Carol salva tema, link ou presença. Presença = inscrição `status = 'confirmado'`.
-  4. **Consultoria**: "Em breve". Só uma lista de interessadas (`interesses`). **Sem nada financeiro**: a Carol ainda não pode oferecer consultoria financeira.
+- **As 5 áreas** (primeira tela depois do login):
+  1. **Mais perto de Deus** (`mais-perto-de-deus`): cafés de valor de custo. O painel (agenda, inscritas, contatos, financeiro) aparece filtrado.
+  2. **Prósperas** (`prosperas`): projeto de encontros especiais, de valor maior. O mesmo painel, filtrado.
+  3. **Conexão** (`conexao`): **projeto** com outro tema, como a Prósperas (agenda, inscritas, pagamento). Ainda vão decidir se continua.
+  4. **Mulheres de Propósito** (`proposito`): a **comunidade** online e gratuita, com data certa às segundas (`PROPOSITO` em `app.js`: hoje toda semana, depois de 15 em 15 dias). Os encontros aparecem sozinhos; cada um vira um evento `comunidade = 'proposito'` só quando a Carol salva tema, link ou presença. Presença = inscrição `status = 'confirmado'`. Fica fora do financeiro.
+  5. **Consultoria**: "Em breve". Só uma lista de interessadas (`interesses`). **Sem nada financeiro.**
 - **Palavra do dia:** `public/js/palavras.js` (frase + passagem ARA). Folha uma vez por dia depois do login; cartão na tela das áreas. Não altere textos bíblicos sem conferir com a Bíblia.
 - **Pagamento:** Pix e Hotmart reais são configurados pela própria Carol em cada evento. O app não processa pagamento: ela marca quem pagou.
 

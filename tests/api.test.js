@@ -172,13 +172,13 @@ test('retorna 404 para tabela inexistente', async () => {
   await admin('GET', 'tabela-inexistente', 404);
 });
 
-test('persiste a comunidade e o link online do evento Conexão', async () => {
+test('persiste a comunidade e o link online do encontro Mulheres de Propósito', async () => {
   const link = 'https://reuniao.example.invalid/teste';
   const criado = await admin('POST', 'eventos', 201, {
-    titulo: 'Conexão de teste', comunidade: 'conexao', data: '2099-01-05', link_online: link,
+    titulo: 'Encontro de teste', comunidade: 'proposito', data: '2099-01-05', link_online: link,
   });
   const eventos = await admin('GET', 'eventos', 200);
   const evento = eventos.find(({ id }) => id === criado.id);
-  assert.equal(evento.comunidade, 'conexao');
+  assert.equal(evento.comunidade, 'proposito');
   assert.equal(evento.link_online, link);
 });

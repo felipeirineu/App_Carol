@@ -31,7 +31,7 @@ test('primeiro acesso mostra o presente e leva ao login', async ({ page }) => {
 
 test('as 4 áreas aparecem depois do login', async ({ page }) => {
   await entrar(page);
-  for (const nome of ['Mais perto de Deus', 'Prósperas', 'Conexão', 'Consultoria']) {
+  for (const nome of ['Mais perto de Deus', 'Prósperas', 'Conexão', 'Mulheres de Propósito', 'Consultoria']) {
     await expect(page.locator('a.area h3', { hasText: nome })).toBeVisible();
   }
 });
@@ -50,9 +50,9 @@ test('área filtra a agenda e cria evento com convite', async ({ page }) => {
   await expect(page.locator('.sheet .pix')).toContainText('R$ 150,00');
 });
 
-test('Conexão: tema e presença', async ({ page }) => {
+test('Mulheres de Propósito: tema e presença', async ({ page }) => {
   await entrar(page);
-  await page.locator('a.area', { hasText: 'Conexão' }).click();
+  await page.locator('a.area', { hasText: 'Mulheres de Propósito' }).click();
   await page.locator('.lista a.item').nth(1).click();
   await page.locator('#f-tema input[name=descricao]').fill('Tema de teste');
   await page.locator('#f-tema button').click();
@@ -125,4 +125,13 @@ test('Financeiro: valores em reais não quebram linha no iPhone', async ({ page 
     const linha = await valor.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
     expect(altura, await valor.textContent()).toBeLessThan(linha * 1.5);
   }
+});
+
+test('Conexão é um projeto com agenda própria', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Conexão' }).click();
+  await expect(page.locator('.chip-area')).toHaveText('Conexão');
+  await page.locator('.abas a', { hasText: 'Agenda' }).click();
+  await expect(page.locator('.card h3', { hasText: 'Encontro Conexão' })).toBeVisible();
+  await expect(page.locator('.card h3', { hasText: 'Encontro Prósperas' })).toHaveCount(0);
 });

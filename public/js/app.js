@@ -4,7 +4,7 @@ import { palavraDoDia, TRADUCAO } from './palavras.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v9';
+const VERSAO_APP = 'carol-v10';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -22,12 +22,20 @@ const COMUNIDADES = {
     nome: 'Prósperas', img: 'assets/prosperas.jpg', estilo: 'ouro',
     frase: 'Encontros especiais para mulheres que crescem com propósito, sabedoria e fé.',
   },
+  conexao: {
+    nome: 'Conexão', img: 'assets/conexao.jpg', estilo: 'terracota',
+    frase: 'Um projeto da Carol com encontros próprios e outro tema.',
+  },
 };
-// As 4 áreas que aparecem depois do login. Imagens: se o arquivo não existir, aparece a letra.
+// Comunidade Mulheres de Propósito: online, gratuita e com data certa.
+// Para passar a ser de 15 em 15 dias: intervaloDias = 14 e referencia = uma segunda em que houve encontro (AAAA-MM-DD).
+const PROPOSITO = { nome: 'Mulheres de Propósito', hora: '20:00', intervaloDias: 7, referencia: null };
+// As 5 áreas que aparecem depois do login. Imagens: se o arquivo não existir, aparece a letra ou o ícone.
 const AREAS = {
   'mais-perto-de-deus': { nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.jpg', letra: 'M', estilo: 'rosa', href: '#/admin/area/mais-perto-de-deus' },
   prosperas: { nome: 'Prósperas', img: 'assets/prosperas.jpg', letra: 'P', estilo: 'ouro', href: '#/admin/area/prosperas' },
-  conexao: { nome: 'Conexão', img: 'assets/conexao.jpg', icone: 'video', letra: 'C', estilo: 'noite', href: '#/admin/conexao' },
+  conexao: { nome: 'Conexão', img: 'assets/conexao.jpg', letra: 'C', estilo: 'terracota', href: '#/admin/area/conexao' },
+  proposito: { nome: 'Mulheres de Propósito', img: 'assets/proposito.jpg', icone: 'video', letra: 'P', estilo: 'noite', href: '#/admin/proposito' },
   consultoria: { nome: 'Consultoria', img: 'assets/consultoria.jpg', icone: 'brilho', letra: '✦', estilo: 'ouro', href: '#/admin/consultoria' },
 };
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -374,8 +382,8 @@ function telaPresente() {
       <p style="font-family:var(--serif);font-size:24px;font-style:italic;opacity:1">Você ganhou o seu app ✨</p>
       <p>Um lugar só seu para organizar os encontros do <b>Mais perto de Deus</b> e das <b>Prósperas</b>.</p>
       <div class="mini-lista">
-        <div>☕ <b>Mais perto de Deus</b> e <b>Prósperas</b>: agenda, inscritas e pagamentos</div>
-        <div>💻 <b>Conexão</b>: as segundas às 20h, presenças e lembrete</div>
+        <div>☕ <b>Mais perto de Deus</b>, <b>Prósperas</b> e <b>Conexão</b>: agenda, inscritas e pagamentos</div>
+        <div>💻 <b>Mulheres de Propósito</b>: a comunidade online de segunda, presenças e lembrete</div>
         <div>✨ <b>Consultoria</b>: um espaço reservado para o que vem aí</div>
         <div>👭 Contatos, 📍 locais e 💰 financeiro</div>
       </div>
@@ -398,7 +406,7 @@ function telaPresente() {
 // Área escolhida (Mais perto de Deus ou Prósperas): filtra agenda, contatos e financeiro.
 let AREA = (() => { try { return sessionStorage.getItem('carol-area') || null; } catch (e) { return null; } })();
 function definirArea(id) { AREA = COMUNIDADES[id] ? id : null; try { sessionStorage.setItem('carol-area', AREA || ''); } catch (e) { /* ok */ } }
-const daArea = (e) => e.comunidade !== 'conexao' && (!AREA || e.comunidade === AREA);
+const daArea = (e) => e.comunidade !== 'proposito' && (!AREA || e.comunidade === AREA);
 
 const ABAS = [
   ['inicio', 'casa', 'Início'], ['agenda', 'calendario', 'Agenda'], ['contatos', 'pessoas', 'Contatos'],
@@ -564,7 +572,7 @@ async function formEvento(e = {}) {
       <label class="campo"><span>Comunidade</span><select name="comunidade">
         ${Object.entries(COMUNIDADES).map(([id, c]) => `<option value="${id}" ${(e.comunidade || AREA) === id ? 'selected' : ''}>${c.nome}</option>`).join('')}
       </select></label>
-      <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || ((e.comunidade || AREA) === 'prosperas' ? 'Encontro Prósperas' : 'Café Mais perto de Deus'))}"></label>
+      <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || ({ prosperas: 'Encontro Prósperas', conexao: 'Encontro Conexão' }[e.comunidade || AREA] || 'Café Mais perto de Deus'))}"></label>
       <div class="grade-2">
         <label class="campo"><span>Data</span><input type="date" name="data" required value="${esc(e.data || '')}"></label>
         <label class="campo"><span>Horário</span><input type="time" name="hora" value="${esc(e.hora || '09:00')}"></label>
@@ -948,14 +956,14 @@ function formLancamento(l = {}, eventos = []) {
   });
 }
 
-// ================= as 4 áreas =================
+// ================= as 5 áreas =================
 async function painelAreas() {
   const [eventos, interesses] = await Promise.all([api('GET', 'admin/eventos'), api('GET', 'admin/interesses')]);
   const hoje = hojeISO();
   const info = (id) => {
-    if (id === 'conexao') {
-      const prox = proximasSegundas(1)[0];
-      return { texto: `Toda segunda, 20h · online<br>Próxima: ${prox === hoje ? 'hoje' : dataCurta(prox)}`, tag: '' };
+    if (id === 'proposito') {
+      const prox = proximosEncontros(1)[0];
+      return { texto: `${frequenciaTexto()}, ${PROPOSITO.hora.replace(':00', 'h')} · online<br>Próximo: ${prox === hoje ? 'hoje' : dataCurta(prox)}`, tag: '' };
     }
     if (id === 'consultoria') return { texto: 'Espaço reservado para o que vem aí', tag: `<span class="tag ouro">Em breve</span>${interesses.length ? ` <span class="tag">${interesses.length} interessada${interesses.length > 1 ? 's' : ''}</span>` : ''}` };
     const evs = eventos.filter((e) => e.comunidade === id);
@@ -1030,19 +1038,24 @@ function mostrarPalavra() {
   });
 }
 
-// ----- Conexão: toda segunda às 20h, online e gratuita -----
-function proximasSegundas(n) {
+// ----- Comunidade Mulheres de Propósito: segundas, online e gratuita -----
+const frequenciaTexto = () => (PROPOSITO.intervaloDias === 14 ? 'Segunda sim, segunda não' : 'Toda segunda');
+function proximosEncontros(n) {
   const d = new Date(); d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); // hoje, se for segunda
-  return Array.from({ length: n }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + 7 * i); return isoLocal(x); });
+  if (PROPOSITO.intervaloDias === 14 && PROPOSITO.referencia) {
+    const semanas = Math.round((d - new Date(`${PROPOSITO.referencia}T12:00:00`)) / 604800000);
+    if (semanas % 2) d.setDate(d.getDate() + 7);
+  }
+  return Array.from({ length: n }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + PROPOSITO.intervaloDias * i); return isoLocal(x); });
 }
 // Lista: eventos da janela (com o número de presenças já contado no servidor).
 // Dia: só as presenças daquela segunda e, para marcar, a lista de contatos.
-async function dadosConexao(data = null) {
+async function dadosProposito(data = null) {
   const pedidos = [api('GET', 'admin/eventos')];
   if (data) pedidos.push(api('GET', `admin/eventos?desde=${data}&ate=${data}`), api('GET', 'admin/contatos'));
   const [eventos, doDia = [], contatos = []] = await Promise.all(pedidos);
-  const linhas = [...eventos, ...doDia].filter((e) => e.comunidade === 'conexao');
+  const linhas = [...eventos, ...doDia].filter((e) => e.comunidade === 'proposito');
   const porData = Object.fromEntries(linhas.map((e) => [e.data, e]));
   const linkPadrao = [...linhas].sort((a, b) => b.data.localeCompare(a.data)).find((e) => e.link_online)?.link_online || '';
   const linha = data ? porData[data] : null;
@@ -1051,33 +1064,33 @@ async function dadosConexao(data = null) {
 }
 async function garantirSegunda(data, d) {
   if (d.porData[data]) return d.porData[data];
-  const novo = await api('POST', 'admin/eventos', { comunidade: 'conexao', titulo: 'Conexão', data, hora: '20:00', valor: 0,
+  const novo = await api('POST', 'admin/eventos', { comunidade: 'proposito', titulo: PROPOSITO.nome, data, hora: PROPOSITO.hora, valor: 0,
     modalidade: 'custo', publicado: 0, link_online: d.linkPadrao || null });
   d.porData[data] = novo; d.linhas.push(novo);
   return novo;
 }
 function textoLembrete(data, e, link) {
   const quando = data === hojeISO() ? 'Hoje' : `Segunda (${dataCurta(data)})`;
-  return `💛 ${quando} às 20h tem *Conexão*!${e?.descricao ? `\nTema: ${e.descricao}` : ''}${link ? `\n\nEntre pelo link: ${link}` : ''}\n\nTe espero lá!\nCarol`;
+  return `💛 ${quando} às ${PROPOSITO.hora.replace(':00', 'h')} tem *${PROPOSITO.nome}*!${e?.descricao ? `\nTema: ${e.descricao}` : ''}${link ? `\n\nEntre pelo link: ${link}` : ''}\n\nTe espero lá!\nCarol`;
 }
 function itemSegunda(data, e, n) {
-  return `<a class="item" href="#/admin/conexao/${data}" style="text-decoration:none;color:inherit">
-    ${seloData({ data, comunidade: 'conexao' })}
+  return `<a class="item" href="#/admin/proposito/${data}" style="text-decoration:none;color:inherit">
+    ${seloData({ data, comunidade: 'proposito' })}
     <div class="corpo"><strong>${e?.descricao ? esc(e.descricao) : 'Tema a definir'}</strong>
       <small>${data === hojeISO() ? 'Hoje · ' : ''}20h · ${n} presença${n === 1 ? '' : 's'}</small></div>
     <span class="seta">${ic('seta', 'p')}</span></a>`;
 }
-async function painelConexao() {
-  const d = await dadosConexao();
-  const proximas = proximasSegundas(6);
+async function painelProposito() {
+  const d = await dadosProposito();
+  const proximas = proximosEncontros(6);
   const passadas = d.linhas.filter((e) => e.data < hojeISO()).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
   app.innerHTML = `
     ${avisoDemo()}
     <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
-    <div class="banner-evento conexao">
-      <span class="tag">Online · gratuito</span>
-      <h1 style="margin-top:10px">Conexão</h1>
-      <p style="opacity:.9;margin-top:4px">Toda segunda-feira às 20h</p>
+    <div class="banner-evento proposito">
+      <span class="tag">Comunidade · online · gratuito</span>
+      <h1 style="margin-top:10px">${PROPOSITO.nome}</h1>
+      <p style="opacity:.9;margin-top:4px">${frequenciaTexto()} às ${PROPOSITO.hora.replace(':00', 'h')}</p>
     </div>
     <div class="card pilha">
       <strong>Link da reunião</strong>
@@ -1085,7 +1098,7 @@ async function painelConexao() {
         ${d.linkPadrao ? '<button class="btn mini" id="copiar-link">Copiar</button>' : ''}</div>
       <button class="btn mini sec" id="alterar-link" style="align-self:flex-start">${d.linkPadrao ? `${ic('link')}Trocar link` : `${ic('mais')}Cadastrar link (Meet, Zoom...)`}</button>
     </div>
-    <section class="secao"><div class="secao-titulo"><h2>Próximas segundas</h2></div>
+    <section class="secao"><div class="secao-titulo"><h2>Próximos encontros</h2></div>
       <div class="lista">${proximas.map((x) => itemSegunda(x, d.porData[x], Number(d.porData[x]?.inscritas || 0))).join('')}</div></section>
     ${passadas.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
       <div class="lista">${passadas.map((e) => itemSegunda(e.data, e, Number(e.inscritas || 0))).join('')}</div></section>` : ''}`;
@@ -1111,9 +1124,9 @@ async function painelConexao() {
     };
   });
 }
-async function painelConexaoDia(data) {
+async function painelPropositoDia(data) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return telaNaoEncontrada();
-  const d = await dadosConexao(data);
+  const d = await dadosProposito(data);
   const e = d.porData[data];
   const link = e?.link_online || d.linkPadrao;
   const { pres } = d;
@@ -1121,8 +1134,8 @@ async function painelConexaoDia(data) {
   const lembrete = textoLembrete(data, e, link);
   app.innerHTML = `
     ${avisoDemo()}
-    <a class="voltar" href="#/admin/conexao">${ic('voltar')}Conexão</a>
-    <div class="topo-painel"><div><h1>Conexão</h1><p class="suave">${dataLonga(data)} · 20h · online</p></div></div>
+    <a class="voltar" href="#/admin/proposito">${ic('voltar')}Mulheres de Propósito</a>
+    <div class="topo-painel"><div><h1>Encontro</h1><p class="suave">${dataLonga(data)} · ${PROPOSITO.hora.replace(':00', 'h')} · online</p></div></div>
     <form id="f-tema" class="card pilha">
       <label class="campo"><span>Tema do encontro</span><input name="descricao" value="${esc(e?.descricao || '')}" placeholder="Ex.: Recomeços e o tempo de Deus"></label>
       <label class="campo"><span>Link da reunião</span><input name="link_online" type="url" value="${esc(link)}" placeholder="https://meet.google.com/..."></label>
@@ -1181,7 +1194,7 @@ async function painelConexaoDia(data) {
     fp.onsubmit = async (ev) => {
       ev.preventDefault();
       try {
-        const c = await api('POST', 'admin/contatos', { ...dadosForm(fp), origem: 'conexao' });
+        const c = await api('POST', 'admin/contatos', { ...dadosForm(fp), origem: 'proposito' });
         d.contatos.push(c); await alternar(c);
       } catch (err) { toast(err.message); }
     };
@@ -1259,7 +1272,7 @@ async function rotear() {
       if (!token.get()) return telaLogin();
       if (!b) await painelAreas();
       else if (b === 'area') { definirArea(c); await painelInicio(); }
-      else if (b === 'conexao') await (c ? painelConexaoDia(c) : painelConexao());
+      else if (b === 'proposito') await (c ? painelPropositoDia(c) : painelProposito());
       else if (b === 'consultoria') await painelConsultoria();
       else if (b === 'agenda') await painelAgenda();
       else if (b === 'contatos') await painelContatos();

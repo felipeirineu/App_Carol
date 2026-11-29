@@ -23,7 +23,7 @@ function executar(args) {
   return { processo: p, fechado: once(p, 'close'), saida: () => saida };
 }
 
-// Base sintética de "5 anos": 40 eventos da agenda, 260 segundas da Conexão, 1.500 contatos,
+// Base sintética de "5 anos": 40 eventos da agenda, 260 segundas da comunidade Mulheres de Propósito, 1.500 contatos,
 // cerca de 6 mil inscrições/presenças e 400 lançamentos. Datas relativas a hoje.
 function baseGrande() {
   const sql = [];
@@ -38,7 +38,7 @@ function baseGrande() {
   }
   for (let w = 0; w < 260; w++) {
     id++;
-    sql.push(`INSERT INTO eventos(id,slug,comunidade,titulo,data,valor,publicado) VALUES(${id},'cx-${id}','conexao','Conexão','${dia(-1800 + w * 7)}',0,0);`);
+    sql.push(`INSERT INTO eventos(id,slug,comunidade,titulo,data,valor,publicado) VALUES(${id},'mp-${id}','proposito','Mulheres de Propósito','${dia(-1800 + w * 7)}',0,0);`);
     evs.push([id, 15]);
   }
   for (const [e, n] of evs) {

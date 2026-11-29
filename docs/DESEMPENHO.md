@@ -22,7 +22,7 @@ requisição: só abrir a sessão lia cerca de 7 mil linhas. Este app nasce com 
 
 ## Orçamento por chamada
 
-Medido em D1 local com dados de **5 anos de uso** (300 eventos, incluindo 260 segundas da Conexão, 1.500 contatos,
+Medido em D1 local com dados de **5 anos de uso** (300 eventos, incluindo 260 segundas da comunidade Mulheres de Propósito, 1.500 contatos,
 6.100 inscrições/presenças, 400 lançamentos e 100 interessadas), em 29/11/2026:
 
 | Chamada | Linhas lidas | Orçamento |
@@ -38,7 +38,7 @@ Medido em D1 local com dados de **5 anos de uso** (300 eventos, incluindo 260 se
 
 ## Percurso completo
 
-Login → área → agenda → inscritas → contatos → financeiro → agenda → áreas → Conexão → dia da Conexão → Consultoria:
+Login → área → agenda → inscritas → contatos → financeiro → agenda → áreas → Mulheres de Propósito → dia do encontro → Consultoria:
 
 | Versão | Linhas lidas |
 | --- | ---: |

@@ -1,6 +1,6 @@
 // Modo demonstração: imita a API usando o armazenamento do próprio aparelho.
 // É usado automaticamente quando o app roda sem o backend Cloudflare (ex.: prévia).
-const CHAVE = 'carol-demo-v2';
+const CHAVE = 'carol-demo-v3';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function hoje(mais = 0) {
@@ -23,8 +23,9 @@ function semente() {
     eventos: [
       { id: 1, slug: 'cafe-mais-perto-de-deus', comunidade: 'mais-perto-de-deus', titulo: 'Café Mais perto de Deus', descricao: 'Uma manhã de palavra, louvor, testemunhos e comunhão entre mulheres. Valor de custo: cobre o café e o espaço.', data: hoje(19), hora: '09:00', local_id: 1, modalidade: 'custo', valor: 60, vagas: 80, link_hotmart: '', pix_chave: 'carol@exemplo.com', publicado: 1 },
       { id: 2, slug: 'encontro-prosperas', comunidade: 'prosperas', titulo: 'Encontro Prósperas', descricao: 'Experiência especial em grupo menor: mentoria, propósito e prosperidade com fé.', data: hoje(33), hora: '15:00', local_id: 2, modalidade: 'especial', valor: 180, vagas: 30, link_hotmart: 'https://hotmart.com/', pix_chave: '', publicado: 1 },
-      { id: 3, slug: 'conexao-proxima', comunidade: 'conexao', titulo: 'Conexão', descricao: 'Recomeços: confiar no tempo de Deus (exemplo)', data: segunda(0), hora: '20:00', local_id: null, modalidade: 'custo', valor: 0, vagas: null, link_hotmart: '', pix_chave: '', link_online: 'https://meet.google.com/exemplo', publicado: 0 },
-      { id: 4, slug: 'conexao-anterior', comunidade: 'conexao', titulo: 'Conexão', descricao: 'Gratidão nos dias comuns (exemplo)', data: segunda(-1), hora: '20:00', local_id: null, modalidade: 'custo', valor: 0, vagas: null, link_hotmart: '', pix_chave: '', link_online: 'https://meet.google.com/exemplo', publicado: 0 },
+      { id: 3, slug: 'proposito-proximo', comunidade: 'proposito', titulo: 'Mulheres de Propósito', descricao: 'Recomeços: confiar no tempo de Deus (exemplo)', data: segunda(0), hora: '20:00', local_id: null, modalidade: 'custo', valor: 0, vagas: null, link_hotmart: '', pix_chave: '', link_online: 'https://meet.google.com/exemplo', publicado: 0 },
+      { id: 5, slug: 'encontro-conexao', comunidade: 'conexao', titulo: 'Encontro Conexão', descricao: 'Encontro do projeto Conexão (exemplo).', data: hoje(26), hora: '19:30', local_id: 2, modalidade: 'especial', valor: 90, vagas: 25, link_hotmart: '', pix_chave: '', publicado: 1 },
+      { id: 4, slug: 'proposito-anterior', comunidade: 'proposito', titulo: 'Mulheres de Propósito', descricao: 'Gratidão nos dias comuns (exemplo)', data: segunda(-1), hora: '20:00', local_id: null, modalidade: 'custo', valor: 0, vagas: null, link_hotmart: '', pix_chave: '', link_online: 'https://meet.google.com/exemplo', publicado: 0 },
     ],
     contatos: [
       { id: 1, nome: 'Ana Paula (exemplo)', telefone: '(11) 99999-0001', email: '', instagram: '@anapaula', cidade: '', comunidade: 'mais-perto-de-deus', origem: 'inscricao', observacoes: 'Veio no último café' },
@@ -103,7 +104,7 @@ export async function demoApi(metodo, caminho, corpo = {}) {
       const soma = (arr) => arr.reduce((s, x) => s + Number(x.valor || 0), 0);
       const ano = busca.get('ano') || String(new Date().getFullYear());
       return {
-        eventos: [...db.eventos].filter((e) => e.comunidade !== 'conexao' && e.data.startsWith(ano)).sort(porData).reverse().map((e) => {
+        eventos: [...db.eventos].filter((e) => e.comunidade !== 'proposito' && e.data.startsWith(ano)).sort(porData).reverse().map((e) => {
           const ins = db.inscricoes.filter((i) => i.evento_id == e.id);
           const lan = db.lancamentos.filter((l) => l.evento_id == e.id);
           return { id: e.id, titulo: e.titulo, data: e.data, comunidade: e.comunidade, vagas: e.vagas, valor: e.valor,

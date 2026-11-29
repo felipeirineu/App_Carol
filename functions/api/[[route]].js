@@ -210,7 +210,7 @@ async function slugUnico(db, titulo, data) {
   return slug;
 }
 
-// Financeiro de um ano (eventos da agenda; a Conexão é gratuita e fica de fora).
+// Financeiro de um ano (eventos da agenda; a comunidade Mulheres de Propósito é gratuita e fica de fora).
 async function resumo(db, ano) {
   const { results } = await db.prepare(`SELECT e.id, e.titulo, e.data, e.comunidade, e.vagas, e.valor,
     (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas,
@@ -218,7 +218,7 @@ async function resumo(db, ano) {
     (SELECT COALESCE(SUM(valor),0) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS receita_inscricoes,
     (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'receita') AS outras_receitas,
     (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'despesa') AS despesas
-    FROM eventos e WHERE e.data BETWEEN ? AND ? AND e.comunidade != 'conexao' ORDER BY e.data DESC`)
+    FROM eventos e WHERE e.data BETWEEN ? AND ? AND e.comunidade != 'proposito' ORDER BY e.data DESC`)
     .bind(`${ano}-01-01`, `${ano}-12-31`).all();
   return json({ eventos: results });
 }
