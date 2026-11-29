@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C3** (exportar o financeiro). C1 e C2 publicadas pelo Claude em 29/11 (PRs #1 e #2).
+`VEZ: FELIPE` — **fila vazia.** C1, C2 e C3 publicadas pelo Claude em 29/11 (PRs #1, #2 e #3). Próximas tarefas propostas no fim deste arquivo, aguardando aprovação.
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -32,7 +32,9 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **2/3** (C1, C2). Depois da C3: revisão geral.
+Contador de entregas desde a última revisão: **0/3**.
+
+**Revisão geral de 29/11 (depois de C1, C2 e C3):** capturas de Áreas, Agenda, Financeiro e Conexão no iPhone, claro e escuro; nenhum erro de JavaScript; `AGENTS.md` conferido (login em todas as rotas `/api/admin/*`, parte pública desligada, sem consulta de estrutura, sem dados reais fora do `demo.js`). Problemas pequenos, resolvidos pelo Claude: valores em reais do Financeiro quebravam linha no iPhone (agora numa linha, com teste de tela); dois emojis em botões da parte pública trocados por ícones; proteção contra fórmula estendida à planilha de contatos.
 
 ## Fila aprovada
 
@@ -54,8 +56,23 @@ Trocar o `schema.sql` único por `database/migrations/0001_inicial.sql` (estado 
 
 Aceite: banco local criado do zero pelas migrações passa nos testes da C1.
 
-### C3 — Exportar o financeiro
+### ✅ C3 — Exportar o financeiro (publicada em 29/11)
 
 Na aba Financeiro, botão "Exportar planilha" (CSV com `;` e BOM, como em Contatos), respeitando a área escolhida: eventos, inscrições pagas, custos, resultado e lançamentos gerais.
 
 Aceite: teste de tela confirma o botão; CSV abre certo no Numbers e no Excel.
+
+## Propostas (aguardando aprovação do Felipe)
+
+### C4 — Aviso de nova versão
+
+Como no app da Brigaderia (`AppUpdate`): quando o service worker baixar uma versão nova, mostrar "Nova versão do app disponível · Atualizar" e recarregar ao tocar. Sem isso, o iPhone pode continuar mostrando a versão antiga até fechar o app de vez.
+
+Aceite: teste de tela simulando a troca de versão; visual no padrão iOS, claro e escuro.
+
+### C5 — Cópia de segurança
+
+Na tela das áreas, "Baixar cópia de segurança": um arquivo JSON com eventos, inscrições, contatos, locais, lançamentos e interessadas. Exportação paginada no servidor (nada de ler tudo numa chamada só), dentro do orçamento de `docs/DESEMPENHO.md`.
+
+Aceite: testes da API (conteúdo e orçamento por página) e teste de tela do download.
+

@@ -113,3 +113,16 @@ for (const colorScheme of ['light', 'dark']) {
     expect((await readFile(await anterior.path(), 'utf8')).slice(1)).toBe(cabecalho);
   });
 }
+
+test('Financeiro: valores em reais não quebram linha no iPhone', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+  await page.getByRole('link', { name: 'Financeiro', exact: true }).click();
+  const valores = page.locator('.stats.dinheiro .stat b');
+  await expect(valores).toHaveCount(4);
+  for (const valor of await valores.all()) {
+    const altura = (await valor.boundingBox()).height;
+    const linha = await valor.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(altura, await valor.textContent()).toBeLessThan(linha * 1.5);
+  }
+});

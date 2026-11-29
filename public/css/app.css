@@ -357,3 +357,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 .seletor-ano { display: flex; align-items: center; justify-content: center; gap: 18px; margin: -4px 0 14px; }
 .seletor-ano strong { font-size: 20px; font-variant-numeric: tabular-nums; min-width: 4ch; text-align: center; }
 .seletor-ano .btn-redondo[disabled] { opacity: .35; }
+
+/* Valores em reais: sempre numa linha, com a fonte ajustada à largura do aparelho. */
+.stats.dinheiro .stat b { white-space: nowrap; overflow-wrap: normal; font-size: clamp(16px, 5.2vw, 28px); letter-spacing: -.035em; }

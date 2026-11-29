@@ -48,6 +48,7 @@ const ICONES = {
   check: '<path d="M5.5 12.5 10 17l8.5-9.5"/>',
   video: '<rect x="2.5" y="6.5" width="13" height="11" rx="3"/><path d="m15.5 10.5 5-3v9l-5-3"/>',
   brilho: '<path d="M12 3.5 13.7 9 19 10.5 13.7 12 12 17.5 10.3 12 5 10.5 10.3 9z"/><path d="m18.5 15 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+  compartilhar: '<path d="M12 3.5v11M8 7l4-3.5L16 7"/><path d="M7.5 10.5H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/>',
   sair: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h9.5"/>',
 };
 const ic = (nome, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
@@ -294,8 +295,8 @@ async function telaEvento(slug) {
       </form>`}
     </section>
     <div class="secao linha-btns">
-      <a class="btn sec" href="${arquivoAgenda(e)}" download="${e.slug}.ics">📅 Salvar na agenda</a>
-      <button class="btn sec" id="compartilhar">↗ Convidar amiga</button>
+      <a class="btn sec" href="${arquivoAgenda(e)}" download="${e.slug}.ics">${ic('calendario')}Salvar na agenda</a>
+      <button class="btn sec" id="compartilhar">${ic('compartilhar')}Convidar amiga</button>
     </div>`;
 
   $('#compartilhar').onclick = () => compartilhar(e);
@@ -707,9 +708,12 @@ async function painelContatos() {
   $('#todas-areas')?.addEventListener('click', () => { todas = !todas; desenhar(); });
   $('#csv').onclick = () => {
     const cols = ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'];
-    baixarCsv(`contatos-${hojeISO()}.csv`, cols, contatos.map((c) => cols.map((k) => c[k])));
+    baixarCsv(`contatos-${hojeISO()}.csv`, cols, contatos.map((c) => cols.map((k) => textoCsv(c[k] ?? ''))));
   };
 }
+
+// Texto que começa com = + - @ viraria fórmula na planilha: prefixa com apóstrofo.
+const textoCsv = (valor) => (/^(?:\s*[=+@-]|[\t\r\n])/.test(String(valor)) ? `'${valor}` : valor);
 
 function baixarCsv(nome, colunas, linhas) {
   const linhaCsv = (linha) => linha.map((valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`).join(';');
@@ -812,7 +816,7 @@ function formLocal(l = {}) {
 let anoFin = new Date().getFullYear();
 function exportarFinanceiro(ano, area, eventos, gerais) {
   const moeda = (valor) => Number(valor).toFixed(2).replace('.', ',');
-  const texto = (valor) => /^(?:\s*[=+@-]|[\t\r\n])/.test(valor) ? `'${valor}` : valor;
+  const texto = textoCsv;
   const colunas = ['Tipo', 'Data', 'Descrição', 'Área', 'Inscrições pagas', 'Receita de inscrições',
     'Outras entradas', 'Custos', 'Resultado'];
   const linhas = [
@@ -847,7 +851,7 @@ async function painelFinanceiro() {
       <strong>${ano}</strong>
       <button class="btn-redondo" id="ano-prox" aria-label="Próximo ano" ${ano >= new Date().getFullYear() + 1 ? 'disabled' : ''}>${ic('seta')}</button>
     </div>
-    <div class="stats">
+    <div class="stats dinheiro">
       <div class="stat ok"><b>${brl(totRec)}</b><span>Entradas</span></div>
       <div class="stat perigo"><b>${brl(totDesp)}</b><span>Saídas</span></div>
       <div class="stat"><b class="${totRec - totDesp >= 0 ? 'pos' : 'neg'}">${brl(totRec - totDesp)}</b><span>Saldo</span></div>
