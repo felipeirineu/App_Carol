@@ -53,7 +53,7 @@ public/                 # o app (HTML/CSS/JS puro, sem build)
   css/app.css  js/app.js  js/demo.js
   assets/  icons/
 functions/api/[[route]].js   # API (Pages Functions)
-schema.sql              # tabelas do D1
+database/migrations/    # migrações versionadas do D1
 wrangler.toml
 ```
 
@@ -65,7 +65,8 @@ wrangler login
 
 # 1. banco
 wrangler d1 create app-carol           # copie o database_id para o wrangler.toml
-wrangler d1 execute app-carol --remote --file=schema.sql
+# Com autorização explícita para alterar o banco remoto:
+npx wrangler d1 migrations apply app-carol --remote
 
 # 2. projeto Pages
 wrangler pages project create app-carol --production-branch main
@@ -92,7 +93,7 @@ npx playwright install chromium webkit
 npm run test:e2e                   # telas no iPhone (WebKit) e Android (Chromium), modo demonstração
 ```
 
-A suíte da API aplica o `schema.sql` em um D1 temporário e remove o banco ao encerrar.
+As duas suítes da API aplicam as migrações em bancos D1 temporários e removem os bancos ao encerrar.
 
 O GitHub Actions ("Validação do app") roda os mesmos testes em todo push e pull request.
 
@@ -110,9 +111,13 @@ Mesmo esquema da Brigaderia: regras em `AGENTS.md`, fila e conversa entre os age
 
 ```bash
 printf 'ADMIN_SENHA=teste\nTOKEN_SEGREDO=local\n' > .dev.vars
-npx wrangler d1 execute app-carol --local --file=schema.sql
+npm run db:migrate:local
 npx wrangler pages dev public
 ```
+
+O Wrangler registra as migrações aplicadas e executa somente as pendentes. Em um banco criado
+pelo antigo `schema.sql`, confira se o esquema já tem a coluna `eventos.link_online` antes de aplicar
+a migração inicial. O SQL inicial preserva os dados existentes e cria os objetos ausentes.
 
 ## Personalizar
 

@@ -34,7 +34,7 @@ function executarWrangler(argumentos) {
 before(async () => {
   pasta = await mkdtemp(join(tmpdir(), 'app-carol-d1-'));
   const banco = executarWrangler([
-    'd1', 'execute', 'DB', '--local', '--persist-to', pasta, '--file', 'schema.sql',
+    'd1', 'migrations', 'apply', 'app-carol', '--local', '--persist-to', pasta,
   ]);
   const [codigo] = await banco.fechado;
   assert.equal(codigo, 0, banco.saida());

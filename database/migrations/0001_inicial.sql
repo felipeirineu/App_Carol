@@ -1,5 +1,5 @@
 -- Banco de dados do app Caroline Vessani (Cloudflare D1 / SQLite)
--- Aplicar:  npx wrangler d1 execute app-carol --remote --file=schema.sql
+-- Migração inicial do esquema.
 
 CREATE TABLE IF NOT EXISTS locais (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,

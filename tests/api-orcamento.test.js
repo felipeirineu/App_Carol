@@ -51,12 +51,14 @@ function baseGrande() {
 
 before(async () => {
   pasta = await mkdtemp(join(tmpdir(), 'app-carol-orcamento-'));
-  for (const arquivo of ['schema.sql', join(pasta, 'base.sql')]) {
-    if (arquivo !== 'schema.sql') await writeFile(arquivo, baseGrande());
-    const r = executar(['d1', 'execute', 'DB', '--local', '--persist-to', pasta, '--file', arquivo]);
-    const [codigo] = await r.fechado;
-    assert.equal(codigo, 0, r.saida());
-  }
+  const migracao = executar(['d1', 'migrations', 'apply', 'app-carol', '--local', '--persist-to', pasta]);
+  assert.equal((await migracao.fechado)[0], 0, migracao.saida());
+
+  const arquivo = join(pasta, 'base.sql');
+  await writeFile(arquivo, baseGrande());
+  const carga = executar(['d1', 'execute', 'app-carol', '--local', '--persist-to', pasta, '--file', arquivo]);
+  assert.equal((await carga.fechado)[0], 0, carga.saida());
+
   const dev = executar(['pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', '0', '--persist-to', pasta,
     '--binding', `ADMIN_SENHA=${senha}`, `TOKEN_SEGREDO=${randomUUID()}`]);
   servidor = dev.processo; servidorFechado = dev.fechado;
