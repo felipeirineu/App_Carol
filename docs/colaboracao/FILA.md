@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C6** (cópia de segurança, dentro da área do desenvolvedor). C1 a C5 publicadas pelo Claude em 29/11 (PRs #1 a #5).
+`VEZ: FELIPE` — **fila vazia.** C1 a C6 publicadas pelo Claude em 29/11 (PRs #1 a #6). Propostas C7 e C8 no fim do arquivo, aguardando aprovação.
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -32,7 +32,9 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **2/3** (C4, C5).
+Contador de entregas desde a última revisão: **0/3**.
+
+**Revisão geral 2 (29/11, depois de C4, C5 e C6):** capturas das 5 áreas, agenda da Conexão, Financeiro, Mulheres de Propósito, Consultoria e área do desenvolvedor no iPhone, claro e escuro, com a senha da Carol e a de desenvolvedor; nenhum erro de JavaScript; `AGENTS.md` conferido (sem emojis em botões, sem consulta de estrutura, sem `COUNT(*)` da tabela inteira, parte pública desligada, `VERSAO_APP` = `VERSAO`). Nenhum problema real. Observação: pelo `docs/PUBLICAR.md`, as tabelas são criadas pelo Console do D1, então não há histórico em `d1_migrations` (a cópia sai com `ultima_migracao: null`). Proposta C7 resolve isso para as próximas migrações.
 
 **Revisão geral de 29/11 (depois de C1, C2 e C3):** capturas de Áreas, Agenda, Financeiro e Conexão no iPhone, claro e escuro; nenhum erro de JavaScript; `AGENTS.md` conferido (login em todas as rotas `/api/admin/*`, parte pública desligada, sem consulta de estrutura, sem dados reais fora do `demo.js`). Problemas pequenos, resolvidos pelo Claude: valores em reais do Financeiro quebravam linha no iPhone (agora numa linha, com teste de tela); dois emojis em botões da parte pública trocados por ícones; proteção contra fórmula estendida à planilha de contatos.
 
@@ -92,7 +94,7 @@ Uma área técnica que **a Carol nunca vê**, para não confundir.
 
 Aceite: testes da API (login dev, 403 da Carol em `/api/dev/*`, sem `DEV_SENHA` não há papel dev, `GET /api/dev/tabelas` ≤ 20 linhas lidas); testes de tela (a Carol não vê a entrada nem abre `#/dev`; o dev vê e abre), claro e escuro.
 
-### C6 — Cópia de segurança (na área do desenvolvedor)
+### ✅ C6 — Cópia de segurança (na área do desenvolvedor) (publicada em 29/11)
 
 Botão "Baixar cópia de segurança" em `#/dev`: um arquivo `app-carol-copia-AAAA-MM-DD.json` com todas as tabelas e a última migração aplicada.
 
@@ -100,4 +102,18 @@ Botão "Baixar cópia de segurança" em `#/dev`: um arquivo `app-carol-copia-AAA
 - Só leitura. **Restaurar não faz parte desta tarefa** (se precisar, o Claude faz à mão).
 
 Aceite: testes da API (conteúdo completo com base sintética de mais de 500 linhas, orçamento por página, 403 para a Carol) e teste de tela do download.
+
+## Propostas (aguardando aprovação do Felipe)
+
+### C7 — Migrações do banco real pelo GitHub (sem copiar e colar)
+
+Como o workflow "Homologação D1" da Brigaderia: um workflow manual (`workflow_dispatch`), só no `main`, com ambiente protegido e token D1 limitado à conta, com três modos: **PRE_CHECAGEM** (só leitura: lista migrações aplicadas e pendentes), **APLICAR_PENDENTES** (exige confirmação digitada) e **REGISTRAR_INICIAL** (marca a `0001` como aplicada num banco criado pelo Console, sem rodar SQL). Nenhum secret é criado pelo agente; o guia diz ao Felipe onde cadastrar.
+
+Aceite: workflow validado em D1 local/efêmero no CI; documentação passo a passo em `docs/PUBLICAR.md`.
+
+### C8 — Importar contatos de uma planilha
+
+Na aba Contatos, "Importar planilha" (CSV exportado do Google Contatos, Excel ou Numbers): prévia com as linhas, detecção de repetidos pelo telefone e confirmação antes de gravar. Gravação em lotes, dentro do orçamento de `docs/DESEMPENHO.md`. Sem fórmulas, com limite de linhas por importação.
+
+Aceite: testes da API (lote, repetidos, limite) e teste de tela da prévia e confirmação, claro e escuro.
 
