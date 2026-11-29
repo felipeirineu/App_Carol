@@ -312,6 +312,10 @@ function telaNaoEncontrada(msg = 'Página não encontrada.') {
 }
 
 // ================= presente: "Parabéns, você ganhou o app" =================
+const presente = {
+  visto: () => { try { return localStorage.getItem('carol-presente-visto') === '1'; } catch (e) { return presente.mem; } },
+  marcar: () => { presente.mem = true; try { localStorage.setItem('carol-presente-visto', '1'); } catch (e) { /* ok */ } },
+};
 function telaPresente() {
   app.innerHTML = `
     <div class="presente">
@@ -326,8 +330,9 @@ function telaPresente() {
         <div>📍 Locais dos eventos</div>
         <div>💰 Financeiro de cada encontro</div>
       </div>
-      <a class="btn" href="#/admin">Abrir meu app</a>
+      <a class="btn" href="#/admin" id="abrir-app">Abrir meu app</a>
     </div>`;
+  $('#abrir-app').onclick = presente.marcar;
   const emojis = ['💛', '✨', '🌸', '🎉', '☕', '🤍'];
   for (let i = 0; i < 36; i++) {
     const s = document.createElement('span');
@@ -833,7 +838,11 @@ async function rotear() {
   const [a, b, c] = partes;
   try {
     if (!PARTE_PUBLICA && ['c', 'e', 'consultoria'].includes(a || '')) { location.hash = '#/admin'; return; }
-    if (!a) { if (PARTE_PUBLICA) await telaInicio(); else { location.hash = '#/admin'; return; } }
+    if (!a) {
+      if (PARTE_PUBLICA) await telaInicio();
+      else if (!presente.visto()) telaPresente(); // primeira vez pelo link: tela de presente
+      else { location.hash = '#/admin'; return; }
+    }
     else if (a === 'parabens') telaPresente();
     else if (a === 'c') await telaComunidade(b);
     else if (a === 'e') await telaEvento(b);
