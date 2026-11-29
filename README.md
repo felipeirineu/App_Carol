@@ -8,6 +8,11 @@ Funciona no navegador e pode ser instalado na tela inicial:
 
 Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 
+> **Por enquanto o app é só a área da Carol.** A parte pública (página inicial, comunidades,
+> página do evento com inscrição e consultoria) está desligada pela chave `PARTE_PUBLICA = false`
+> no topo de `public/js/app.js`. Com ela desligada, "Gerar link" vira **Convite**: um texto pronto
+> para o WhatsApp com data, local, valor e Pix/Hotmart. Para religar, troque para `true`.
+
 ## O que tem
 
 **Para as visitantes**

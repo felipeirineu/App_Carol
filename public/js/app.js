@@ -1,6 +1,9 @@
 import { demoApi, resetDemo } from './demo.js';
 
 // ================= configuração =================
+// Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
+// (página inicial, comunidades, página do evento com inscrição e consultoria).
+const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
   subtitulo: 'Mulheres mais perto de Deus',
@@ -315,16 +318,15 @@ function telaPresente() {
       <div class="laco">🎁</div>
       <h1>Parabéns, Carol!</h1>
       <p style="font-family:var(--serif);font-size:24px;font-style:italic;opacity:1">Você ganhou o seu app ✨</p>
-      <p>Um lugar só seu para cuidar das mulheres do <b>Mais perto de Deus</b> e das <b>Prósperas</b>.</p>
+      <p>Um lugar só seu para organizar os encontros do <b>Mais perto de Deus</b> e das <b>Prósperas</b>.</p>
       <div class="mini-lista">
         <div>☕ Agenda dos cafés e encontros</div>
-        <div>🔗 Link de inscrição para mandar no WhatsApp</div>
+        <div>💬 Convite pronto para mandar no WhatsApp</div>
         <div>👭 Contatos de todas as participantes</div>
         <div>📍 Locais dos eventos</div>
         <div>💰 Financeiro de cada encontro</div>
       </div>
-      <a class="btn" href="#/">Abrir meu app</a>
-      <a href="#/admin" style="color:#fff;margin-top:14px;font-size:14px;opacity:.85">Ir direto para a minha área →</a>
+      <a class="btn" href="#/admin">Abrir meu app</a>
     </div>`;
   const emojis = ['💛', '✨', '🌸', '🎉', '☕', '🤍'];
   for (let i = 0; i < 36; i++) {
@@ -355,7 +357,7 @@ function moldura(ativa, titulo, conteudo, acao = '') {
 
 function telaLogin() {
   app.innerHTML = `
-    <a class="voltar" href="#/">← Início</a>
+    ${PARTE_PUBLICA ? '<a class="voltar" href="#/">← Início</a>' : ''}
     <section class="hero">${avatarCarol()}<h1>Área da Carol</h1>
       <p class="bio">Entre para cuidar da agenda, contatos, locais e financeiro.</p></section>
     <form id="f-login" class="card pilha secao">
@@ -381,20 +383,21 @@ async function painelInicio() {
       <a class="stat" href="#/admin/agenda" style="text-decoration:none"><b>${futuros.length}</b><span>Próximos eventos</span></a>
       <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.contatos}</b><span>Contatos</span></a>
       <div class="stat ${pendentes ? 'perigo' : ''}"><b>${pendentes}</b><span>Pagamentos pendentes</span></div>
-      <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.interesses}</b><span>Na espera da consultoria</span></a>
+      ${PARTE_PUBLICA ? `<a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.interesses}</b><span>Na espera da consultoria</span></a>`
+        : `<div class="stat ok"><b>${insc.filter((i) => i.status === 'pago').length}</b><span>Pagamentos recebidos</span></div>`}
     </div>
     ${prox ? `<section class="secao"><div class="secao-titulo"><h2>Próximo encontro</h2></div>
       ${cartaoEventoAdmin(prox)}</section>` : ''}
     <section class="secao pilha">
       <button class="btn bloco" id="novo-ev">＋ Criar evento</button>
-      <div class="linha-btns"><button class="btn sec" id="novo-ct">＋ Contato</button><a class="btn sec" href="#/">Ver app como visitante</a></div>
+      <div class="linha-btns"><button class="btn sec" id="novo-ct">＋ Contato</button>${PARTE_PUBLICA ? '<a class="btn sec" href="#/">Ver app como visitante</a>' : ''}</div>
       <button class="btn perigo bloco" id="sair">Sair</button>
     </section>`,
   '');
   ligarCartoes(eventos);
   $('#novo-ev').onclick = () => formEvento();
   $('#novo-ct').onclick = () => formContato();
-  $('#sair').onclick = () => { token.set(null); location.hash = '#/'; };
+  $('#sair').onclick = () => { token.set(null); location.hash = '#/admin'; rotear(); };
 }
 
 // ----- agenda -----
@@ -409,7 +412,7 @@ function cartaoEventoAdmin(e) {
       ${e.publicado ? '' : ' · <span class="tag cinza">rascunho</span>'}</div>
     ${e.vagas ? `<div class="barra"><i style="width:${pct}%"></i></div>` : ''}
     <div class="linha-btns">
-      <button class="btn mini" data-link="${e.id}">🔗 Gerar link</button>
+      <button class="btn mini" data-link="${e.id}">${PARTE_PUBLICA ? '🔗 Gerar link' : '💬 Convite'}</button>
       <a class="btn mini sec" href="#/admin/evento/${e.id}">Inscritas</a>
       <button class="btn mini sec" data-editar="${e.id}">Editar</button>
     </div>
@@ -434,7 +437,8 @@ async function painelAgenda() {
 }
 
 function textoConvite(e) {
-  return `✨ *${e.titulo}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}\n\nGaranta sua vaga: ${linkEvento(e)}`;
+  return `✨ *${e.titulo}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}${PARTE_PUBLICA ? `\n\nGaranta sua vaga: ${linkEvento(e)}`
+    : `${e.link_hotmart ? `\n\nGaranta sua vaga: ${e.link_hotmart}` : ''}${e.pix_chave ? `\n\nPix: ${e.pix_chave}` : ''}\nResponda esta mensagem para confirmar 💛`}`;
 }
 async function compartilhar(e) {
   const texto = textoConvite(e);
@@ -442,6 +446,7 @@ async function compartilhar(e) {
   copiar(texto, 'Convite copiado!');
 }
 function gerarLink(e) {
+  if (!PARTE_PUBLICA) return gerarConvite(e);
   const url = linkEvento(e);
   abrirSheet(`
     <h2>Link do evento</h2>
@@ -458,6 +463,22 @@ function gerarLink(e) {
     </div>`, (s) => {
     $('#copiar-link', s).onclick = () => copiar(url, 'Link copiado!');
     $('#copiar-convite', s).onclick = () => copiar(textoConvite(e), 'Convite copiado!');
+    $('#share', s)?.addEventListener('click', () => compartilhar(e));
+  });
+}
+
+function gerarConvite(e) {
+  const texto = textoConvite(e);
+  abrirSheet(`
+    <h2>Convite do evento</h2>
+    <p class="suave">Mensagem pronta para mandar no WhatsApp ou colar no Instagram.</p>
+    <div class="pix secao" style="margin-top:14px;white-space:pre-line;font-family:var(--sans);word-break:normal;overflow-wrap:anywhere">${esc(texto)}</div>
+    <div class="pilha secao" style="margin-top:16px">
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(texto)}">Enviar no WhatsApp</a>
+      <button class="btn sec bloco" id="copiar-convite">Copiar convite</button>
+      ${navigator.share ? '<button class="btn sec bloco" id="share">Compartilhar</button>' : ''}
+    </div>`, (s) => {
+    $('#copiar-convite', s).onclick = () => copiar(texto, 'Convite copiado!');
     $('#share', s)?.addEventListener('click', () => compartilhar(e));
   });
 }
@@ -491,7 +512,7 @@ async function formEvento(e = {}) {
       <label class="campo"><span>Descrição</span><textarea name="descricao">${esc(e.descricao || '')}</textarea></label>
       <label class="campo"><span>Chave Pix (opcional)</span><input name="pix_chave" value="${esc(e.pix_chave || '')}"></label>
       <label class="campo"><span>Link de pagamento Hotmart (opcional)</span><input name="link_hotmart" type="url" value="${esc(e.link_hotmart || '')}" placeholder="https://pay.hotmart.com/..."></label>
-      <label class="check"><input type="checkbox" name="publicado" ${e.publicado === 0 ? '' : 'checked'}> Aparecer no app para as visitantes</label>
+      <label class="check" ${PARTE_PUBLICA ? '' : 'hidden'}><input type="checkbox" name="publicado" ${e.publicado === 0 ? '' : 'checked'}> Aparecer no app para as visitantes</label>
       <button class="btn bloco">${novo ? 'Criar evento' : 'Salvar'}</button>
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar evento</button>'}
     </form>`, (s) => {
@@ -538,7 +559,7 @@ async function painelInscritas(id) {
           ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone, `Oi ${i.nome.split(' ')[0]}! Aqui é a Carol, sobre o ${e.titulo} 💛`)}">💬</a>` : ''}
         </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o link! 🔗</div>'}</div>
     </section>`,
-  '<button class="btn mini" id="link-ev">🔗 Link</button>');
+  `<button class="btn mini" id="link-ev">${PARTE_PUBLICA ? '🔗 Link' : '💬 Convite'}</button>`);
   $('#link-ev').onclick = () => gerarLink(e);
   $('#add-insc').onclick = () => formInscricao(e);
   app.querySelectorAll('[data-insc]').forEach((d) => { d.onclick = () => formInscricao(e, insc.find((i) => i.id == d.dataset.insc)); });
@@ -582,7 +603,7 @@ function formInscricao(e, i = {}) {
 
 // ----- contatos -----
 async function painelContatos() {
-  const [contatos, interesses] = await Promise.all([api('GET', 'admin/contatos'), api('GET', 'admin/interesses')]);
+  const [contatos, interesses] = await Promise.all([api('GET', 'admin/contatos'), PARTE_PUBLICA ? api('GET', 'admin/interesses') : []]);
   const desenhar = (filtro = '') => {
     const q = filtro.toLowerCase();
     const lista = contatos.filter((c) => !q || `${c.nome} ${c.telefone} ${c.instagram}`.toLowerCase().includes(q));
@@ -598,7 +619,7 @@ async function painelContatos() {
     <input class="busca" type="search" id="busca" placeholder="Buscar por nome, telefone ou @">
     <div class="lista" id="lista-ct"></div>
     <div class="linha-btns secao" style="margin-top:12px"><button class="btn sec" id="csv">⬇ Exportar planilha</button></div>
-    <section class="secao">
+    <section class="secao" ${PARTE_PUBLICA ? '' : 'hidden'}>
       <div class="secao-titulo"><h2>Lista de espera · Consultoria</h2></div>
       <div class="lista">${interesses.length ? interesses.map((i) => `
         <div class="item"><div class="corpo"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || i.telefone || '')}</small></div>
@@ -811,7 +832,8 @@ async function rotear() {
   const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const [a, b, c] = partes;
   try {
-    if (!a) await telaInicio();
+    if (!PARTE_PUBLICA && ['c', 'e', 'consultoria'].includes(a || '')) { location.hash = '#/admin'; return; }
+    if (!a) { if (PARTE_PUBLICA) await telaInicio(); else { location.hash = '#/admin'; return; } }
     else if (a === 'parabens') telaPresente();
     else if (a === 'c') await telaComunidade(b);
     else if (a === 'e') await telaEvento(b);
