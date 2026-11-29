@@ -5,6 +5,35 @@
 
 ## Histórico
 
+### 2026-11-29 — C7 — Relatório
+
+#### Produzido
+
+- Workflow manual **Migrações D1**, restrito ao `main` e vinculado ao ambiente `d1-producao`. A pré-checagem só lê. As escritas são serializadas e exigem confirmação digitada.
+- **REGISTRAR_INICIAL** compara o esquema existente com a `0001` e grava somente o histórico. **APLICAR_PENDENTES** usa o Wrangler para executar os arquivos pendentes em ordem.
+- Teste em D1 descartável integrado ao CI e guia de configuração e operação em `docs/PUBLICAR.md`.
+
+#### Testes executados
+
+- `npm run check`, `node --check scripts/d1-migracoes.mjs` e `git diff --check` passaram.
+- Os três modos passaram em D1 descartável, incluindo confirmação inválida, pré-checagem sem criação de histórico, preservação dos dados ao registrar a inicial e aplicação da migração seguinte.
+- Os 22 testes da API e os 19 testes de tela no Chromium passaram. O WebKit está ausente do ambiente local.
+
+#### Limitações
+
+- A validação das migrações usou somente D1 local. O registro inicial recusa divergências na definição das tabelas e dos índices.
+
+#### Pendências
+
+- Felipe configura o ambiente protegido `d1-producao`, o token e as variáveis do alvo antes da primeira execução autorizada. Confirmar o WebKit pelo CI.
+
+### 2026-11-29 — C7 — Plano
+
+- Em `.github/workflows/d1-migracoes.yml`, adicionar despacho manual pelo `main`, ambiente protegido, serialização e confirmação para escritas. Em `scripts/d1-migracoes.mjs`, implementar a pré-checagem sem escrita, a aplicação via Wrangler e o registro da inicial somente no histórico.
+- Em `tests/d1-migracoes.test.mjs` e no CI existente, exercitar os três modos contra D1 local descartável, com banco vazio e com esquema já instalado. Conferir que o registro preserva dados e que a pré-checagem não cria histórico.
+- Em `docs/PUBLICAR.md`, documentar o ambiente, o token de conta, as confirmações e os passos para cada modo.
+- Aceite: testes locais e CI sem credenciais remotas, modos validados e workflow pronto para configuração pelo Felipe. Rodar também `npm run check` e `npm run test:e2e`.
+
 ### 2026-11-29 — C6 — Relatório
 
 #### Produzido

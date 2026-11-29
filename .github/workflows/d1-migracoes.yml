@@ -1,0 +1,48 @@
+name: Migrações D1
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: Modo de execução
+        type: choice
+        default: PRE_CHECAGEM
+        options:
+          - PRE_CHECAGEM
+          - APLICAR_PENDENTES
+          - REGISTRAR_INICIAL
+      confirmacao:
+        description: Para escrita, digite APLICAR PENDENTES ou REGISTRAR 0001
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d1-producao
+  cancel-in-progress: false
+
+jobs:
+  migracoes:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: d1-producao
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Executar modo selecionado
+        env:
+          D1_MODO: ${{ inputs.modo }}
+          D1_CONFIRMACAO: ${{ inputs.confirmacao }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.D1_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+        run: node scripts/d1-migracoes.mjs "$D1_MODO" --remote

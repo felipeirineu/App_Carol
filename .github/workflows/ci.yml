@@ -34,6 +34,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run test:api
+      - run: node --test tests/d1-migracoes.test.mjs
 
   # Testes de tela, em paralelo com a validação.
   e2e:
