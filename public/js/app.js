@@ -4,6 +4,7 @@ import { palavraDoDia, TRADUCAO } from './palavras.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
+const VERSAO_APP = 'carol-v9';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -1274,7 +1275,45 @@ async function rotear() {
   scrollTo(0, 0);
 }
 
+async function acompanharAtualizacao() {
+  const workers = navigator.serviceWorker;
+  let tinhaControlador = Boolean(workers.controller);
+  workers.addEventListener('controllerchange', () => {
+    if (!workers.controller) return;
+    if (tinhaControlador) location.reload();
+    tinhaControlador = true;
+  });
+
+  const registro = await workers.register('sw.js', { updateViaCache: 'none' });
+  let aviso;
+  function mostrarAviso() {
+    if (aviso || !registro.active || !registro.waiting) return;
+    aviso = document.createElement('div');
+    aviso.className = 'aviso-atualizacao';
+    aviso.innerHTML = `<div class="aviso-atualizacao-conteudo">
+      <span role="status">Nova versão do app disponível</span>
+      <button type="button" class="btn mini sec">${ic('baixar')}Atualizar</button>
+    </div>`;
+    aviso.querySelector('button').onclick = () => {
+      if (!registro.waiting) return;
+      tinhaControlador = true;
+      registro.waiting.postMessage({ tipo: 'atualizar' });
+    };
+    app.before(aviso);
+  }
+
+  function acompanharInstalacao() {
+    registro.installing?.addEventListener('statechange', mostrarAviso);
+  }
+  registro.addEventListener('updatefound', acompanharInstalacao);
+  acompanharInstalacao();
+  mostrarAviso();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) registro.update().catch(() => {});
+  });
+}
+
 addEventListener('hashchange', rotear);
 await detectarBackend();
 rotear();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (isSecureContext && 'serviceWorker' in navigator) acompanharAtualizacao().catch(() => {});

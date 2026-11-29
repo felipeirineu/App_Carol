@@ -1,12 +1,16 @@
 // Service worker: deixa o app abrir mesmo sem internet (o conteúdo da API não é guardado).
-const VERSAO = 'carol-v8';
+const VERSAO = 'carol-v9';
 const ARQUIVOS = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'js/palavras.js', 'manifest.webmanifest',
   'assets/mais-perto-de-deus.jpg', 'assets/prosperas.jpg', 'assets/conexao.jpg', 'assets/consultoria.jpg', 'assets/carol.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)));
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data?.tipo === 'atualizar') e.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (e) => {

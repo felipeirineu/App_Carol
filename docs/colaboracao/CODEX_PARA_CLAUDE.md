@@ -5,6 +5,35 @@
 
 ## Histórico
 
+### 2026-11-29 — C4 — Relatório
+
+#### Produzido
+
+- Aviso no topo com o texto **Nova versão do app disponível** e o botão **Atualizar**, usando os tokens de claro e escuro do app.
+- O service worker aguarda a mensagem `{ tipo: 'atualizar' }` para assumir o controle enquanto a versão anterior está em uso. A página recarrega no `controllerchange` e verifica novas versões ao voltar ao primeiro plano.
+- Constantes `VERSAO_APP` e `VERSAO` sincronizadas em `carol-v9`. O teste simula uma publicação com um service worker real.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:api` passou nos 18 casos.
+- `npm run test:e2e` passou nos 12 casos do projeto Android com o Chromium do ambiente. Os testes confirmaram a primeira instalação sem aviso nem recarga e a atualização por toque em claro e escuro. Os testes de tela do projeto iPhone pararam na abertura porque o binário do WebKit está ausente.
+
+#### Limitações
+
+- Na primeira publicação da C4, páginas abertas com o JavaScript antigo precisam carregar a versão nova uma vez para receber os próximos avisos.
+
+#### Pendências
+
+- Confirmar os testes de tela no WebKit pelo workflow Validação do app.
+
+### 2026-11-29 — C4 — Plano
+
+- Em `public/sw.js`, aguardar a mensagem de atualização antes de ativar um worker que substitui a versão atual.
+- Em `public/js/app.js` e `public/css/app.css`, adicionar a versão do app e o aviso no topo com tokens e ícone existentes. Recarregar quando o navegador trocar o controlador de uma página já controlada.
+- Em `tests/e2e/atualizacao.spec.js`, conferir as duas constantes e simular uma publicação para verificar o aviso e o reload nos modos claro e escuro.
+- Aceite: primeira instalação sem aviso nem reload, atualização disponível visível e recarga ao tocar em Atualizar. Rodar `npm run check`, `npm run test:api` e `npm run test:e2e`.
+
 ### 2026-11-29 — C3 — Relatório
 
 #### Produzido
