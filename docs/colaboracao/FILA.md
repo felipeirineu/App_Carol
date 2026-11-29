@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C1** (testes da API com D1 local).
+`VEZ: CODEX` — **C2** (migrações versionadas). C1 publicada pelo Claude em 29/11 (PR #1).
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -32,11 +32,11 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **0/3**.
+Contador de entregas desde a última revisão: **1/3** (C1).
 
 ## Fila aprovada
 
-### C1 — Testes da API com D1 local
+### ✅ C1 — Testes da API com D1 local (publicada em 29/11)
 
 Testes automáticos da API (`functions/api/[[route]].js`) rodando com Wrangler e D1 local, incluídos no CI:
 - login certo e errado; rota `/api/admin/*` sem token retorna 401;
@@ -50,7 +50,7 @@ Aceite: `npm run test:api` passa localmente e no CI; nenhum dado real.
 
 ### C2 — Migrações versionadas
 
-Trocar o `schema.sql` único por `database/migrations/0001_inicial.sql` (estado atual, incluindo `link_online`) e um script `npm run db:migrate:local`. Documentar no README como aplicar no remoto, **sem aplicar**.
+Trocar o `schema.sql` único por `database/migrations/0001_inicial.sql` (estado atual, incluindo `link_online` **e todos os índices** de `schema.sql`, que agora fazem parte do orçamento de leitura) e um script `npm run db:migrate:local`. As duas suítes de `tests/api*.test.js` passam a criar o banco pelas migrações. Documentar no README como aplicar no remoto, **sem aplicar**.
 
 Aceite: banco local criado do zero pelas migrações passa nos testes da C1.
 

@@ -163,8 +163,9 @@ test('restringe inscrições ao limite de vagas', async () => {
   assert.deepEqual(await api('POST', rota, 400, {
     slug: evento.slug, nome: 'Inscrição de teste B', telefone: 'whatsapp-teste-b',
   }), { erro: 'As vagas deste evento esgotaram.' });
-  const inscricoes = await admin('GET', 'inscricoes', 200);
-  assert.deepEqual(inscricoes.filter(({ evento_id }) => evento_id === evento.id), [inscricao]);
+  // Inscrições só por evento: a tabela inteira nunca é baixada (docs/DESEMPENHO.md).
+  await admin('GET', 'inscricoes', 400);
+  assert.deepEqual(await admin('GET', `inscricoes?evento_id=${evento.id}`, 200), [inscricao]);
 });
 
 test('retorna 404 para tabela inexistente', async () => {

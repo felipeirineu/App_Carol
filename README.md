@@ -87,7 +87,7 @@ Use Node.js 22.12 ou mais recente.
 ```bash
 npm install
 npm run check                      # sintaxe dos arquivos JS
-npm run test:api                   # API com Wrangler e D1 local temporário
+npm run test:api                   # API com Wrangler e D1 local temporário + orçamento de leitura
 npx playwright install chromium webkit
 npm run test:e2e                   # telas no iPhone (WebKit) e Android (Chromium), modo demonstração
 ```

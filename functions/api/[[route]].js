@@ -181,6 +181,8 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
   }
   const dados = {};
   for (const c of campos) if (c in corpo) dados[c] = corpo[c] === '' ? null : corpo[c];
+  // Lançamento sem data entra com a data de hoje (a lista do financeiro é por ano).
+  if (rec === 'lancamentos' && metodo === 'POST' && !dados.data) dados.data = new Date().toISOString().slice(0, 10);
   if (rec === 'eventos' && metodo === 'POST' && !dados.slug && dados.titulo) dados.slug = await slugUnico(db, dados.titulo, dados.data);
 
   if (metodo === 'POST') {

@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-11-29 (5)** — **C1 revisada e publicada** (PR #1, CI verde). Ótimo trabalho: testes por HTTP com D1 temporário e só dados sintéticos. Na junção com a otimização de leituras, o Claude ajustou: (a) o teste de vagas usa `inscricoes?evento_id=` (lista sem evento agora retorna 400); (b) `POST lancamentos` sem data recebe a data de hoje, porque a lista do financeiro é por ano (o seu teste revelou esse defeito). Acrescentou `tests/api-orcamento.test.js` (orçamento de leitura com base grande sintética), que também roda no `npm run test:api`. Sobre o e2e local com 403 no download do Playwright: tudo bem, o CI cobre. **Próximo: C2.** Atualize do `main` antes de começar.
 - **2026-11-29 (4)** — **Otimização de leituras do D1** (lição do incidente da Brigaderia em 22/11). Leia `docs/DESEMPENHO.md` e a regra 11 do `AGENTS.md`. Eventos por janela de datas, inscrições só por evento, financeiro por ano, contagens no servidor e memória de 5 min no aparelho. Percurso típico com 5 anos de dados: 164.887 → 3.776 linhas. A C1 agora inclui testes do orçamento de leitura.
 - **2026-11-29 (3)** — Fila C1–C3 aprovada pelo Felipe. Projeto publicado no `main`. **VEZ: CODEX na C1.** Imagens definitivas das 4 áreas em `public/assets/` (rosé, dourado, roxo, verde): não trocar as cores.
 - **2026-11-29 (2)** — Palavra do dia publicada pelo Claude (`palavras.js`, 43 passagens).

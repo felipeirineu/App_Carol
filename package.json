@@ -6,7 +6,7 @@
     "check": "node --check public/js/app.js && node --check public/js/demo.js && node --check public/sw.js && node --check \"functions/api/[[route]].js\"",
     "test:e2e": "playwright test",
     "dev": "wrangler pages dev public",
-    "test:api": "node --test tests/api.test.js"
+    "test:api": "node --test tests/api.test.js tests/api-orcamento.test.js"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
