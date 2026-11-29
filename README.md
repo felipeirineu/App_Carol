@@ -43,7 +43,7 @@ na tela das áreas reabre a folha. A lista fica em `public/js/palavras.js` (um i
 **Tela de presente:** no primeiro acesso pelo link aparece "Parabéns, Carol! Você ganhou o seu app". Depois que ela toca em "Abrir meu app", o app abre direto no login. Para mostrar de novo: `https://SEU-ENDERECO/#/parabens`.
 
 **Modo demonstração:** se o app roda sem o backend (ex.: servidor estático), ele entra sozinho em modo demonstração,
-com dados de exemplo salvos só no aparelho. No painel, qualquer senha entra.
+com dados de exemplo salvos só no aparelho. A senha `dev` abre a sessão de desenvolvedor na demonstração. As demais entram como Carol.
 
 ## Estrutura
 
@@ -80,6 +80,9 @@ wrangler pages deploy
 Também dá para conectar este repositório no painel da Cloudflare (Workers & Pages → Create → Pages → Connect to Git),
 com *build output directory* = `public`, sem comando de build. Depois, em *Settings → Bindings*, adicione o D1 com o nome `DB`
 e, em *Variables and Secrets*, as variáveis `ADMIN_SENHA` e `TOKEN_SEGREDO`.
+
+Para habilitar a área do desenvolvedor no ambiente real, configure `DEV_SENHA` como segredo opcional do Pages,
+com valor distinto de `ADMIN_SENHA`. A configuração no ambiente real exige autorização do responsável.
 
 ## Testes
 
