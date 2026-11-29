@@ -60,6 +60,8 @@ wrangler.toml
 
 ## Publicar na Cloudflare
 
+**Guia passo a passo, só pelo navegador: [`docs/PUBLICAR.md`](docs/PUBLICAR.md).** O que vem abaixo é a versão por terminal.
+
 ```bash
 npm i -g wrangler          # ou use npx wrangler
 wrangler login

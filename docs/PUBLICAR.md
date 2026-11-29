@@ -1,0 +1,128 @@
+# Publicar o app da Carol na Cloudflare
+
+Guia passo a passo, **todo pelo navegador, sem terminal**. Leva uns 20 minutos.
+Tudo cabe no **plano gratuito**: em nenhum momento é preciso cadastrar cartão ou escolher plano pago.
+Se algum botão tiver outro nome no painel (a Cloudflare muda os textos às vezes), procure o mais parecido.
+
+Você vai precisar de:
+- acesso à conta da Cloudflare (ou criar uma em cloudflare.com, gratuita);
+- acesso ao GitHub onde está o repositório `felipeirineu/App_Carol`;
+- três senhas, que você mesmo cria (passo 5).
+
+---
+
+## 1. Criar o banco de dados
+
+1. Entre em **dash.cloudflare.com**.
+2. No menu da esquerda, abra **Storage & databases → D1 SQL database** (ou só **D1**).
+3. Toque em **Create database** (Criar banco).
+4. Nome: **`app-carol`** (exatamente assim). Localização: deixe a automática.
+5. Toque em **Create**.
+
+✅ Deu certo se: aparece a página do banco `app-carol`, com um **Database ID** (uma sequência como `1a2b3c4d-....`).
+
+## 2. Criar as tabelas
+
+1. Ainda na página do banco `app-carol`, abra a aba **Console**.
+2. No GitHub, abra o arquivo `database/migrations/0001_inicial.sql`, toque em **Raw** e copie **todo** o conteúdo.
+3. Cole no Console e toque em **Execute** (Executar).
+
+✅ Deu certo se: o console mostra sucesso e, na aba **Tables**, aparecem 6 tabelas:
+`contatos`, `eventos`, `inscricoes`, `interesses`, `lancamentos`, `locais`.
+
+> Se der erro, não tente de novo: copie a mensagem e mande para o Claude.
+> Rodar o arquivo duas vezes não estraga nada (ele só cria o que ainda não existe), mas é melhor conferir antes.
+
+## 3. Mandar o número do banco para o Claude
+
+Copie o **Database ID** (passo 1) e mande no chat do Claude. Ele não é senha; é só o "endereço" do banco.
+O Claude coloca esse número no arquivo `wrangler.toml` e publica no `main`.
+
+**Espere o Claude confirmar antes do passo 4.** Sem isso, a publicação falha.
+
+## 4. Criar o site (Pages) ligado ao GitHub
+
+1. No menu da esquerda, abra **Workers & Pages**.
+2. Toque em **Create** (Criar) → aba **Pages** → **Connect to Git** (Importar de um repositório Git).
+3. Autorize o GitHub, se pedir, **só para o repositório `felipeirineu/App_Carol`**.
+4. Escolha o repositório `App_Carol` e preencha:
+
+| Campo | O que colocar |
+| --- | --- |
+| Project name (nome do projeto) | `app-carol` |
+| Production branch | `main` |
+| Framework preset | **None** (nenhum) |
+| Build command (comando de build) | deixe **vazio** |
+| Build output directory (pasta de saída) | `public` |
+
+5. Toque em **Save and Deploy** (Salvar e publicar) e espere terminar (1 a 2 minutos).
+
+✅ Deu certo se: aparece "Success" e um endereço como **`https://app-carol.pages.dev`**.
+O app abre, mas ainda em **modo demonstração**, porque faltam as senhas. Isso é esperado.
+
+## 5. Criar as três senhas
+
+Crie três senhas **diferentes entre si**:
+
+| Nome (exatamente assim) | Para que serve | Dica |
+| --- | --- | --- |
+| `ADMIN_SENHA` | Senha que a **Carol** vai usar para entrar | Algo que ela consiga digitar no iPhone |
+| `DEV_SENHA` | **Sua** senha, para a área do desenvolvedor | Tem de ser diferente da dela |
+| `TOKEN_SEGREDO` | Segredo interno das sessões. Ninguém digita | Texto longo e aleatório, 40+ caracteres. Use o gerador de senhas do iPhone (app Senhas) ou de um gerenciador |
+
+**Não mande nenhuma dessas senhas no chat**, nem para o Claude nem para o Codex.
+Guarde num gerenciador de senhas.
+
+Agora cadastre as três no projeto:
+
+1. Em **Workers & Pages**, abra o projeto **app-carol** → **Settings** (Configurações) → **Variables and Secrets**.
+2. Em **Production**, toque em **Add** (Adicionar).
+3. Tipo: **Secret** (Segredo). Nome: `ADMIN_SENHA`. Valor: a senha da Carol. Salve.
+4. Repita para `DEV_SENHA` e `TOKEN_SEGREDO`.
+
+> Se o painel disser que as variáveis são gerenciadas pelo `wrangler.toml`: isso vale para variáveis comuns.
+> **Segredos** continuam sendo cadastrados aqui.
+
+## 6. Publicar de novo, para as senhas valerem
+
+1. No projeto **app-carol**, abra a aba **Deployments** (Implantações).
+2. No item mais recente, toque nos **três pontinhos → Retry deployment** (Tentar novamente).
+3. Espere o "Success".
+
+## 7. Conferir se está tudo certo
+
+1. Abra **`https://app-carol.pages.dev/api/saude`**. Deve aparecer: `{"ok":true}`.
+   - Se aparecer erro de banco: o passo 3 ainda não foi concluído pelo Claude, ou o banco não se chama `app-carol`.
+2. Abra **`https://app-carol.pages.dev/#/admin`** e entre com a **sua** senha (`DEV_SENHA`).
+   - Não deve aparecer a faixa amarela "Modo demonstração".
+   - No fim da tela das áreas, toque em **Desenvolvedor**: em **Banco**, deve aparecer **D1**.
+3. Crie um evento de teste numa área, abra, edite e apague. Se tudo funcionar, o banco está gravando.
+4. Toque em **Sair** e entre com a senha da **Carol**: a linha "Desenvolvedor" **não** deve aparecer.
+
+## 8. Entregar para a Carol
+
+1. Mande para ela o endereço **`https://app-carol.pages.dev`** (abre a tela "Parabéns, Carol!").
+2. No iPhone dela, pelo **Safari**: botão **Compartilhar** (quadrado com a seta ⬆️) → **Adicionar à Tela de Início** → **Adicionar**.
+3. Ela abre pelo ícone com a foto dela e entra com a senha `ADMIN_SENHA` (passe a senha para ela pessoalmente ou por ligação, não por mensagem escrita).
+
+---
+
+## Depois de publicado
+
+- **Atualizações:** cada vez que o Claude publica no `main`, a Cloudflare publica o app sozinha em 1 a 2 minutos.
+  No iPhone aparece "Nova versão do app disponível · Atualizar".
+- **Mudanças no banco** (novas migrações): o Claude avisa e passa o arquivo para rodar no Console, do mesmo jeito do passo 2.
+  Nunca rode SQL que não tenha vindo do Claude.
+- **Consumo:** fica bem abaixo do plano gratuito (veja `docs/DESEMPENHO.md`).
+  Para conferir, abra o banco `app-carol` → **Metrics** (Métricas).
+- **Endereço próprio** (ex.: `app.carolvessani.com.br`): é opcional e exige ter o domínio. Fica para depois.
+
+## Se algo der errado
+
+| O que aconteceu | O que fazer |
+| --- | --- |
+| A publicação (passo 4) falhou | Copie as últimas linhas do log de build e mande para o Claude |
+| `/api/saude` mostra "Banco D1 não configurado" | O passo 3 não foi concluído: mande o Database ID para o Claude |
+| A senha não entra | Confira se os segredos estão em **Production** e se você refez o passo 6 |
+| A linha "Desenvolvedor" não aparece com a sua senha | `DEV_SENHA` não cadastrada ou igual à da Carol |
+| O app continua em "Modo demonstração" | Abra `/api/saude` e mande para o Claude o que aparecer |
