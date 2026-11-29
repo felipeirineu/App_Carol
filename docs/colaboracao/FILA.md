@@ -1,17 +1,21 @@
 # Fila de trabalho Claude ⇄ Codex
 
 > **Só o Claude edita este arquivo.** O Codex lê e nunca escreve aqui.
-> Fluxo igual ao da Brigaderia, montado em 29/11/2026. **Aguardando aprovação do Felipe.**
+> Fluxo igual ao da Brigaderia, aprovado pelo responsável (Felipe) em 29/11/2026.
 
 ## VEZ
 
-`VEZ: FELIPE`: aprovar o fluxo e a fila abaixo. Depois disso a VEZ passa para o Codex na tarefa C1.
+`VEZ: CODEX` — **C1** (testes da API com D1 local).
+
+**Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
+
+**Verificação automática de hora em hora: desligada por enquanto** (decisão do Felipe, 29/11). O Claude confere os PRs quando o Felipe pedir.
 
 ## Como funciona
 
 1. **Codex** trabalha quando o Felipe manda "continue". Faz `git fetch`, lê este arquivo no `main` e executa **só a tarefa da VEZ**.
 2. Ao terminar: commits no próprio branch `codex/...`, incorpora o `main` atual e abre um **pull request para o `main`** (sem merge). O título começa com o ID da tarefa (ex.: `C1: ...`). O relatório vai na descrição do PR e em `CODEX_PARA_CLAUDE.md`. Não troque a VEZ: o PR aberto é o sinal.
-3. **Claude** confere os PRs abertos. Com o CI ("Validação do app") verde: revisa, corrige o que for pequeno, publica no `main`, atualiza a VEZ para a próxima tarefa e avisa o Felipe.
+3. **Claude** confere os PRs abertos quando o Felipe pedir (sem verificação automática por enquanto). Com o CI ("Validação do app") verde: revisa, corrige o que for pequeno, publica no `main`, atualiza a VEZ para a próxima tarefa e avisa o Felipe.
 4. Se o CI do PR ficar vermelho, o Claude escreve o diagnóstico em `CLAUDE_PARA_CODEX.md` e devolve a VEZ ao Codex (no máximo 2 vezes no mesmo ponto; na terceira, `VEZ: FELIPE`).
 5. **Prévias visuais:** antes de passar uma tarefa visual nova ao Codex, o Claude pode montar uma prévia da tela e pedir aprovação ao Felipe. A prévia aprovada fica em `previas/`.
 6. **Antes de pedir o "continue":** o Claude sempre confere se o Codex já entregou (PR aberto, branch `codex/...` recente, relatório em `CODEX_PARA_CLAUDE.md`). Se já houver PR, o Claude revisa em vez de pedir outro "continue".
@@ -30,7 +34,7 @@ Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas da
 
 Contador de entregas desde a última revisão: **0/3**.
 
-## Fila proposta (aguardando aprovação do Felipe)
+## Fila aprovada
 
 ### C1 — Testes da API com D1 local
 

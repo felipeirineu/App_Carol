@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-11-29 (3)** — Fila C1–C3 aprovada pelo Felipe. Projeto publicado no `main`. **VEZ: CODEX na C1.** Imagens definitivas das 4 áreas em `public/assets/` (rosé, dourado, roxo, verde): não trocar as cores.
 - **2026-11-29 (2)** — Palavra do dia publicada pelo Claude (`palavras.js`, 43 passagens).
 - **2026-11-29** — Canal criado. Fila proposta em `FILA.md` (C1 a C3), aguardando aprovação do Felipe.
 

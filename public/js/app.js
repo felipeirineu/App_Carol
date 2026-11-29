@@ -14,7 +14,7 @@ const CAROL = {
 };
 const COMUNIDADES = {
   'mais-perto-de-deus': {
-    nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.png', estilo: '',
+    nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.jpg', estilo: '',
     frase: 'Cafés, encontros e comunhão entre mulheres. Valor de custo, porque o propósito é estar junto.',
   },
   prosperas: {
@@ -24,7 +24,7 @@ const COMUNIDADES = {
 };
 // As 4 áreas que aparecem depois do login. Imagens: se o arquivo não existir, aparece a letra.
 const AREAS = {
-  'mais-perto-de-deus': { nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.png', letra: 'M', estilo: 'rosa', href: '#/admin/area/mais-perto-de-deus' },
+  'mais-perto-de-deus': { nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.jpg', letra: 'M', estilo: 'rosa', href: '#/admin/area/mais-perto-de-deus' },
   prosperas: { nome: 'Prósperas', img: 'assets/prosperas.jpg', letra: 'P', estilo: 'ouro', href: '#/admin/area/prosperas' },
   conexao: { nome: 'Conexão', img: 'assets/conexao.jpg', icone: 'video', letra: 'C', estilo: 'noite', href: '#/admin/conexao' },
   consultoria: { nome: 'Consultoria', img: 'assets/consultoria.jpg', icone: 'brilho', letra: '✦', estilo: 'ouro', href: '#/admin/consultoria' },
