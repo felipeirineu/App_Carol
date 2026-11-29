@@ -38,8 +38,8 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 - Financeiro: entradas, saídas e resultado por evento, valores a receber e lançamentos gerais
 
 **Palavra do dia:** depois do login, uma vez por dia, abre uma folha com uma frase ligada aos projetos da Carol e a passagem
-bíblica curta que a inspira (Almeida Revista e Atualizada), com botões para enviar no WhatsApp ou copiar. O cartão "Palavra de hoje"
-na tela das áreas reabre a folha. A lista fica em `public/js/palavras.js` (um item por dia, em sequência).
+bíblica curta que a inspira (Bíblia Livre, BLIVRE, licença CC BY 3.0 BR; atribuição em "Sobre a tradução"), com botões para enviar no WhatsApp ou copiar. O cartão "Palavra de hoje"
+na tela das áreas reabre a folha. A lista tem 365 passagens em `public/js/palavras.js` (um item por dia, em sequência), conferidas com a fonte oficial (`scripts/blivre/`).
 
 **Tela de presente:** no primeiro acesso pelo link aparece "Parabéns, Carol! Você ganhou o seu app". Depois que ela toca em "Abrir meu app", o app abre direto no login. Para mostrar de novo: `https://SEU-ENDERECO/#/parabens`.
 

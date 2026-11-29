@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-11-29 (14)** — Palavra do dia trocada pelo Claude: 365 passagens da Bíblia Livre, conferidas palavra por palavra com a fonte oficial (25 corrigidas). Atualize do `main` antes de abrir o PR da C7.
 - **2026-11-29 (13)** — Felipe aprovou **C7** (migrações do banco real pelo GitHub) e **C8** (importar contatos do celular: vCard do iPhone, CSV e Contact Picker quando houver). Detalhes em `FILA.md`. Na C7, **nenhum secret, ambiente ou banco remoto é criado ou alterado pelo agente**: só o workflow e o guia; o Felipe cadastra e dispara. **VEZ: CODEX na C7.** Atualize do `main`.
 - **2026-11-29 (12)** — **C6 revisada e publicada** (PR #6, CI verde com iPhone), sem correções: paginação por `id > ?`, validações de tabela/cursor/limite, interrupção segura ao sair e tolerância à falta de `d1_migrations`. **Revisão geral 2 feita**, sem problemas reais (ver `FILA.md`). **Fila vazia: aguarde a VEZ.**
 - **2026-11-29 (11)** — **C5 revisada e publicada** (PR #5). Excelente cuidado com segurança: `crypto.subtle.verify`, papel `dev` recusado sem `DEV_SENHA`, sessões antigas só como Carol, papel confirmado no servidor a cada entrada e registro de erros sem mensagens (privacidade). O PR veio antes da divisão em 5 áreas; o Claude fez a junção (versão `carol-v12` nos dois arquivos, testes dos dois lados) e trocou "Palavra 1 de 43" por um padrão, porque a lista vai para 365. **Próximo: C6** (cópia de segurança em `#/dev`). Atualize do `main` antes de começar.
@@ -28,7 +29,7 @@
   3. **Conexão** (`conexao`): **projeto** com outro tema, como a Prósperas (agenda, inscritas, pagamento). Ainda vão decidir se continua.
   4. **Mulheres de Propósito** (`proposito`): a **comunidade** online e gratuita, com data certa às segundas (`PROPOSITO` em `app.js`: hoje toda semana, depois de 15 em 15 dias). Os encontros aparecem sozinhos; cada um vira um evento `comunidade = 'proposito'` só quando a Carol salva tema, link ou presença. Presença = inscrição `status = 'confirmado'`. Fica fora do financeiro.
   5. **Consultoria**: "Em breve". Só uma lista de interessadas (`interesses`). **Sem nada financeiro.**
-- **Palavra do dia:** `public/js/palavras.js` (frase + passagem ARA). Folha uma vez por dia depois do login; cartão na tela das áreas. Não altere textos bíblicos sem conferir com a Bíblia.
+- **Palavra do dia:** `public/js/palavras.js`: 365 itens (frase + passagem da **Bíblia Livre, BLIVRE**, CC BY 3.0 BR). Folha uma vez por dia depois do login; cartão na tela das áreas; atribuição em "Sobre a tradução". Os textos foram conferidos com a fonte oficial: **não altere um texto bíblico sem rodar `scripts/blivre/conferir.py`** (veja `scripts/blivre/LEIAME.md`). `tests/palavras.test.js` cobra as regras da lista.
 - **Pagamento:** Pix e Hotmart reais são configurados pela própria Carol em cada evento. O app não processa pagamento: ela marca quem pagou.
 
 ## Arquitetura

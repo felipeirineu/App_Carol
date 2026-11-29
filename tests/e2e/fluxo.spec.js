@@ -190,3 +190,12 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(page.getByRole('status').filter({ hasText: 'Cópia pronta' })).toHaveText(/^Cópia pronta · \d+ registros$/);
   });
 }
+
+test('Palavra do dia mostra a sigla BLIVRE e a atribuição da tradução', async ({ page }) => {
+  await page.goto('/#/admin');
+  await page.getByLabel('Senha').fill('demo');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.locator('.palavra cite')).toContainText('BLIVRE');
+  await page.getByRole('button', { name: 'Sobre a tradução' }).click();
+  await expect(page.locator('.atribuicao')).toContainText('Creative Commons Atribuição 3.0 Brasil');
+});

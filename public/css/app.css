@@ -394,3 +394,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
   grid-column: 1 / -1; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; align-content: center;
 }
 .areas .area:last-child:nth-child(odd) > .selo-area { grid-row: 1 / span 3; align-self: center; }
+
+/* Link discreto (ex.: "Sobre a tradução" na Palavra do dia) */
+.link-discreto { display: block; margin: 4px auto 0; background: none; border: 0; color: var(--suave); font: 500 13px var(--sans); text-decoration: underline; cursor: pointer; padding: 8px; }
+.atribuicao { font-size: 15px; line-height: 1.5; color: var(--texto); overflow-wrap: anywhere; }

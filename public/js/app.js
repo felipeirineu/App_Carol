@@ -1,10 +1,10 @@
 import { demoApi, resetDemo } from './demo.js';
-import { PALAVRAS, palavraDoDia, TRADUCAO } from './palavras.js';
+import { ATRIBUICAO, PALAVRAS, palavraDoDia, TRADUCAO } from './palavras.js';
 
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v13';
+const VERSAO_APP = 'carol-v14';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -1185,7 +1185,7 @@ const palavraVista = {
   set: (v) => { palavraVista.mem = v; try { localStorage.setItem('carol-palavra-vista', v); } catch (e) { /* ok */ } },
 };
 function textoPalavra(p) {
-  return `✨ *Palavra do dia*\n\n${p.frase}\n\n“${p.texto}”\n${p.ref}\n\nCom carinho, Carol 💛`;
+  return `✨ *Palavra do dia*\n\n${p.frase}\n\n“${p.texto}”\n${p.ref} (${TRADUCAO})\n\nCom carinho, Carol 💛`;
 }
 function mostrarPalavra() {
   const p = palavraDoDia();
@@ -1206,9 +1206,17 @@ function mostrarPalavra() {
         <a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoPalavra(p))}">${ic('mensagem')}WhatsApp</a>
         <button class="btn sec" id="copiar-palavra">Copiar</button>
       </div>
+      <button class="link-discreto" id="sobre-traducao" type="button">Sobre a tradução</button>
     </div>`, (s) => {
     $('#copiar-palavra', s).onclick = () => copiar(textoPalavra(p), 'Palavra copiada!');
+    $('#sobre-traducao', s).onclick = mostrarAtribuicao;
   });
+}
+function mostrarAtribuicao() {
+  abrirSheet(`
+    <h2>Sobre a tradução</h2>
+    <p class="atribuicao">${esc(ATRIBUICAO)}</p>
+    <div class="pilha secao" style="margin-top:18px"><button class="btn sec bloco" data-fechar>Fechar</button></div>`);
 }
 
 // ----- Comunidade Mulheres de Propósito: segundas, online e gratuita -----
