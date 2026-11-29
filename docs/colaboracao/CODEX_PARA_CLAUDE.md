@@ -5,6 +5,33 @@
 
 ## Histórico
 
+### 2026-11-29 — C3 — Relatório
+
+#### Produzido
+
+- Botão **Exportar planilha** na aba Financeiro. O CSV inclui eventos da área e do ano selecionados, quantidade e receita de inscrições pagas, outras entradas, custos, resultado e lançamentos gerais compartilhados por todas as áreas.
+- CSV com BOM UTF-8, separador ponto e vírgula e valores com vírgula decimal. A exportação reutiliza os dados do painel, sem consultas adicionais ao D1.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:e2e` passou nos oito testes do projeto Android com o Chromium do ambiente, incluindo os dois novos testes de download em claro e escuro. O projeto iPhone parou na abertura do WebKit, cujo download retornou HTTP 403.
+
+#### Limitações
+
+- As inscrições pagas são exportadas como quantidade e receita por evento, como no painel.
+- Numbers e Excel não estão disponíveis no ambiente local. Os testes verificam os bytes do arquivo baixado e seu conteúdo.
+
+#### Pendências
+
+- Confirmar o WebKit no GitHub Actions e a abertura do arquivo no Numbers e no Excel.
+
+### 2026-11-29 — C3 — Plano
+
+- Em `public/js/app.js`, acrescentar o botão de exportação ao Financeiro e reutilizar a geração de CSV de Contatos. Exportar os dados já exibidos no ano e na área selecionados, incluindo quantidade e receita de inscrições pagas por evento, custos, resultado e lançamentos gerais compartilhados.
+- Em `tests/e2e/fluxo.spec.js`, verificar o botão em claro e escuro, o download, o recorte de ano e área e o conteúdo do arquivo.
+- Aceite: CSV com BOM UTF-8, separador ponto e vírgula e valores em formato decimal brasileiro. Verificar sintaxe, testes de tela e abertura no Numbers e no Excel quando disponíveis.
+
 ### 2026-11-29 — C2 — Relatório
 
 #### Produzido

@@ -707,11 +707,19 @@ async function painelContatos() {
   $('#todas-areas')?.addEventListener('click', () => { todas = !todas; desenhar(); });
   $('#csv').onclick = () => {
     const cols = ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'];
-    const csv = [cols.join(';'), ...contatos.map((c) => cols.map((k) => `"${String(c[k] ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
-    a.download = `contatos-${hojeISO()}.csv`; a.click();
+    baixarCsv(`contatos-${hojeISO()}.csv`, cols, contatos.map((c) => cols.map((k) => c[k])));
   };
+}
+
+function baixarCsv(nome, colunas, linhas) {
+  const linhaCsv = (linha) => linha.map((valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`).join(';');
+  const csv = [colunas.join(';'), ...linhas.map(linhaCsv)].join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nome;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 function formContato(c = {}) {
@@ -802,8 +810,27 @@ function formLocal(l = {}) {
 
 // ----- financeiro -----
 let anoFin = new Date().getFullYear();
+function exportarFinanceiro(ano, area, eventos, gerais) {
+  const moeda = (valor) => Number(valor).toFixed(2).replace('.', ',');
+  const texto = (valor) => /^(?:\s*[=+@-]|[\t\r\n])/.test(valor) ? `'${valor}` : valor;
+  const colunas = ['Tipo', 'Data', 'Descrição', 'Área', 'Inscrições pagas', 'Receita de inscrições',
+    'Outras entradas', 'Custos', 'Resultado'];
+  const linhas = [
+    ...eventos.map((e) => ['Evento', e.data, texto(e.titulo), comunidade(e.comunidade).nome,
+      e.pagas, moeda(e.receita_inscricoes), moeda(e.outras_receitas), moeda(e.despesas), moeda(e.saldo)]),
+    ...gerais.map((l) => {
+      const entrada = l.tipo === 'receita';
+      return [entrada ? 'Entrada geral' : 'Saída geral', l.data, texto(l.descricao), 'Todas as áreas',
+        '', '', entrada ? moeda(l.valor) : '', entrada ? '' : moeda(l.valor), moeda(entrada ? l.valor : -l.valor)];
+    }),
+  ];
+  baixarCsv(`financeiro-${area || 'todas-as-areas'}-${ano}.csv`, colunas, linhas);
+}
+
 async function painelFinanceiro() {
-  const [r, lanc] = await Promise.all([api('GET', `admin/resumo?ano=${anoFin}`), api('GET', `admin/lancamentos?ano=${anoFin}`)]);
+  const ano = anoFin;
+  const [r, lanc] = await Promise.all([api('GET', `admin/resumo?ano=${ano}`), api('GET', `admin/lancamentos?ano=${ano}`)]);
+  const area = AREA;
   r.eventos = r.eventos.filter(daArea);
   const ev = r.eventos.map((e) => {
     const receitas = Number(e.receita_inscricoes) + Number(e.outras_receitas);
@@ -817,8 +844,8 @@ async function painelFinanceiro() {
   moldura('financeiro', 'Financeiro', `
     <div class="seletor-ano">
       <button class="btn-redondo" id="ano-ant" aria-label="Ano anterior">${ic('voltar')}</button>
-      <strong>${anoFin}</strong>
-      <button class="btn-redondo" id="ano-prox" aria-label="Próximo ano" ${anoFin >= new Date().getFullYear() + 1 ? 'disabled' : ''}>${ic('seta')}</button>
+      <strong>${ano}</strong>
+      <button class="btn-redondo" id="ano-prox" aria-label="Próximo ano" ${ano >= new Date().getFullYear() + 1 ? 'disabled' : ''}>${ic('seta')}</button>
     </div>
     <div class="stats">
       <div class="stat ok"><b>${brl(totRec)}</b><span>Entradas</span></div>
@@ -826,6 +853,7 @@ async function painelFinanceiro() {
       <div class="stat"><b class="${totRec - totDesp >= 0 ? 'pos' : 'neg'}">${brl(totRec - totDesp)}</b><span>Saldo</span></div>
       <div class="stat"><b>${brl(aReceber)}</b><span>A receber (pendentes)</span></div>
     </div>
+    <div class="linha-btns secao"><button class="btn sec" id="csv-financeiro">${ic('baixar')}Exportar planilha</button></div>
     <section class="secao"><div class="secao-titulo"><h2>Por evento</h2></div>
       <div class="pilha">${ev.length ? ev.map((e) => `
         <div class="card" data-fin="${e.id}" style="cursor:pointer">
@@ -841,6 +869,7 @@ async function painelFinanceiro() {
       <div class="lista">${gerais.length ? gerais.map(linhaLanc).join('') : '<div class="vazio pequeno">Gastos e entradas que não são de um evento específico.</div>'}</div>
     </section>`,
   `<button class="btn mini" id="add-lanc">${ic('mais')}Lançar</button>`);
+  $('#csv-financeiro').onclick = () => exportarFinanceiro(ano, area, ev, gerais);
   $('#ano-ant').onclick = () => { anoFin -= 1; rotear(); };
   $('#ano-prox').onclick = () => { anoFin += 1; rotear(); };
   $('#add-lanc').onclick = () => formLancamento({}, r.eventos);

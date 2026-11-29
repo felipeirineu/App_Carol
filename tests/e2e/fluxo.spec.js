@@ -1,4 +1,5 @@
 // Fluxo principal da área da Carol, no modo demonstração.
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -77,3 +78,38 @@ test('Palavra do dia: uma vez por dia e reabre pelo cartão', async ({ page }) =
   await page.locator('#abrir-palavra').click();
   await expect(page.locator('.palavra cite')).toContainText(':');
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`Financeiro exporta a área e o ano selecionados (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+    await entrar(page);
+    await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+    await page.getByRole('link', { name: 'Financeiro', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Novo lançamento geral' }).click();
+    await page.getByLabel('Valor (R$)').fill('12,50');
+    await page.getByLabel('Descrição').fill('Gasto de teste; "extra"');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(page.getByText('Gasto de teste; "extra"')).toBeVisible();
+
+    const botao = page.getByRole('button', { name: 'Exportar planilha' });
+    await expect(botao).toBeVisible();
+    const [download] = await Promise.all([page.waitForEvent('download'), botao.click()]);
+    expect(download.suggestedFilename()).toBe('financeiro-mais-perto-de-deus-2026.csv');
+    const arquivo = await readFile(await download.path());
+    expect([...arquivo.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const cabecalho = 'Tipo;Data;Descrição;Área;Inscrições pagas;Receita de inscrições;Outras entradas;Custos;Resultado';
+    expect(arquivo.subarray(3).toString('utf8').split('\r\n')).toEqual([
+      cabecalho,
+      '"Evento";"2026-07-04";"Café Mais perto de Deus";"Mais perto de Deus";"1";"60,00";"0,00";"1800,00";"-1740,00"',
+      '"Saída geral";"2026-06-15";"Gasto de teste; ""extra""";"Todas as áreas";"";"";"";"12,50";"-12,50"',
+    ]);
+
+    await page.getByRole('button', { name: 'Ano anterior' }).click();
+    await expect(page.getByText('2025', { exact: true })).toBeVisible();
+    const [anterior] = await Promise.all([page.waitForEvent('download'), botao.click()]);
+    expect(anterior.suggestedFilename()).toBe('financeiro-mais-perto-de-deus-2025.csv');
+    expect((await readFile(await anterior.path(), 'utf8')).slice(1)).toBe(cabecalho);
+  });
+}
