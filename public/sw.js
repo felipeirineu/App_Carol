@@ -1,8 +1,8 @@
 // Service worker: deixa o app abrir mesmo sem internet (o conteúdo da API não é guardado).
-const VERSAO = 'carol-v1';
+const VERSAO = 'carol-v2';
 const ARQUIVOS = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'manifest.webmanifest',
-  'assets/mais-perto-de-deus.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+  'assets/mais-perto-de-deus.png', 'assets/carol.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {

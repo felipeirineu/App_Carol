@@ -75,6 +75,6 @@ npx wrangler pages dev public
 
 ## Personalizar
 
-- **Foto da Carol:** salve a foto como `public/assets/carol.jpg` (quadrada, ~600px). Sem ela, aparecem as iniciais "CV".
+- **Foto da Carol:** `public/assets/carol.jpg` (também usada nos ícones do app em `public/icons/`).
 - **Imagem da Prósperas:** hoje é um selo "P" dourado. Para trocar, salve `public/assets/prosperas.png` e ajuste `img` em `COMUNIDADES` (`public/js/app.js`).
 - **Textos** (bio, frases): objeto `CAROL` e `COMUNIDADES` no topo de `public/js/app.js`.
