@@ -404,3 +404,20 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 .importacao-lista { max-height: 36dvh; overflow-y: auto; }
 .importacao-lista input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--destaque); flex: none; }
 .importacao-lista small:empty { display: none; }
+
+/* Checklist do evento */
+.tarefa { padding: 0 8px 0 0; }
+.tarefa .marcar {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 8px 8px 16px;
+  background: none; border: 0; color: var(--texto); font: 17px var(--sans); text-align: left; cursor: pointer;
+}
+.tarefa .bolinha {
+  flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--linha);
+  display: grid; place-items: center; color: #fff; transition: background .15s, border-color .15s;
+}
+.tarefa .bolinha .ic { width: 15px; height: 15px; stroke-width: 3; }
+.tarefa.feita .bolinha { background: var(--verde); border-color: var(--verde); }
+.tarefa.feita .titulo-tarefa { color: var(--suave); text-decoration: line-through; }
+.tarefa .icone-btn.apagar { color: var(--vermelho); background: var(--vermelho-suave); }
+.nova-tarefa { gap: 8px; }
+.nova-tarefa input { flex: 1; min-width: 0; padding: 10px 12px; }

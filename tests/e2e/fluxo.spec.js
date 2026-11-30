@@ -184,7 +184,7 @@ for (const colorScheme of ['light', 'dark']) {
     const copia = JSON.parse(await readFile(await download.path(), 'utf8'));
     expect(copia.ultima_migracao).toBeNull();
     expect(Object.keys(copia.tabelas).sort()).toEqual(
-      ['contatos', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais'],
+      ['contatos', 'evento_tarefas', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais'],
     );
     expect(copia.tabelas.contatos[0].nome).toContain('(exemplo)');
     await expect(page.getByRole('status').filter({ hasText: 'Cópia pronta' })).toHaveText(/^Cópia pronta · \d+ registros$/);
@@ -276,4 +276,24 @@ test('limita a prévia e oferece o seletor nativo quando disponível', async ({ 
   await expect(folha.getByRole('button', { name: 'Confirmar importação' })).toHaveCount(0);
   await folha.getByRole('button', { name: 'Escolher dos contatos' }).click();
   await expect(folha.getByRole('checkbox', { name: /Pessoa do seletor/ })).toBeChecked();
+});
+
+test('checklist do evento: marcar, acrescentar e apagar itens', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+  await page.locator('.abas a', { hasText: 'Agenda' }).click();
+  const cartao = page.locator('.card', { hasText: 'Café Mais perto de Deus' });
+  await expect(cartao.locator('.tag', { hasText: 'Checklist' })).toHaveText('Checklist 3/7');
+  await cartao.getByRole('link', { name: 'Detalhes' }).click();
+  await expect(page.getByRole('heading', { name: 'Checklist · 3/7' })).toBeVisible();
+  await page.getByRole('button', { name: 'Brindes e lembrancinhas' }).click();
+  await expect(page.getByRole('heading', { name: 'Checklist · 4/7' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Brindes e lembrancinhas' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
+  await page.getByLabel('Novo item do checklist').fill('Comprar flores');
+  await page.getByRole('button', { name: 'Acrescentar' }).click();
+  await expect(page.getByRole('heading', { name: 'Checklist · 4/8' })).toBeVisible();
+  await page.getByRole('button', { name: 'Apagar Comprar flores' }).click();
+  await expect(page.getByRole('heading', { name: 'Checklist · 4/7' })).toBeVisible();
 });

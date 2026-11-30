@@ -1,8 +1,9 @@
 import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
+import { CHECKLIST_PADRAO, SEM_CHECKLIST } from './checklist.js';
 
 // Modo demonstração: imita a API usando o armazenamento do próprio aparelho.
 // É usado automaticamente quando o app roda sem o backend Cloudflare (ex.: prévia).
-const CHAVE = 'carol-demo-v3';
+const CHAVE = 'carol-demo-v4';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function hoje(mais = 0) {
@@ -43,6 +44,9 @@ function semente() {
       { id: 1, evento_id: 1, tipo: 'despesa', descricao: 'Buffet do café (exemplo)', valor: 1500, data: hoje(-3) },
       { id: 2, evento_id: 1, tipo: 'despesa', descricao: 'Decoração (exemplo)', valor: 300, data: hoje(-3) },
     ],
+    // Checklist de exemplo: o Café já tem alguns itens feitos.
+    evento_tarefas: [1, 2, 5].flatMap((ev) => CHECKLIST_PADRAO.map((titulo, i) => ({
+      id: 10000 + ev * 10 + i, evento_id: ev, titulo, ordem: i + 1, feito: ev === 1 && i < 3 ? 1 : 0 }))),
     interesses: [
       { id: 1, produto: 'consultoria', nome: 'Fernanda (exemplo)', telefone: '(11) 99999-0003', mensagem: 'Quer organizar a vida financeira da família', criado_em: hoje(-4) },
     ],
@@ -50,7 +54,7 @@ function semente() {
 }
 
 function ler() {
-  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.eventos) return s; } catch (e) { /* sem storage */ }
+  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.eventos) return { evento_tarefas: [], ...s }; } catch (e) { /* sem storage */ }
   return semente();
 }
 let memoria = null;
@@ -62,7 +66,9 @@ function comLocal(db, e) {
   const ins = db.inscricoes.filter((i) => i.evento_id == e.id);
   return { ...e, local_nome: l.nome, local_endereco: l.endereco, local_cidade: l.cidade, local_maps_url: l.maps_url,
     inscritas: ins.filter((i) => i.status !== 'cancelado').length,
-    pendentes: ins.filter((i) => i.status === 'pendente').length, pagas: ins.filter((i) => i.status === 'pago').length };
+    pendentes: ins.filter((i) => i.status === 'pendente').length, pagas: ins.filter((i) => i.status === 'pago').length,
+    tarefas_total: (db.evento_tarefas || []).filter((t) => t.evento_id == e.id).length,
+    tarefas_feitas: (db.evento_tarefas || []).filter((t) => t.evento_id == e.id && Number(t.feito) === 1).length };
 }
 const porData = (a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || ''));
 function slugify(t, d) {
@@ -86,7 +92,7 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
   if (area === 'dev') {
     if (sessao !== 'demo.dev') falha('Acesso restrito.');
     if (rec === 'estado') return { hora_servidor: null };
-    const tabelas = ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses'];
+    const tabelas = ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas'];
     if (rec === 'copia') {
       if (busca.size === 0) return { tabelas, ultima_migracao: null };
       const tabela = busca.get('tabela');
@@ -173,6 +179,10 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
         if (!busca.get('evento_id')) falha('Informe o evento (evento_id).');
         return lista.filter((i) => i.evento_id == busca.get('evento_id')).reverse();
       }
+      if (rec === 'evento_tarefas') {
+        if (!busca.get('evento_id')) falha('Informe o evento (evento_id).');
+        return lista.filter((t) => t.evento_id == busca.get('evento_id')).sort((a, b) => a.ordem - b.ordem || a.id - b.id);
+      }
       if (rec === 'lancamentos') {
         const ev = busca.get('evento_id'), ano = busca.get('ano') || String(new Date().getFullYear());
         return lista.filter((l) => (ev ? l.evento_id == ev : (l.data || '').startsWith(ano)))
@@ -181,14 +191,25 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
       if (rec === 'contatos') return [...lista].sort((a, b) => a.nome.localeCompare(b.nome));
       return [...lista].reverse();
     }
-    if (metodo === 'DELETE') { db[rec] = lista.filter((x) => x.id != id); salvar(); return { ok: true }; }
+    if (metodo === 'DELETE') {
+      db[rec] = lista.filter((x) => x.id != id);
+      if (rec === 'eventos') db.evento_tarefas = db.evento_tarefas.filter((t) => t.evento_id != id);
+      salvar(); return { ok: true };
+    }
     const dados = { ...corpo };
     if (rec === 'eventos' && !dados.slug && dados.titulo && metodo === 'POST') {
       let s = slugify(dados.titulo, dados.data), b = s, n = 2;
       while (lista.some((e) => e.slug === s)) s = `${b}-${n++}`;
       dados.slug = s;
     }
-    if (metodo === 'POST') { const novo = { id: ++db.seq, criado_em: hoje(), ...dados }; lista.push(novo); salvar(); return novo; }
+    if (metodo === 'POST') {
+      const novo = { id: ++db.seq, criado_em: hoje(), ...(rec === 'evento_tarefas' ? { feito: 0, ordem: 0 } : {}), ...dados };
+      lista.push(novo);
+      if (rec === 'eventos' && !SEM_CHECKLIST.includes(novo.comunidade)) {
+        CHECKLIST_PADRAO.forEach((titulo, i) => db.evento_tarefas.push({ id: ++db.seq, evento_id: novo.id, titulo, ordem: i + 1, feito: 0 }));
+      }
+      salvar(); return novo;
+    }
     if (metodo === 'PUT') { const x = lista.find((y) => y.id == id); if (!x) falha('Registro não encontrado.'); Object.assign(x, dados); salvar(); return x; }
   }
   falha('Rota não encontrada.');

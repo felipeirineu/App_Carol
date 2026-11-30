@@ -2,11 +2,12 @@ import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IM
   normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
 import { demoApi, resetDemo } from './demo.js';
 import { ATRIBUICAO, PALAVRAS, palavraDoDia, TRADUCAO } from './palavras.js';
+import { SEM_CHECKLIST } from './checklist.js';
 
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v15';
+const VERSAO_APP = 'carol-v16';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -59,6 +60,7 @@ const ICONES = {
   check: '<path d="M5.5 12.5 10 17l8.5-9.5"/>',
   video: '<rect x="2.5" y="6.5" width="13" height="11" rx="3"/><path d="m15.5 10.5 5-3v9l-5-3"/>',
   brilho: '<path d="M12 3.5 13.7 9 19 10.5 13.7 12 12 17.5 10.3 12 5 10.5 10.3 9z"/><path d="m18.5 15 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+  lixo: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
   compartilhar: '<path d="M12 3.5v11M8 7l4-3.5L16 7"/><path d="M7.5 10.5H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/>',
   sair: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h9.5"/>',
 };
@@ -542,11 +544,12 @@ function cartaoEventoAdmin(e) {
       <p>${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.local_nome || 'Sem local')} · ${preco(e)}</p>
     </div></div>
     <div class="pequeno suave">${esc(comunidade(e.comunidade).nome)} · ${e.inscritas || 0}${e.vagas ? ` de ${e.vagas}` : ''} inscritas
-      ${e.publicado ? '' : ' · <span class="tag cinza">rascunho</span>'}</div>
+      ${e.publicado ? '' : ' · <span class="tag cinza">rascunho</span>'}
+      ${Number(e.tarefas_total) ? ` · <span class="tag ${Number(e.tarefas_feitas) === Number(e.tarefas_total) ? 'ok' : 'alerta'}">Checklist ${Number(e.tarefas_feitas)}/${Number(e.tarefas_total)}</span>` : ''}</div>
     ${e.vagas ? `<div class="barra"><i style="width:${pct}%"></i></div>` : ''}
     <div class="linha-btns">
       <button class="btn mini" data-link="${e.id}">${PARTE_PUBLICA ? `${ic('link')}Gerar link` : `${ic('mensagem')}Convite`}</button>
-      <a class="btn mini sec" href="#/admin/evento/${e.id}">Inscritas</a>
+      <a class="btn mini sec" href="#/admin/evento/${e.id}">Detalhes</a>
       <button class="btn mini sec" data-editar="${e.id}">Editar</button>
     </div>
   </div>`;
@@ -672,11 +675,59 @@ async function formEvento(e = {}) {
   });
 }
 
-// ----- inscritas de um evento -----
+// ----- detalhes de um evento: checklist e inscritas -----
+let editandoChecklist = false;
+function blocoChecklist(tarefas) {
+  const feitas = tarefas.filter((t) => Number(t.feito) === 1).length;
+  return `<section class="secao">
+    <div class="secao-titulo"><h2>Checklist · ${feitas}/${tarefas.length}</h2>
+      <button class="btn mini sec" id="editar-checklist">${editandoChecklist ? 'Pronto' : 'Editar'}</button></div>
+    <div class="lista">
+      ${tarefas.map((t) => `<div class="item tarefa${Number(t.feito) === 1 ? ' feita' : ''}">
+        <button class="marcar" type="button" data-tarefa="${t.id}" aria-pressed="${Number(t.feito) === 1}">
+          <span class="bolinha" aria-hidden="true">${Number(t.feito) === 1 ? ic('check', 'p') : ''}</span>
+          <span class="titulo-tarefa">${esc(t.titulo)}</span>
+        </button>
+        ${editandoChecklist ? `<button class="icone-btn apagar" type="button" data-apagar-tarefa="${t.id}" aria-label="Apagar ${esc(t.titulo)}">${ic('lixo')}</button>` : ''}
+      </div>`).join('') || '<div class="vazio pequeno">Nenhum item. Acrescente o que precisa ser feito.</div>'}
+      ${editandoChecklist ? `<form class="item nova-tarefa" id="f-tarefa">
+        <input name="titulo" required maxlength="80" placeholder="Novo item (ex.: Comprar flores)" aria-label="Novo item do checklist">
+        <button class="btn mini">${ic('mais')}Acrescentar</button>
+      </form>` : ''}
+    </div>
+  </section>`;
+}
+function ligarChecklist(e, tarefas) {
+  $('#editar-checklist').onclick = () => { editandoChecklist = !editandoChecklist; rotear(); };
+  app.querySelectorAll('[data-tarefa]').forEach((b) => {
+    b.onclick = async () => {
+      const t = tarefas.find((x) => x.id == b.dataset.tarefa);
+      const feito = Number(t.feito) === 1 ? 0 : 1;
+      b.closest('.tarefa').classList.toggle('feita', feito === 1); // resposta imediata no toque
+      try { await api('PUT', `admin/evento_tarefas/${t.id}`, { feito }); } catch (err) { toast(err.message); }
+      rotear();
+    };
+  });
+  app.querySelectorAll('[data-apagar-tarefa]').forEach((b) => {
+    b.onclick = async () => {
+      try { await api('DELETE', `admin/evento_tarefas/${b.dataset.apagarTarefa}`); rotear(); } catch (err) { toast(err.message); }
+    };
+  });
+  const f = $('#f-tarefa');
+  if (f) f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const titulo = dadosForm(f).titulo.trim();
+    if (!titulo) return;
+    const ordem = tarefas.reduce((m, t) => Math.max(m, Number(t.ordem) || 0), 0) + 1;
+    try { await api('POST', 'admin/evento_tarefas', { evento_id: e.id, titulo, ordem }); rotear(); } catch (err) { toast(err.message); }
+  };
+}
 async function painelInscritas(id) {
   if (!/^\d+$/.test(id || '')) return telaNaoEncontrada();
-  const [e, insc] = await Promise.all([api('GET', `admin/eventos/${id}`).catch(() => null), api('GET', `admin/inscricoes?evento_id=${id}`)]);
+  const [e, insc, tarefas] = await Promise.all([api('GET', `admin/eventos/${id}`).catch(() => null), api('GET', `admin/inscricoes?evento_id=${id}`),
+    api('GET', `admin/evento_tarefas?evento_id=${id}`)]);
   if (!e) return telaNaoEncontrada();
+  const comChecklist = tarefas.length || !SEM_CHECKLIST.includes(e.comunidade);
   const pagas = insc.filter((i) => i.status === 'pago');
   const etiqueta = { pago: 'ok', confirmado: 'ok', pendente: 'alerta', cancelado: 'cinza' };
   moldura('agenda', esc(e.titulo), `
@@ -685,6 +736,7 @@ async function painelInscritas(id) {
       <div class="stat"><b>${insc.filter((i) => i.status !== 'cancelado').length}${e.vagas ? `<small class="pequeno suave">/${e.vagas}</small>` : ''}</b><span>Inscritas</span></div>
       <div class="stat ok"><b>${pagas.length}</b><span>Pagas · ${brl(pagas.reduce((s, i) => s + Number(i.valor || 0), 0))}</span></div>
     </div>
+    ${comChecklist ? blocoChecklist(tarefas) : ''}
     <section class="secao">
       <div class="secao-titulo"><h2>Participantes</h2><button class="btn mini" id="add-insc">${ic('mais')}Adicionar</button></div>
       <div class="lista">${insc.length ? insc.map((i) => `
@@ -696,6 +748,7 @@ async function painelInscritas(id) {
     </section>`,
   `<button class="btn mini" id="link-ev">${PARTE_PUBLICA ? `${ic('link')}Link` : `${ic('mensagem')}Convite`}</button>`);
   $('#link-ev').onclick = () => gerarLink(e);
+  if (comChecklist) ligarChecklist(e, tarefas);
   $('#add-insc').onclick = () => formInscricao(e);
   app.querySelectorAll('[data-insc]').forEach((d) => { d.onclick = () => formInscricao(e, insc.find((i) => i.id == d.dataset.insc)); });
 }

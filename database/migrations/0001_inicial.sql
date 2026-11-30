@@ -105,3 +105,15 @@ CREATE TABLE IF NOT EXISTS agenda_limites (
   tentativas INTEGER NOT NULL,
   PRIMARY KEY (janela, chave)
 ) WITHOUT ROWID;
+
+-- Checklist de cada evento (Agendar local, Decoração, ...). Apagar o evento apaga o checklist.
+CREATE TABLE IF NOT EXISTS evento_tarefas (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  evento_id   INTEGER NOT NULL REFERENCES eventos(id) ON DELETE CASCADE,
+  titulo      TEXT NOT NULL,
+  feito       INTEGER NOT NULL DEFAULT 0,
+  ordem       INTEGER NOT NULL DEFAULT 0,
+  criado_em   TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_evento_tarefas_evento ON evento_tarefas(evento_id, feito);
+

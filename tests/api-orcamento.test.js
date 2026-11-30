@@ -106,6 +106,7 @@ const orcamento = [
   [`resumo?ano=${ano}`, 3000],
   [`lancamentos?ano=${ano}`, 200],
   ['lancamentos?evento_id=1', 200],
+  ['evento_tarefas?evento_id=1', 50],
 ];
 for (const [rota, maximo] of orcamento) {
   test(`GET admin/${rota} lê no máximo ${maximo} linhas`, async () => {

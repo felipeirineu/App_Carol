@@ -1,4 +1,5 @@
 import { agendaPublica } from '../_lib/agenda.js';
+import { CHECKLIST_PADRAO, SEM_CHECKLIST } from '../../public/app/js/checklist.js';
 import { telefoneImportacao } from '../_lib/telefone.js';
 import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from '../../public/app/js/contatos-importacao.js';
 
@@ -13,14 +14,17 @@ const CAMPOS = {
   inscricoes: ['evento_id', 'contato_id', 'nome', 'telefone', 'status', 'forma', 'valor'],
   lancamentos: ['evento_id', 'tipo', 'descricao', 'valor', 'data'],
   interesses: ['produto', 'nome', 'telefone', 'mensagem'],
+  evento_tarefas: ['evento_id', 'titulo', 'feito', 'ordem'],
 };
 const OBRIGATORIOS = {
   locais: ['nome'], eventos: ['titulo', 'data', 'comunidade'], contatos: ['nome'],
   inscricoes: ['evento_id', 'nome'], lancamentos: ['tipo', 'descricao', 'valor'], interesses: ['nome'],
+  evento_tarefas: ['evento_id', 'titulo'],
 };
 const ORDEM = {
   locais: 'nome', eventos: 'data, hora', contatos: 'nome COLLATE NOCASE',
   inscricoes: 'criado_em DESC', lancamentos: 'data DESC, id DESC', interesses: 'criado_em DESC',
+  evento_tarefas: 'ordem, id',
 };
 
 // Mede as linhas lidas no D1 em cada requisição (cabeçalho x-d1-linhas-lidas).
@@ -177,7 +181,9 @@ const SELECT_EVENTO = `SELECT e.*, l.nome AS local_nome, l.endereco AS local_end
   l.cidade AS local_cidade, l.maps_url AS local_maps_url,
   (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas,
   (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pendente') AS pendentes,
-  (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS pagas
+  (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS pagas,
+  (SELECT COUNT(*) FROM evento_tarefas t WHERE t.evento_id = e.id) AS tarefas_total,
+  (SELECT COUNT(*) FROM evento_tarefas t WHERE t.evento_id = e.id AND t.feito = 1) AS tarefas_feitas
   FROM eventos e LEFT JOIN locais l ON l.id = e.local_id`;
 
 const idImportacao = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -235,6 +241,12 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
       if (!ev) return erro('Informe o evento (evento_id).');
       return json((await db.prepare('SELECT * FROM inscricoes WHERE evento_id = ? ORDER BY criado_em DESC').bind(ev).all()).results);
     }
+    // Checklist só de um evento (?evento_id=).
+    if (rec === 'evento_tarefas') {
+      const ev = Number(busca.get('evento_id'));
+      if (!ev) return erro('Informe o evento (evento_id).');
+      return json((await db.prepare(`SELECT * FROM evento_tarefas WHERE evento_id = ? ORDER BY ${ORDEM.evento_tarefas}`).bind(ev).all()).results);
+    }
     if (rec === 'eventos') {
       if (id) {
         const ev = await db.prepare(`${SELECT_EVENTO} WHERE e.id = ?`).bind(id).first();
@@ -272,6 +284,11 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
     const cols = Object.keys(dados);
     const r = await db.prepare(`INSERT INTO ${rec} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) RETURNING *`)
       .bind(...cols.map((c) => dados[c])).first();
+    // Evento novo já nasce com o checklist padrão (uma instrução só).
+    if (rec === 'eventos' && !SEM_CHECKLIST.includes(r.comunidade)) {
+      await db.prepare(`INSERT INTO evento_tarefas (evento_id, titulo, ordem) VALUES ${CHECKLIST_PADRAO.map(() => '(?, ?, ?)').join(', ')}`)
+        .bind(...CHECKLIST_PADRAO.flatMap((titulo, i) => [r.id, titulo, i + 1])).run();
+    }
     return json(r, 201);
   }
   if (metodo === 'PUT' && id) {

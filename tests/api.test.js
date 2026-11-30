@@ -136,7 +136,7 @@ test('login dev permite gestão e diagnóstico dentro do orçamento', async () =
     assert.ok(Number(linhas) <= 20, `Leu ${linhas} linhas`);
     const tabelas = await resposta.json();
     assert.deepEqual(Object.keys(tabelas).sort(),
-      ['contatos', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais']);
+      ['contatos', 'evento_tarefas', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais']);
     assert.equal(tabelas.contatos, contatos.at(-1).id);
   } finally {
     for (const contato of contatos) await admin('DELETE', `contatos/${contato.id}`, 200);
@@ -223,7 +223,7 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
   const metadados = await api('GET', rota, 200, undefined, sessao);
   assert.deepEqual(metadados, {
     ultima_migracao: '0001_inicial.sql',
-    tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses'],
+    tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas'],
   });
   await api('POST', rota, 404, {}, sessao);
   await api('GET', `${rota}?tabela=desconhecida`, 404, undefined, sessao);
@@ -305,4 +305,26 @@ test('importa até 200 contatos por lote com repetidos indexados e reenvio segur
   assert.equal(salvo.origem, 'importacao');
   assert.equal(salvo.comunidade, 'proposito');
   assert.equal(lista.find((c) => c.email === 'caso@example.invalid').comunidade, null);
+});
+
+test('evento novo nasce com o checklist padrão; Mulheres de Propósito não', async () => {
+  const evento = await admin('POST', 'eventos', 201, { titulo: 'Café com checklist', comunidade: 'mais-perto-de-deus', data: '2099-03-01' });
+  const tarefas = await admin('GET', `evento_tarefas?evento_id=${evento.id}`, 200);
+  assert.deepEqual(tarefas.map((t) => t.titulo), ['Agendar local', 'Decoração', 'Confirmar horário', 'Definir roteiro',
+    'Brindes e lembrancinhas', 'Enviar lembrete', 'Postar no Instagram']);
+  assert.ok(tarefas.every((t) => t.feito === 0));
+
+  await admin('PUT', `evento_tarefas/${tarefas[0].id}`, 200, { feito: 1 });
+  const extra = await admin('POST', 'evento_tarefas', 201, { evento_id: evento.id, titulo: 'Comprar flores', ordem: 8 });
+  const comContagem = await admin('GET', `eventos/${evento.id}`, 200);
+  assert.equal(comContagem.tarefas_total, 8);
+  assert.equal(comContagem.tarefas_feitas, 1);
+  await admin('DELETE', `evento_tarefas/${extra.id}`, 200);
+
+  await admin('GET', 'evento_tarefas', 400);
+  const encontro = await admin('POST', 'eventos', 201, { titulo: 'Encontro online', comunidade: 'proposito', data: '2099-03-02' });
+  assert.deepEqual(await admin('GET', `evento_tarefas?evento_id=${encontro.id}`, 200), []);
+
+  await admin('DELETE', `eventos/${evento.id}`, 200);
+  assert.deepEqual(await admin('GET', `evento_tarefas?evento_id=${evento.id}`, 200), []);
 });
