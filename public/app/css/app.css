@@ -421,3 +421,33 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 .tarefa .icone-btn.apagar { color: var(--vermelho); background: var(--vermelho-suave); }
 .nova-tarefa { gap: 8px; }
 .nova-tarefa input { flex: 1; min-width: 0; padding: 10px 12px; }
+
+/* Calendário mensal */
+.calendario-mes { padding: 12px; }
+.calendario-mes .seletor-ano { margin: 0 0 6px; }
+#calendario-titulo { font-size: 17px; }
+.calendario-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.calendario-semana { color: var(--suave); font-size: 12px; font-weight: 600; padding: 6px 0; }
+.calendario-dia {
+  display: grid; place-content: center; justify-items: center; min-height: 48px;
+  padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--texto);
+  font: 600 15px var(--sans); cursor: pointer;
+}
+.calendario-dia > span:first-child {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+}
+.calendario-dia[aria-current="date"] > span:first-child { outline: 1px solid var(--destaque); color: var(--destaque); }
+.calendario-dia[aria-pressed="true"] { background: var(--destaque-suave); }
+.calendario-dia[aria-pressed="true"] > span:first-child { background: var(--destaque); color: var(--destaque-txt); }
+.calendario-dia:focus-visible { outline: 2px solid var(--destaque); outline-offset: -2px; }
+.calendario-pontos { display: flex; justify-content: center; gap: 2px; min-height: 6px; margin-top: 2px; }
+.calendario-ponto { display: inline-block; width: 5px; height: 5px; border-radius: 50%; flex: none; background: var(--suave); }
+.calendario-ponto.rosa { background: var(--rosa-txt); }
+.calendario-ponto.ouro { background: var(--ouro-forte); }
+.calendario-ponto.terracota { background: var(--terracota-txt); }
+.calendario-ponto.roxo { background: var(--noite-txt); }
+.calendario-item {
+  width: 100%; border: 0; background: transparent; color: var(--texto); text-decoration: none; text-align: left;
+  font: inherit; cursor: pointer;
+}
+.calendario-item .calendario-ponto { width: 8px; height: 8px; }

@@ -137,7 +137,7 @@ test('login dev permite gestão e diagnóstico dentro do orçamento', async () =
     assert.ok(Number(linhas) <= 20, `Leu ${linhas} linhas`);
     const tabelas = await resposta.json();
     assert.deepEqual(Object.keys(tabelas).sort(),
-      ['contatos', 'evento_tarefas', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais']);
+      ['anotacoes', 'contatos', 'evento_tarefas', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais']);
     assert.equal(tabelas.contatos, contatos.at(-1).id);
   } finally {
     for (const contato of contatos) await admin('DELETE', `contatos/${contato.id}`, 200);
@@ -224,7 +224,7 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
   const metadados = await api('GET', rota, 200, undefined, sessao);
   assert.deepEqual(metadados, {
     ultima_migracao: '0001_inicial.sql',
-    tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas'],
+    tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas', 'anotacoes'],
   });
   await api('POST', rota, 404, {}, sessao);
   await api('GET', `${rota}?tabela=desconhecida`, 404, undefined, sessao);
@@ -327,4 +327,35 @@ test('evento novo nasce com o checklist padrão; Mulheres de Propósito não', a
 
   await admin('DELETE', `eventos/${evento.id}`, 200);
   assert.deepEqual(await admin('GET', `evento_tarefas?evento_id=${evento.id}`, 200), []);
+});
+
+test('cria, lista por janela, edita e apaga anotações com lembrete opcional', async () => {
+  const rota = 'anotacoes';
+  await api('GET', '/admin/anotacoes?desde=2026-01-01&ate=2026-01-31', 401);
+  for (const busca of ['', '?desde=2026-01-01', '?desde=2026-02-29&ate=2026-03-01',
+    '?desde=2026-02-01&ate=2026-01-31', '?desde=2026-01-01&ate=2026-03-04']) {
+    await admin('GET', rota + busca, 400);
+  }
+  const janeiro = rota + '?desde=2026-01-01&ate=2026-01-31';
+  const janela62 = rota + '?desde=2026-01-01&ate=2026-03-03';
+  const dados = { data: '2026-01-18', hora: '10:30', titulo: 'Anotação de teste', texto: 'Lembrete sintético', lembrete_minutos: 0 };
+  await admin('POST', rota, 400, { ...dados, titulo: '   ' });
+  await admin('POST', rota, 400, { ...dados, hora: '25:00' });
+  await admin('POST', rota, 400, { ...dados, lembrete_minutos: 30 });
+  const criada = await admin('POST', rota, 201, dados);
+  for (const [campo, valor] of Object.entries(dados)) assert.equal(criada[campo], valor);
+  const alvo = rota + '/' + criada.id;
+  assert.deepEqual(await admin('GET', janeiro, 200), [criada]);
+  assert.deepEqual(await admin('GET', janela62, 200), [criada]);
+  const alterada = await admin('PUT', alvo, 200, { data: '2026-02-01', hora: null, titulo: 'Anotação editada', lembrete_minutos: 1440 });
+  assert.equal(alterada.titulo, 'Anotação editada');
+  assert.equal(alterada.hora, null);
+  assert.equal(alterada.lembrete_minutos, 1440);
+  assert.equal(alterada.texto, dados.texto);
+  assert.deepEqual(await admin('GET', janeiro, 200), []);
+  assert.deepEqual(await admin('GET', janela62, 200), [alterada]);
+  const semLembrete = await admin('PUT', alvo, 200, { lembrete_minutos: null });
+  assert.equal(semLembrete.lembrete_minutos, null);
+  assert.deepEqual(await admin('DELETE', alvo, 200), { ok: true });
+  assert.deepEqual(await admin('GET', janela62, 200), []);
 });

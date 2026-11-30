@@ -117,3 +117,16 @@ CREATE TABLE IF NOT EXISTS evento_tarefas (
 );
 CREATE INDEX IF NOT EXISTS idx_evento_tarefas_evento ON evento_tarefas(evento_id, feito);
 
+
+-- Anotações do calendário (C10)
+CREATE TABLE IF NOT EXISTS anotacoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  data TEXT NOT NULL,
+  hora TEXT,
+  titulo TEXT NOT NULL,
+  texto TEXT,
+  lembrete_minutos INTEGER CHECK (lembrete_minutos IN (0, 60, 1440)),
+  criado_em TEXT DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_anotacoes_data ON anotacoes(data);

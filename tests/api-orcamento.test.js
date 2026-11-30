@@ -46,6 +46,9 @@ function baseGrande() {
   }
   for (let k = 0; k < 400; k++) sql.push(`INSERT INTO lancamentos(evento_id,tipo,descricao,valor,data) VALUES(${1 + (k % 40)},'despesa','Custo',10,'${dia(-1800 + k * 4)}');`);
   for (let k = 0; k < 100; k++) sql.push(`INSERT INTO interesses(nome) VALUES('Interessada ${k}');`);
+  for (let k = 0; k <= 1800; k += 3) {
+    sql.push(`INSERT INTO anotacoes(data,titulo) VALUES('${dia(-k)}','Anotação sintética');`);
+  }
   return sql.join('\n');
 }
 
@@ -96,7 +99,11 @@ test('sem DEV_SENHA, o login válido só emite o papel Carol', async () => {
 });
 
 const ano = new Date().getFullYear();
+const agora = new Date();
+const mesDesde = agora.toISOString().slice(0, 7) + '-01';
+const mesAte = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
 const orcamento = [
+  [`anotacoes?desde=${mesDesde}&ate=${mesAte}`, 200],
   ['eventos', 1000],
   ['eventos/1', 500],
   ['inscricoes?evento_id=1', 500],

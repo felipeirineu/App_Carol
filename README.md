@@ -34,6 +34,7 @@ Carol acrescenta ou apaga itens daquele evento. O cartão da agenda mostra o and
 
 **Área da Carol** (`#/admin`, protegida por senha)
 - Início: resumo e próximos encontros
+- Calendário: visão mensal de todas as áreas, anotações por dia e configuração de lembrete
 - Agenda: criar e editar eventos (custo ou especial, valor, vagas, Pix, Hotmart) e **gerar o link** para WhatsApp e Instagram
 - Inscritas por evento: marcar como pago, forma de pagamento, chamar no WhatsApp
 - Contatos: cadastro, busca, WhatsApp, importação vCard ou CSV, exportação CSV e lista de espera da consultoria
