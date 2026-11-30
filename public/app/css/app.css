@@ -267,6 +267,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 /* ---------- números ---------- */
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stat { background: var(--papel); border-radius: 18px; padding: 14px 16px; box-shadow: var(--sombra); text-decoration: none; color: inherit; min-width: 0; }
+a.item-link { color: inherit; text-decoration: none; }
+button.stat { border: 0; font: inherit; text-align: left; cursor: pointer; }
+a.stat:active, button.stat:active { transform: scale(.98); }
 .stat b { display: block; font-size: 28px; font-weight: 700; letter-spacing: -.03em; color: var(--texto); line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .stat span { font-size: 13px; color: var(--suave); letter-spacing: 0; }
 .stat.ok b { color: var(--verde-txt); }

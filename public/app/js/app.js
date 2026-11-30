@@ -9,7 +9,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v20';
+const VERSAO_APP = 'carol-v22';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -83,7 +83,9 @@ const linkZap = (tel, texto = '') => {
   let n = soDigitos(tel);
   if (String(tel).trim().startsWith("00")) n = n.slice(2);
   else if (n && n.length <= 11 && !String(tel).trim().startsWith("+")) n = `55${n}`;
-  return `https://wa.me/${n}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;
+  // Endereço direto: o atalho wa.me redireciona e, no caminho, troca emojis (💛, 📅) por "?".
+  const q = [n && `phone=${n}`, texto && `text=${encodeURIComponent(texto)}`].filter(Boolean).join('&');
+  return `https://api.whatsapp.com/send${q ? `?${q}` : ''}`;
 };
 const preco = (e) => (Number(e.valor) > 0 ? brl(e.valor) : 'Gratuito');
 const linkEvento = (e) => `${location.origin}${location.pathname}#/e/${e.slug}`;
@@ -564,9 +566,9 @@ async function painelInicio() {
     <div class="stats">
       <a class="stat" href="#/admin/agenda" style="text-decoration:none"><b>${futuros.length}</b><span>Próximos eventos</span></a>
       <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.contatos}</b><span>Contatos</span></a>
-      <div class="stat ${pendentes ? 'perigo' : ''}"><b>${pendentes}</b><span>Pagamentos pendentes</span></div>
+      <button class="stat ${pendentes ? 'perigo' : ''}" type="button" data-pagamentos="pendentes"><b>${pendentes}</b><span>Pagamentos pendentes</span></button>
       ${PARTE_PUBLICA ? `<a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.interesses}</b><span>Na espera da consultoria</span></a>`
-        : `<div class="stat ok"><b>${soma('pagas')}</b><span>Pagamentos recebidos</span></div>`}
+        : `<button class="stat ok" type="button" data-pagamentos="pagas"><b>${soma('pagas')}</b><span>Pagamentos recebidos</span></button>`}
     </div>
     ${prox ? `<section class="secao"><div class="secao-titulo"><h2>Próximo encontro</h2></div>
       ${cartaoEventoAdmin(prox)}</section>` : ''}
@@ -576,8 +578,24 @@ async function painelInicio() {
     </section>`,
   '');
   ligarCartoes(eventos);
+  app.querySelectorAll('[data-pagamentos]').forEach((b) => { b.onclick = () => pagamentosPorEvento(eventos, b.dataset.pagamentos); });
   $('#novo-ev').onclick = () => formEvento();
   $('#novo-ct').onclick = () => formContato(AREA ? { comunidade: AREA } : {});
+}
+
+// Toque em "Pagamentos pendentes/recebidos": eventos com essas inscrições, cada um levando aos detalhes
+// (onde ela confirma o pagamento). Usa as contagens que já vieram com os eventos: nenhuma leitura extra.
+function pagamentosPorEvento(eventos, campo) {
+  const pend = campo === 'pendentes';
+  const lista = eventos.filter((e) => Number(e[campo] || 0) > 0);
+  abrirSheet(`<h2>${pend ? 'Pagamentos pendentes' : 'Pagamentos recebidos'}</h2>
+    ${lista.length ? `<div class="lista">${lista.map((e) => `
+      <a class="item item-link" href="#/admin/evento/${e.id}" data-fechar>
+        <div class="corpo"><strong>${esc(e.titulo)}</strong><small>${dataCurta(e.data)}${e.hora ? ` às ${esc(e.hora)}` : ''}</small></div>
+        <span class="tag ${pend ? 'alerta' : 'ok'}">${Number(e[campo])}</span><span class="seta">${ic('seta', 'p')}</span>
+      </a>`).join('')}</div>
+      <p class="pequeno suave" style="margin-top:10px">${pend ? 'Toque no evento para ver quem falta pagar e confirmar o pagamento.' : 'Toque no evento para ver quem já pagou.'}</p>`
+    : `<p class="suave">${pend ? 'Nenhum pagamento pendente.' : 'Nenhum pagamento recebido ainda.'}</p>`}`);
 }
 
 // ----- agenda -----
@@ -637,7 +655,7 @@ function gerarLink(e) {
     <p class="suave">Mande este link para as mulheres. Elas veem os detalhes e já fazem a inscrição.</p>
     <div class="pix secao" style="margin-top:14px"><span style="flex:1">${esc(url)}</span></div>
     <div class="pilha secao" style="margin-top:16px">
-      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoConvite(e))}">Enviar no WhatsApp</a>
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="${linkZap('', textoConvite(e))}">Enviar no WhatsApp</a>
       <div class="linha-btns">
         <button class="btn sec" id="copiar-link">Copiar link</button>
         <button class="btn sec" id="copiar-convite">Copiar convite</button>
@@ -658,7 +676,7 @@ function gerarConvite(e) {
     <p class="suave">Mensagem pronta para mandar no WhatsApp ou colar no Instagram.</p>
     <div class="pix secao" style="margin-top:14px;white-space:pre-line;font-family:var(--sans);word-break:normal;overflow-wrap:anywhere">${esc(texto)}</div>
     <div class="pilha secao" style="margin-top:16px">
-      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(texto)}">Enviar no WhatsApp</a>
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="${linkZap('', texto)}">Enviar no WhatsApp</a>
       <button class="btn sec bloco" id="copiar-convite">Copiar convite</button>
       ${navigator.share ? '<button class="btn sec bloco" id="share">Compartilhar</button>' : ''}
     </div>`, (s) => {
@@ -746,11 +764,19 @@ function ligarChecklist(e, tarefas) {
   $('#editar-checklist').onclick = () => { editandoChecklist = !editandoChecklist; rotear(); };
   app.querySelectorAll('[data-tarefa]').forEach((b) => {
     b.onclick = async () => {
+      // Marca na hora e no lugar, sem redesenhar a tela (assim ela não pula para o topo).
       const t = tarefas.find((x) => x.id == b.dataset.tarefa);
-      const feito = Number(t.feito) === 1 ? 0 : 1;
-      b.closest('.tarefa').classList.toggle('feita', feito === 1); // resposta imediata no toque
-      try { await api('PUT', `admin/evento_tarefas/${t.id}`, { feito }); } catch (err) { toast(err.message); }
-      rotear();
+      const mostrar = (feito) => {
+        t.feito = feito;
+        b.closest('.tarefa').classList.toggle('feita', feito === 1);
+        b.setAttribute('aria-pressed', String(feito === 1));
+        $('.bolinha', b).innerHTML = feito === 1 ? ic('check', 'p') : '';
+        const feitas = tarefas.filter((x) => Number(x.feito) === 1).length;
+        b.closest('.secao').querySelector('h2').textContent = `Checklist · ${feitas}/${tarefas.length}`;
+      };
+      const antes = Number(t.feito) === 1 ? 1 : 0;
+      mostrar(1 - antes);
+      try { await api('PUT', `admin/evento_tarefas/${t.id}`, { feito: 1 - antes }); } catch (err) { mostrar(antes); toast(err.message); }
     };
   });
   app.querySelectorAll('[data-apagar-tarefa]').forEach((b) => {
@@ -1644,7 +1670,7 @@ function mostrarPalavra() {
     <div class="pilha secao" style="margin-top:22px">
       <button class="btn bloco" data-fechar>Amém</button>
       <div class="linha-btns">
-        <a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoPalavra(p))}">${ic('mensagem')}WhatsApp</a>
+        <a class="btn sec" target="_blank" rel="noopener" href="${linkZap('', textoPalavra(p))}">${ic('mensagem')}WhatsApp</a>
         <button class="btn sec" id="copiar-palavra">Copiar</button>
       </div>
       <button class="link-discreto" id="sobre-traducao" type="button">Sobre a tradução</button>
@@ -1766,7 +1792,7 @@ async function painelPropositoDia(data) {
     <section class="secao card pilha">
       <h3>Lembrete</h3>
       <div class="pix" style="white-space:pre-line;font-family:var(--sans);word-break:normal;overflow-wrap:anywhere">${esc(lembrete)}</div>
-      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(lembrete)}">Enviar no WhatsApp</a>
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="${linkZap('', lembrete)}">Enviar no WhatsApp</a>
       <button class="btn sec bloco" id="copiar-lembrete">Copiar lembrete</button>
     </section>
     <section class="secao">
@@ -1874,8 +1900,12 @@ function formInteresse(i = {}) {
 }
 
 // ================= roteador =================
+let telaDesenhada = null; // redesenhar a mesma tela (depois de salvar algo) mantém a rolagem
 async function rotear() {
   fecharSheet();
+  const mesmaTela = location.hash === telaDesenhada;
+  const rolagem = scrollY;
+  telaDesenhada = location.hash;
 
   app.classList.remove('com-abas');
   const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -1919,7 +1949,7 @@ async function rotear() {
     app.innerHTML = `<div class="card vazio"><h3>Não foi possível carregar</h3><p>${esc(err.message)}</p>
       <button class="btn secao" onclick="location.reload()">Tentar de novo</button></div>`;
   }
-  scrollTo(0, 0);
+  scrollTo(0, mesmaTela ? rolagem : 0);
 }
 
 async function acompanharAtualizacao() {

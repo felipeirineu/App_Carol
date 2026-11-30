@@ -3,7 +3,7 @@ import { CHECKLIST_PADRAO, SEM_CHECKLIST } from './checklist.js';
 
 // Modo demonstração: imita a API usando o armazenamento do próprio aparelho.
 // É usado automaticamente quando o app roda sem o backend Cloudflare (ex.: prévia).
-const CHAVE = 'carol-demo-v5';
+const CHAVE = 'carol-demo-v6';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function hoje(mais = 0) {
@@ -46,7 +46,7 @@ function semente() {
     ],
     // Checklist de exemplo: o Café já tem alguns itens feitos.
     evento_tarefas: [1, 2, 5].flatMap((ev) => CHECKLIST_PADRAO.map((titulo, i) => ({
-      id: 10000 + ev * 10 + i, evento_id: ev, titulo, ordem: i + 1, feito: ev === 1 && i < 3 ? 1 : 0 }))),
+      id: 10000 + ev * 100 + i, evento_id: ev, titulo, ordem: i + 1, feito: ev === 1 && i < 3 ? 1 : 0 }))),
     anotacoes: [
       { id: 10100, data: hoje(), hora: null, titulo: 'Revisar os próximos encontros (exemplo)', texto: null, lembrete_minutos: null, criado_em: hoje() },
       { id: 10101, data: hoje(3), hora: '14:00', titulo: 'Conferir materiais (exemplo)', texto: 'Ver o que falta separar.', lembrete_minutos: 60, criado_em: hoje() },

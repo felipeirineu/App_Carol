@@ -412,7 +412,8 @@ test('folha aberta trava a rolagem da tela de trás e fecha pelo X', async ({ pa
   await page.locator('#novo-ev').evaluate((b) => b.click()); // sem rolar até o botão
   const folha = page.getByRole('dialog');
   await expect(folha.getByRole('heading', { name: 'Novo evento' })).toBeVisible();
-  await page.evaluate(() => scrollBy(0, 600));
+  await page.evaluate(() => scrollBy(0, 600)); // tentativa de rolar a página por trás (roda do mouse não existe no WebKit móvel)
+  await page.waitForTimeout(150);
   const fundo = await page.evaluate(() => ({ fixo: getComputedStyle(document.body).position, topo: document.body.getBoundingClientRect().top }));
   expect(fundo.fixo).toBe('fixed');
   expect(Math.round(fundo.topo)).toBe(-antes); // continua parada onde estava
@@ -434,4 +435,55 @@ test('botão de tema alterna claro e escuro e lembra a escolha', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: 'Alternar modo claro e escuro' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('cards de pagamentos do início da área abrem a lista por evento', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.getByRole('button', { name: /Pagamentos pendentes/ }).click();
+  const folha = page.getByRole('dialog');
+  await expect(folha.getByRole('heading', { name: 'Pagamentos pendentes' })).toBeVisible();
+  const evento = folha.locator('a.item').first();
+  await expect(evento).toBeVisible();
+  await evento.click();
+  await expect(page).toHaveURL(/#\/admin\/evento\/\d+$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
+  await page.getByRole('button', { name: /Pagamentos recebidos/ }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Pagamentos recebidos' })).toBeVisible();
+});
+
+test('marcar item do checklist não rola a tela e vale para qualquer item', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await entrar(page);
+  await page.goto('/app/#/admin/evento/2');
+  const titulo = page.getByRole('heading', { name: /^Checklist · / });
+  await expect(titulo).toBeVisible();
+  const itens = page.locator('[data-tarefa]');
+  const total = await itens.count();
+  expect(total).toBeGreaterThan(10);
+  for (const n of [0, total - 1]) {
+    const item = itens.nth(n);
+    await item.scrollIntoViewIfNeeded();
+    const antes = await page.evaluate(() => scrollY);
+    await item.click();
+    await expect(item).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => scrollY)).toBe(antes);
+  }
+  await expect(titulo).toHaveText(`Checklist · 2/${total}`);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: `Checklist · 2/${total}` })).toBeVisible();
+  await expect(page.locator('[data-tarefa]').first()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('links do WhatsApp usam o endereço direto e preservam emojis', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.goto('/app/#/admin/evento/2');
+  const zap = page.locator('a.zap').first();
+  const href = await zap.getAttribute('href');
+  expect(href).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?phone=55\d+&text=/);
+  expect(new URL(href).searchParams.get('text')).toContain('💛');
+  const convite = await page.evaluate(() => [...document.querySelectorAll('a[href*="whatsapp"]')].every((a) => !a.href.includes('wa.me')));
+  expect(convite).toBe(true);
 });
