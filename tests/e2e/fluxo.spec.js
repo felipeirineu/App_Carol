@@ -500,3 +500,16 @@ test('card Inscritas rola até Participantes sem trocar de tela', async ({ page 
   await expect(titulo).toBeInViewport();
   await expect(page).toHaveURL(/#\/admin\/evento\/2$/);
 });
+
+test('voltar de dentro de uma área (depois de abrir e fechar folhas) volta para Áreas', async ({ page }) => {
+  await entrar(page);
+  await page.locator('#abrir-palavra').click();
+  await page.getByRole('button', { name: 'Amém' }).click();
+  await page.locator('a.area', { hasText: 'Consultoria' }).click();
+  await page.getByRole('button', { name: /Anotar/ }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('heading', { name: 'Consultoria' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
+  await expect(page).toHaveURL(/#\/admin$/);
+});
