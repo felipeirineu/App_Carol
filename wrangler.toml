@@ -5,8 +5,8 @@ pages_build_output_dir = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "app-carol"
-# Troque pelo ID mostrado em: npx wrangler d1 create app-carol
-database_id = "COLOQUE-AQUI-O-ID-DO-D1"
+# Banco app-carol criado pelo Felipe em 30/11/2026 (o ID não é segredo).
+database_id = "5c92750a-2c42-445a-a81f-b56796c480b2"
 migrations_dir = "database/migrations"
 
 # Segredos (não ficam no código):
