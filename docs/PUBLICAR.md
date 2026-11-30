@@ -24,7 +24,7 @@ Você vai precisar de:
 ## 2. Criar as tabelas
 
 1. Ainda na página do banco `app-carol`, abra a aba **Console**.
-2. No GitHub, abra o arquivo `database/migrations/0001_inicial.sql`, toque em **Raw** e copie **todo** o conteúdo.
+2. No GitHub, abra o arquivo `database/painel/0001_para_colar.sql` (a mesma migração `0001`, sem comentários e um comando por linha, que é o formato que o Console aceita), toque em **Raw** e copie **todo** o conteúdo.
 3. Cole no Console e toque em **Execute** (Executar).
 
 ✅ Deu certo se: o console mostra sucesso e, na aba **Tables**, aparecem 11 tabelas:
