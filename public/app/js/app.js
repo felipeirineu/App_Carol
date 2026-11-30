@@ -7,7 +7,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v16';
+const VERSAO_APP = 'carol-v17';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -195,14 +195,36 @@ async function chamarApi(metodo, caminho, corpo) {
 }
 
 // ================= folha (bottom sheet) =================
+// O "voltar" do celular (Android) e o gesto de voltar fecham a folha em vez de sair da tela ou do app.
+// Abrir uma folha cria UM passo no histórico (folhas seguintes reaproveitam o mesmo passo). Fechar pelo
+// app não mexe no histórico; se a folha já foi fechada, o "voltar" segue direto para a tela anterior.
+let passoDaFolha = false;
+let telaDaFolha = ''; // tela (hash) em que a folha foi aberta
 function abrirSheet(html, aoMontar) {
   const root = $('#sheet-root');
   root.innerHTML = `<div class="fundo-sheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="alca"></div>${html}</div>`;
-  $('.fundo-sheet', root).onclick = fecharSheet;
-  root.querySelectorAll('[data-fechar]').forEach((b) => { b.onclick = fecharSheet; });
+  $('.fundo-sheet', root).onclick = () => fecharSheet();
+  root.querySelectorAll('[data-fechar]').forEach((b) => { b.onclick = () => fecharSheet(); });
+  if (!passoDaFolha) {
+    try { history.pushState({ folha: true }, ''); passoDaFolha = true; telaDaFolha = location.hash; } catch (e) { /* sem histórico: segue normal */ }
+  }
   aoMontar?.($('.sheet', root));
 }
 function fecharSheet() { $('#sheet-root').innerHTML = ''; }
+addEventListener('popstate', (ev) => {
+  const aberta = $('#sheet-root').childElementCount > 0;
+  // Tocar num link de outra tela também dispara popstate (com outro hash): é navegação normal.
+  if (location.hash !== telaDaFolha) { passoDaFolha = false; return; }
+  if (passoDaFolha && !ev.state?.folha) {
+    passoDaFolha = false;
+    if (aberta) fecharSheet(); // o "voltar" fecha a folha
+    else history.back(); // a folha já estava fechada: o "voltar" vale para a tela anterior
+    return;
+  }
+  if (ev.state?.folha && !aberta) history.back(); // caiu num passo de folha antigo: pula
+});
+addEventListener('hashchange', () => { passoDaFolha = false; }); // trocar de tela deixa o passo da folha para trás
+
 function confirmar(msg) {
   return new Promise((ok) => abrirSheet(`<h2>${esc(msg)}</h2>
     <div class="pilha"><button class="btn perigo bloco" id="sim">Sim, apagar</button><button class="btn sec bloco" id="nao">Cancelar</button></div>`, (s) => {
@@ -641,9 +663,9 @@ async function formEvento(e = {}) {
         ${locais.map((l) => `<option value="${l.id}" ${e.local_id == l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
       </select></label>
       <div class="grade-2">
-        <label class="campo"><span>Tipo</span><select name="modalidade">
-          <option value="custo" ${e.modalidade !== 'especial' ? 'selected' : ''}>Valor de custo</option>
-          <option value="especial" ${e.modalidade === 'especial' ? 'selected' : ''}>Especial (maior)</option>
+        <label class="campo"><span>Tipo de valor</span><select name="modalidade">
+          <option value="custo" ${e.modalidade !== 'especial' ? 'selected' : ''}>Custo</option>
+          <option value="especial" ${e.modalidade === 'especial' ? 'selected' : ''}>Especial</option>
         </select></label>
         <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(e.valor ?? '')}" placeholder="0,00"></label>
       </div>
@@ -1175,19 +1197,17 @@ function formLancamento(l = {}, eventos = []) {
     <form id="f-l" class="pilha">
       <div class="grade-2">
         <label class="campo"><span>Tipo</span><select name="tipo">
-          <option value="despesa" ${l.tipo !== 'receita' ? 'selected' : ''}>Saída (custo)</option>
+          <option value="despesa" ${l.tipo !== 'receita' ? 'selected' : ''}>Saída</option>
           <option value="receita" ${l.tipo === 'receita' ? 'selected' : ''}>Entrada</option>
         </select></label>
         <label class="campo"><span>Valor (R$)</span><input name="valor" required inputmode="decimal" value="${esc(l.valor ?? '')}"></label>
       </div>
       <label class="campo"><span>Descrição</span><input name="descricao" required value="${esc(l.descricao || '')}" placeholder="Ex.: Buffet, aluguel do salão, brindes"></label>
-      <div class="grade-2">
-        <label class="campo"><span>Data</span><input type="date" name="data" value="${esc(l.data || hojeISO())}"></label>
-        <label class="campo"><span>Evento</span><select name="evento_id">
-          <option value="">Geral</option>
-          ${eventos.map((e) => `<option value="${e.id}" ${l.evento_id == e.id ? 'selected' : ''}>${esc(e.titulo)} (${dataCurta(e.data)})</option>`).join('')}
-        </select></label>
-      </div>
+      <label class="campo"><span>Data</span><input type="date" name="data" value="${esc(l.data || hojeISO())}"></label>
+      <label class="campo"><span>Evento</span><select name="evento_id">
+        <option value="">Geral (todas as áreas)</option>
+        ${eventos.map((e) => `<option value="${e.id}" ${l.evento_id == e.id ? 'selected' : ''}>${esc(e.titulo)} (${dataCurta(e.data)})</option>`).join('')}
+      </select></label>
       <button class="btn bloco">Salvar</button>
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar</button>'}
     </form>`, (s) => {
@@ -1631,6 +1651,7 @@ function formInteresse(i = {}) {
 // ================= roteador =================
 async function rotear() {
   fecharSheet();
+
   app.classList.remove('com-abas');
   const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const [a, b, c] = partes;

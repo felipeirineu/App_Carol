@@ -49,6 +49,10 @@ test('área filtra a agenda e cria evento com convite', async ({ page }) => {
   await page.locator('#f-ev button:not([type])').click();
   await expect(page.getByRole('heading', { name: 'Convite do evento' })).toBeVisible();
   await expect(page.locator('.sheet .pix')).toContainText('R$ 150,00');
+  // "voltar" do celular fecha o convite e mantém a agenda na tela
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Convite do evento' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
 });
 
 test('Mulheres de Propósito: tema e presença', async ({ page }) => {
@@ -298,4 +302,41 @@ test('checklist do evento: marcar, acrescentar e apagar itens', async ({ page })
   await expect(page.getByRole('heading', { name: `Checklist · 4/${N + 1}` })).toBeVisible();
   await page.getByRole('button', { name: 'Apagar Comprar flores' }).click();
   await expect(page.getByRole('heading', { name: `Checklist · 4/${N}` })).toBeVisible();
+});
+
+test('voltar do celular fecha a folha aberta sem sair da tela', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+  await page.locator('.abas a', { hasText: 'Agenda' }).click();
+  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
+  await page.locator('#novo-ev').click();
+  await expect(page.getByRole('heading', { name: 'Novo evento' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Novo evento' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/admin\/agenda$/);
+  // fechar pelo fundo e depois voltar: volta para a tela anterior normalmente
+  await page.locator('#novo-ev').click();
+  await page.locator('.fundo-sheet').click({ position: { x: 10, y: 10 } });
+  await expect(page.getByRole('heading', { name: 'Novo evento' })).toHaveCount(0);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/#\/admin\/agenda$/);
+});
+
+test('campos lado a lado não cortam o texto no iPhone', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+  await page.locator('.abas a', { hasText: 'Agenda' }).click();
+  await page.locator('#novo-ev').click();
+  const tipo = page.locator('select[name=modalidade]');
+  await expect(tipo.locator('option:checked')).toHaveText('Custo');
+  const cabe = await tipo.evaluate((el) => {
+    const medida = document.createElement('span');
+    medida.style.cssText = `font:${getComputedStyle(el).font};position:absolute;visibility:hidden;white-space:nowrap`;
+    medida.textContent = 'Especial';
+    document.body.append(medida);
+    const largura = medida.offsetWidth; medida.remove();
+    return largura + 52 <= el.clientWidth; // texto + recuo + seta
+  });
+  expect(cabe).toBe(true);
 });
