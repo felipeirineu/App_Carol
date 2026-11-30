@@ -1,6 +1,6 @@
 # Conferir as Palavras do dia com a Bíblia Livre
 
-As 365 passagens de `public/js/palavras.js` foram conferidas palavra por palavra com os arquivos-fonte oficiais da
+As 365 passagens de `public/app/js/palavras.js` foram conferidas palavra por palavra com os arquivos-fonte oficiais da
 Bíblia Livre (revisão de 12/01/2025, commit `a315a15` de github.com/blivre/BibliaLivre), em 29/11/2026.
 Novo Testamento na edição Textus Receptus (`tr`).
 
@@ -8,7 +8,7 @@ Para conferir de novo depois de mudar alguma passagem:
 
 ```bash
 git clone https://github.com/blivre/BibliaLivre /tmp/blivre
-node --input-type=module -e "import {PALAVRAS} from './public/js/palavras.js'; import {writeFileSync} from 'fs'; writeFileSync('/tmp/palavras.json', JSON.stringify(PALAVRAS))"
+node --input-type=module -e "import {PALAVRAS} from './public/app/js/palavras.js'; import {writeFileSync} from 'fs'; writeFileSync('/tmp/palavras.json', JSON.stringify(PALAVRAS))"
 python3 -I scripts/blivre/conferir.py /tmp/blivre /tmp/palavras.json /tmp/divergencias.json
 ```
 

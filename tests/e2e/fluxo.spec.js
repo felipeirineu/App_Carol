@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => { expect(page.erros, 'erros de JavaScript na página').toEqual([]); });
 
 async function entrar(page, senha = 'demo') {
-  await page.goto('/#/admin');
+  await page.goto('/app/#/admin');
   await page.getByLabel('Senha').fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
@@ -21,11 +21,11 @@ async function entrar(page, senha = 'demo') {
 }
 
 test('primeiro acesso mostra o presente e leva ao login', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Parabéns, Carol!' })).toBeVisible();
   await page.getByRole('link', { name: 'Abrir meu app' }).click();
   await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
-  await page.goto('/');
+  await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
 });
 
@@ -192,7 +192,7 @@ for (const colorScheme of ['light', 'dark']) {
 }
 
 test('Palavra do dia mostra a sigla BLIVRE e a atribuição da tradução', async ({ page }) => {
-  await page.goto('/#/admin');
+  await page.goto('/app/#/admin');
   await page.getByLabel('Senha').fill('demo');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.locator('.palavra cite')).toContainText('BLIVRE');

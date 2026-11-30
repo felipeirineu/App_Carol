@@ -58,7 +58,7 @@ O Claude coloca esse número no arquivo `wrangler.toml` e publica no `main`.
 5. Toque em **Save and Deploy** (Salvar e publicar) e espere terminar (1 a 2 minutos).
 
 ✅ Deu certo se: aparece "Success" e um endereço como **`https://app-carol.pages.dev`**.
-O app abre, mas ainda em **modo demonstração**, porque faltam as senhas. Isso é esperado.
+Nele abre a **landing page**; o app da Carol fica em **`/app`**. O app abre, mas ainda em **modo demonstração**, porque faltam as senhas. Isso é esperado.
 
 ## 5. Criar as três senhas
 
@@ -93,7 +93,7 @@ Agora cadastre as três no projeto:
 
 1. Abra **`https://app-carol.pages.dev/api/saude`**. Deve aparecer: `{"ok":true}`.
    - Se aparecer erro de banco: o passo 3 ainda não foi concluído pelo Claude, ou o banco não se chama `app-carol`.
-2. Abra **`https://app-carol.pages.dev/#/admin`** e entre com a **sua** senha (`DEV_SENHA`).
+2. Abra **`https://app-carol.pages.dev/app/#/admin`** e entre com a **sua** senha (`DEV_SENHA`).
    - Não deve aparecer a faixa amarela "Modo demonstração".
    - No fim da tela das áreas, toque em **Desenvolvedor**: em **Banco**, deve aparecer **D1**.
 3. Crie um evento de teste numa área, abra, edite e apague. Se tudo funcionar, o banco está gravando.
@@ -101,7 +101,7 @@ Agora cadastre as três no projeto:
 
 ## 8. Entregar para a Carol
 
-1. Mande para ela o endereço **`https://app-carol.pages.dev`** (abre a tela "Parabéns, Carol!").
+1. Mande para ela o endereço **`https://app-carol.pages.dev/app`** (abre a tela "Parabéns, Carol!"). Com o domínio pronto, será **`https://carolinevessani.com.br/app`**.
 2. No iPhone dela, pelo **Safari**: botão **Compartilhar** (quadrado com a seta ⬆️) → **Adicionar à Tela de Início** → **Adicionar**.
 3. Ela abre pelo ícone com a foto dela e entra com a senha `ADMIN_SENHA` (passe a senha para ela pessoalmente ou por ligação, não por mensagem escrita).
 
@@ -114,7 +114,11 @@ Agora cadastre as três no projeto:
 - **Mudanças no banco:** use o workflow manual descrito em [Migrações D1 pelo GitHub](#migrações-d1-pelo-github).
 - **Consumo:** fica bem abaixo do plano gratuito (veja `docs/DESEMPENHO.md`).
   Para conferir, abra o banco `app-carol` → **Metrics** (Métricas).
-- **Endereço próprio** (ex.: `app.carolvessani.com.br`): é opcional e exige ter o domínio. Fica para depois.
+- **Domínio `carolinevessani.com.br`** (já comprado no registro.br): fica por último, mas **antes de 05/12** se a ideia for entregar com ele.
+  1. Na Cloudflare: **Add a domain** (Adicionar domínio) → `carolinevessani.com.br` → plano **Free**. Ela mostra **dois servidores DNS** (nameservers).
+  2. No registro.br (o Henrique, como titular, ou você como contato técnico): **DNS → Alterar servidores DNS** → colar os dois da Cloudflare.
+  3. A troca pode levar algumas horas. Quando a Cloudflare disser que o domínio está **Active**, abra o projeto **app-carol** → **Custom domains** → **Set up a custom domain** → `carolinevessani.com.br` (e, se quiser, `www.carolinevessani.com.br`).
+  4. Pronto: `carolinevessani.com.br` abre a landing e `carolinevessani.com.br/app` abre o app.
 
 ## Migrações D1 pelo GitHub
 

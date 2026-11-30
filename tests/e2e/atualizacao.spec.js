@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 
 const [scriptApp, scriptWorker] = await Promise.all([
-  readFile(new URL('../../public/js/app.js', import.meta.url), 'utf8'),
-  readFile(new URL('../../public/sw.js', import.meta.url), 'utf8'),
+  readFile(new URL('../../public/app/js/app.js', import.meta.url), 'utf8'),
+  readFile(new URL('../../public/app/sw.js', import.meta.url), 'utf8'),
 ]);
 const versaoApp = scriptApp.match(/^const VERSAO_APP = '([^']+)';$/m)?.[1];
 const versaoWorker = scriptWorker.match(/^const VERSAO = '([^']+)';$/m)?.[1];
@@ -21,7 +21,7 @@ for (const colorScheme of ['light', 'dark']) {
     let publicado = scriptWorker;
     const servidor = createServer(async (req, res) => {
       try {
-        if (req.url === '/sw.js') {
+        if (req.url === '/app/sw.js') {
           res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
           res.end(publicado);
           return;
@@ -37,7 +37,7 @@ for (const colorScheme of ['light', 'dark']) {
     await once(servidor, 'listening');
     try {
       await page.emulateMedia({ colorScheme });
-      await page.goto(`http://127.0.0.1:${servidor.address().port}/#/admin`);
+      await page.goto(`http://127.0.0.1:${servidor.address().port}/app/#/admin`);
       await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller));
       const aviso = page.getByText('Nova versão do app disponível', { exact: true });
       await expect(aviso).toHaveCount(0);

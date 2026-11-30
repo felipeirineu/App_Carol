@@ -2,34 +2,111 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
   <title>Caroline Vessani</title>
-  <meta name="description" content="Encontros, cafés e comunidade de mulheres com Caroline Vessani: Mais perto de Deus e Prósperas.">
-  <meta name="theme-color" content="#f2f1f4" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-
-  <!-- PWA: Android (Chrome) -->
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-
-  <!-- PWA: iPhone (Safari) -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Carol Vessani">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-
+  <!-- TEXTOS PROVISÓRIOS: os marcados com data-provisorio serão trocados pelos textos da Carol (docs/LANDING.md). -->
+  <meta name="description" content="Caroline Vessani: encontros e comunidade de mulheres. Mais perto de Deus, Prósperas, Conexão, Mulheres de Propósito e Consultoria.">
+  <meta property="og:title" content="Caroline Vessani">
+  <meta property="og:description" content="Palavras, direção e fé para sua caminhada.">
+  <meta property="og:image" content="/app/assets/carol.jpg">
+  <meta name="theme-color" content="#faf6f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#120d0f" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/app/icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-  <div id="app" aria-live="polite"></div>
-  <div id="sheet-root"></div>
-  <div id="toast" role="status"></div>
-  <noscript>Ative o JavaScript para usar o app.</noscript>
-  <script type="module" src="js/app.js"></script>
+  <main class="pagina">
+    <header class="topo">
+      <img class="foto" src="/app/assets/carol.jpg" alt="Caroline Vessani" width="148" height="148">
+      <div>
+        <h1>Caroline Vessani</h1>
+        <p class="lema" data-provisorio>Palavras, direção e fé para sua caminhada.</p>
+        <div class="acoes">
+          <a class="btn" href="/agenda/">Ver a agenda</a>
+          <a class="btn sec" href="https://www.instagram.com/maispertodedeus.mulheres/" target="_blank" rel="noopener">Instagram</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="palavra" aria-labelledby="palavra-titulo">
+      <span class="rotulo" id="palavra-titulo">Palavra do dia</span>
+      <p class="frase" id="palavra-frase">Seja forte e corajosa.</p>
+      <blockquote id="palavra-texto"><cite></cite></blockquote>
+    </section>
+
+    <section class="secao" aria-labelledby="projetos-titulo">
+      <h2 id="projetos-titulo">Projetos</h2>
+      <div class="projetos">
+        <article class="projeto">
+          <img src="/app/assets/mais-perto-de-deus.jpg" alt="" width="84" height="84">
+          <div>
+            <h3>Mais perto de Deus</h3>
+            <p data-provisorio>Cafés e encontros de mulheres, com palavra, louvor, testemunhos e comunhão.</p>
+          </div>
+        </article>
+        <article class="projeto">
+          <img src="/app/assets/prosperas.jpg" alt="" width="84" height="84">
+          <div>
+            <h3>Prósperas</h3>
+            <p data-provisorio>Encontros especiais para mulheres que crescem com propósito, sabedoria e fé.</p>
+          </div>
+        </article>
+        <article class="projeto">
+          <img src="/app/assets/conexao.jpg" alt="" width="84" height="84">
+          <div>
+            <h3>Conexão</h3>
+            <p data-provisorio>Um projeto com encontros e tema próprios, para caminhar em unidade.</p>
+          </div>
+        </article>
+        <article class="projeto">
+          <img src="/app/assets/proposito.jpg" alt="" width="84" height="84">
+          <div>
+            <h3>Mulheres de Propósito</h3>
+            <p data-provisorio>Comunidade online e gratuita, com encontros às segundas-feiras.</p>
+          </div>
+        </article>
+        <article class="projeto">
+          <img src="/app/assets/consultoria.jpg" alt="" width="84" height="84">
+          <div>
+            <h3>Consultoria</h3>
+            <p data-provisorio>Acompanhamento individual, com sabedoria para cada passo.</p>
+            <span class="selo">Em breve</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="secao convite" aria-labelledby="agenda-titulo">
+      <div>
+        <h2 id="agenda-titulo">Próximos encontros</h2>
+        <p>Veja a agenda e garanta a sua vaga.</p>
+      </div>
+      <a class="btn" href="/agenda/">Ver a agenda</a>
+    </section>
+
+    <footer class="rodape">
+      <span>© <span id="ano">2026</span> Caroline Vessani</span>
+      <a href="https://www.instagram.com/maispertodedeus.mulheres/" target="_blank" rel="noopener">@maispertodedeus.mulheres</a>
+      <p class="atribuicao" id="atribuicao"></p>
+    </footer>
+  </main>
+
+  <script type="module">
+    // Palavra do dia: a mesma lista do app (nenhuma leitura de banco).
+    import { ATRIBUICAO, palavraDoDia, TRADUCAO } from '/app/js/palavras.js';
+    const p = palavraDoDia();
+    document.getElementById('palavra-frase').textContent = p.frase;
+    const bloco = document.getElementById('palavra-texto');
+    bloco.textContent = `“${p.texto}”`;
+    const cite = document.createElement('cite');
+    cite.textContent = `${p.ref} · ${TRADUCAO}`;
+    bloco.append(cite);
+    document.getElementById('atribuicao').textContent = ATRIBUICAO;
+    document.getElementById('ano').textContent = new Date().getFullYear();
+  </script>
 </body>
 </html>

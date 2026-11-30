@@ -1,7 +1,7 @@
-// Regras da lista de Palavras do dia (public/js/palavras.js).
+// Regras da lista de Palavras do dia (public/app/js/palavras.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATRIBUICAO, PALAVRAS, palavraDoDia, TRADUCAO } from '../public/js/palavras.js';
+import { ATRIBUICAO, PALAVRAS, palavraDoDia, TRADUCAO } from '../public/app/js/palavras.js';
 
 test('são 365 passagens, sem referência repetida', () => {
   assert.equal(PALAVRAS.length, 365);

@@ -1,4 +1,4 @@
-import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from '../../public/js/contatos-importacao.js';
+import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from '../../public/app/js/contatos-importacao.js';
 
 // API do app (Cloudflare Pages Functions + D1).
 // Rotas públicas: /api/public/*   Gestão: /api/admin/*   Diagnóstico: /api/dev/*

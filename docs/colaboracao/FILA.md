@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C8** (importar contatos do celular). C1 a C7 publicadas pelo Claude (PRs #1 a #7).
+`VEZ: FELIPE` — **fila vazia.** C1 a C8 publicadas pelo Claude (PRs #1 a #8). Proposta **C9 (parte pública em `/agenda`)** no fim do arquivo, aguardando aprovação. **Prazo do Felipe: aniversário da Carol em 05/12.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -32,7 +32,7 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **1/3** (C7).
+Contador de entregas desde a última revisão: **2/3** (C7, C8).
 
 **Revisão geral 2 (29/11, depois de C4, C5 e C6):** capturas das 5 áreas, agenda da Conexão, Financeiro, Mulheres de Propósito, Consultoria e área do desenvolvedor no iPhone, claro e escuro, com a senha da Carol e a de desenvolvedor; nenhum erro de JavaScript; `AGENTS.md` conferido (sem emojis em botões, sem consulta de estrutura, sem `COUNT(*)` da tabela inteira, parte pública desligada, `VERSAO_APP` = `VERSAO`). Nenhum problema real. Observação: pelo `docs/PUBLICAR.md`, as tabelas são criadas pelo Console do D1, então não há histórico em `d1_migrations` (a cópia sai com `ultima_migracao: null`). Proposta C7 resolve isso para as próximas migrações.
 
@@ -69,7 +69,7 @@ Aceite: teste de tela confirma o botão; CSV abre certo no Numbers e no Excel.
 Como no app da Brigaderia (`AppUpdate`): quando o service worker baixar uma versão nova, mostrar um aviso discreto no topo, "Nova versão do app disponível · Atualizar", que recarrega ao tocar. Sem isso, o iPhone pode continuar com a versão antiga até a Carol fechar o app de vez.
 
 - O `sw.js` hoje faz `skipWaiting()` direto no `install`. Troque para esperar a ordem do app (mensagem `{ tipo: 'atualizar' }` → `skipWaiting()`), e recarregue a página no `controllerchange`.
-- Uma constante `VERSAO_APP` em `public/js/app.js`, igual à `VERSAO` do `sw.js` (um teste confere que as duas batem).
+- Uma constante `VERSAO_APP` em `public/app/js/app.js`, igual à `VERSAO` do `sw.js` (um teste confere que as duas batem).
 - Visual iOS (tokens e ícones do `app.css`/`ICONES`), claro e escuro. Sem emojis.
 
 Aceite: teste de tela que simula a troca de versão (aviso aparece e o toque recarrega); `npm run check`, `test:api` e `test:e2e` verdes.
@@ -111,7 +111,7 @@ Como o workflow "Homologação D1" da Brigaderia: um workflow manual (`workflow_
 
 Aceite: workflow validado em D1 local/efêmero no CI; documentação passo a passo em `docs/PUBLICAR.md`.
 
-### C8 — Importar contatos do celular
+### ✅ C8 — Importar contatos do celular (publicada em 30/11)
 
 A Carol tem os contatos no iPhone. Na aba Contatos, botão **"Importar contatos"**:
 
@@ -124,3 +124,18 @@ A Carol tem os contatos no iPhone. Na aba Contatos, botão **"Importar contatos"
 - Nenhum contato sai do aparelho antes de ela confirmar.
 
 Aceite: testes da API (lote, repetidos, limite, orçamento de leitura) e testes de tela com um `.vcf` e um `.csv` de exemplo (dados fictícios), claro e escuro.
+
+## Proposta (aguardando aprovação do Felipe)
+
+### C9 — Parte pública em `/agenda` (inscrição e pagamento)
+
+Hoje `/agenda/` é uma página "em breve" (`public/agenda/index.html`). A parte pública que existe em `public/app/js/app.js` (atrás de `PARTE_PUBLICA`) passa a viver **separada**, em `/agenda/`, com JS próprio: visitantes não baixam o código da área da Carol.
+
+- Lista dos próximos eventos publicados (todas as áreas), página de cada evento, inscrição (nome + WhatsApp) e pagamento por Pix (copiar chave) ou link do Hotmart, como já faz `mostrarPagamento`. O app **não processa pagamento**; a Carol marca quem pagou.
+- **Proteção:** Cloudflare Turnstile no formulário (validado no servidor, segredo `TURNSTILE_SEGREDO`; sem o segredo, a inscrição pública fica desligada) e limite de inscrições por IP/telefone em janela de tempo.
+- **LGPD:** caixa "Li e concordo com a política de privacidade" obrigatória e página `/privacidade/` (texto curto: dados coletados, finalidade, contato para remoção).
+- Visual do `public/site.css` (mesma identidade da landing), claro e escuro. Orçamento de leitura de `docs/DESEMPENHO.md` (lista pública com janela de datas e cache HTTP curto).
+- `PARTE_PUBLICA` do app pode ser removida depois que a `/agenda/` cobrir tudo.
+
+Aceite: testes da API (inscrição com e sem Turnstile válido, limite, vagas, evento não publicado = 404) e testes de tela da agenda, do evento e da inscrição, claro e escuro. **Ligar em produção é decisão do Felipe.**
+

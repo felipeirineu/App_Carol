@@ -147,7 +147,7 @@ function registrarLeitura(metodo, caminho, resposta) {
 
 async function detectarBackend() {
   try {
-    const r = await fetch('api/saude', { cache: 'no-store' });
+    const r = await fetch('/api/saude', { cache: 'no-store' });
     registrarLeitura('GET', 'saude', r);
     MODO_DEMO = !(r.ok && (await r.json()).ok);
   } catch (e) { MODO_DEMO = true; }
@@ -176,7 +176,7 @@ async function api(metodo, caminho, corpo) {
 }
 async function chamarApi(metodo, caminho, corpo) {
   if (MODO_DEMO) return demoApi(metodo, `/api/${caminho}`, corpo, token.get());
-  const r = await fetch(`api/${caminho}`, {
+  const r = await fetch(`/api/${caminho}`, {
     method: metodo,
     headers: { 'content-type': 'application/json', ...(token.get() ? { authorization: `Bearer ${token.get()}` } : {}) },
     body: corpo ? JSON.stringify(corpo) : undefined,

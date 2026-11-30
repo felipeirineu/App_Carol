@@ -10,7 +10,7 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 
 > **Por enquanto o app é só a área da Carol.** A parte pública (página inicial, comunidades,
 > página do evento com inscrição e consultoria) está desligada pela chave `PARTE_PUBLICA = false`
-> no topo de `public/js/app.js`. Com ela desligada, "Gerar link" vira **Convite**: um texto pronto
+> no topo de `public/app/js/app.js`. Com ela desligada, "Gerar link" vira **Convite**: um texto pronto
 > para o WhatsApp com data, local, valor e Pix/Hotmart. Para religar, troque para `true`.
 
 ## O que tem
@@ -26,7 +26,7 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 1. **Mais perto de Deus**: cafés de valor de custo. Abre o painel só com os eventos, inscritas, contatos e financeiro dessa comunidade.
 2. **Prósperas**: projeto de encontros especiais (valor maior). Mesmo painel, filtrado.
 3. **Conexão**: projeto com outro tema, com agenda, inscritas e financeiro próprios (mesmo painel, filtrado).
-4. **Mulheres de Propósito**: a comunidade online e gratuita, com data certa às segundas (hoje toda semana; a ideia é passar a ser de 15 em 15 dias: veja `PROPOSITO` em `public/js/app.js`). O app mostra os próximos encontros sozinho; em cada um dá para anotar o tema, o link da reunião, marcar presenças e mandar o lembrete no WhatsApp.
+4. **Mulheres de Propósito**: a comunidade online e gratuita, com data certa às segundas (hoje toda semana; a ideia é passar a ser de 15 em 15 dias: veja `PROPOSITO` em `public/app/js/app.js`). O app mostra os próximos encontros sozinho; em cada um dá para anotar o tema, o link da reunião, marcar presenças e mandar o lembrete no WhatsApp.
 5. **Consultoria**: "Em breve". Só uma lista de interessadas, sem cobrança.
 
 **Área da Carol** (`#/admin`, protegida por senha)
@@ -39,7 +39,7 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 
 **Palavra do dia:** depois do login, uma vez por dia, abre uma folha com uma frase ligada aos projetos da Carol e a passagem
 bíblica curta que a inspira (Bíblia Livre, BLIVRE, licença CC BY 3.0 BR; atribuição em "Sobre a tradução"), com botões para enviar no WhatsApp ou copiar. O cartão "Palavra de hoje"
-na tela das áreas reabre a folha. A lista tem 365 passagens em `public/js/palavras.js` (um item por dia, em sequência), conferidas com a fonte oficial (`scripts/blivre/`).
+na tela das áreas reabre a folha. A lista tem 365 passagens em `public/app/js/palavras.js` (um item por dia, em sequência), conferidas com a fonte oficial (`scripts/blivre/`).
 
 **Tela de presente:** no primeiro acesso pelo link aparece "Parabéns, Carol! Você ganhou o seu app". Depois que ela toca em "Abrir meu app", o app abre direto no login. Para mostrar de novo: `https://SEU-ENDERECO/#/parabens`.
 
@@ -142,11 +142,11 @@ a migração inicial. O SQL inicial preserva os dados existentes e cria os objet
 
 ## Personalizar
 
-- **Foto da Carol:** `public/assets/carol.jpg` (também usada nos ícones do app em `public/icons/`).
+- **Foto da Carol:** `public/app/assets/carol.jpg` (também usada nos ícones do app em `public/app/icons/`).
 - **Imagens das áreas** (quadradas, ~600px, aparecem recortadas em círculo). Basta salvar o arquivo com este nome;
   enquanto não existir, aparece uma letra no lugar:
-  - `public/assets/prosperas.jpg`
-  - `public/assets/conexao.jpg` (Conexão)
-  - `public/assets/proposito.jpg` (Mulheres de Propósito)
-  - `public/assets/consultoria.jpg`
-- **Textos** (bio, frases): objeto `CAROL` e `COMUNIDADES` no topo de `public/js/app.js`.
+  - `public/app/assets/prosperas.jpg`
+  - `public/app/assets/conexao.jpg` (Conexão)
+  - `public/app/assets/proposito.jpg` (Mulheres de Propósito)
+  - `public/app/assets/consultoria.jpg`
+- **Textos** (bio, frases): objeto `CAROL` e `COMUNIDADES` no topo de `public/app/js/app.js`.
