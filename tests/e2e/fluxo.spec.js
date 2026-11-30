@@ -487,3 +487,16 @@ test('links do WhatsApp usam o endereço direto e preservam emojis', async ({ pa
   const convite = await page.evaluate(() => [...document.querySelectorAll('a[href*="whatsapp"]')].every((a) => !a.href.includes('wa.me')));
   expect(convite).toBe(true);
 });
+
+test('card Inscritas rola até Participantes sem trocar de tela', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await entrar(page);
+  await page.goto('/app/#/admin/evento/2');
+  const titulo = page.getByRole('heading', { name: 'Participantes' });
+  await expect(titulo).toBeVisible();
+  await page.getByRole('link', { name: /Inscritas/ }).click();
+  // sobe até o topo ou até onde a página deixar (lista curta no fim da página)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  await expect(titulo).toBeInViewport();
+  await expect(page).toHaveURL(/#\/admin\/evento\/2$/);
+});

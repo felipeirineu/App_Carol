@@ -7,7 +7,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v21';
+const VERSAO_APP = 'carol-v22';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -804,12 +804,12 @@ async function painelInscritas(id) {
   moldura('agenda', esc(e.titulo), `
     <a class="voltar" href="#/admin/agenda" style="margin-top:-8px">${ic('voltar')}Agenda</a>
     <div class="stats">
-      <div class="stat"><b>${insc.filter((i) => i.status !== 'cancelado').length}${e.vagas ? `<small class="pequeno suave">/${e.vagas}</small>` : ''}</b><span>Inscritas</span></div>
+      <a class="stat" href="#participantes-titulo" id="ir-participantes"><b>${insc.filter((i) => i.status !== 'cancelado').length}${e.vagas ? `<small class="pequeno suave">/${e.vagas}</small>` : ''}</b><span>Inscritas</span></a>
       <div class="stat ok"><b>${pagas.length}</b><span>Pagas · ${brl(pagas.reduce((s, i) => s + Number(i.valor || 0), 0))}</span></div>
     </div>
     ${comChecklist ? blocoChecklist(tarefas) : ''}
     <section class="secao">
-      <div class="secao-titulo"><h2>Participantes</h2><button class="btn mini" id="add-insc">${ic('mais')}Adicionar</button></div>
+      <div class="secao-titulo"><h2 id="participantes-titulo">Participantes</h2><button class="btn mini" id="add-insc">${ic('mais')}Adicionar</button></div>
       <div class="lista">${insc.length ? insc.map((i) => `
         <div class="item">
           <div class="corpo" data-insc="${i.id}"><strong>${esc(i.nome)}</strong>
@@ -818,6 +818,11 @@ async function painelInscritas(id) {
         </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o convite!</div>'}</div>
     </section>`,
   `<button class="btn mini" id="link-ev">${PARTE_PUBLICA ? `${ic('link')}Link` : `${ic('mensagem')}Convite`}</button>`);
+  // Card "Inscritas": rola até a lista (sem mudar o endereço, que o roteador usa para as telas).
+  $('#ir-participantes').onclick = (ev) => {
+    ev.preventDefault();
+    $('#participantes-titulo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  };
   $('#link-ev').onclick = () => gerarLink(e);
   if (comChecklist) ligarChecklist(e, tarefas);
   $('#add-insc').onclick = () => formInscricao(e);

@@ -478,3 +478,6 @@ html.folha-aberta body { position: fixed; left: 0; right: 0; overflow: hidden; }
   :root:not([data-theme="light"]) .tema .sol { display: none; }
   :root:not([data-theme="light"]) .tema .lua { display: block; }
 }
+
+/* Destino do card "Inscritas": para logo abaixo da barra de status do iPhone. */
+#participantes-titulo { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px); }
