@@ -1,0 +1,47 @@
+name: Publicar agendador de notificações
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacao:
+        description: Digite PUBLICAR AGENDADOR para ativar o Worker
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-producao
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR AGENDADOR'
+    environment: push-producao
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Publicar o Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PUSH_API_TOKEN }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+          PUSH_ORIGEM: ${{ vars.PUSH_ORIGEM }}
+          VAPID_PUBLICA: ${{ secrets.VAPID_PUBLICA }}
+          VAPID_PRIVADA: ${{ secrets.VAPID_PRIVADA }}
+        run: |
+          umask 077
+          config=$(mktemp agendador/.deploy-XXXXXX.toml)
+          segredos=$(mktemp)
+          trap 'rm -f "$config" "$segredos"' EXIT
+          node scripts/configurar-agendador.mjs "$config" "$segredos"
+          npx --no-install wrangler deploy --config "$config" --var PUSH_ATIVO:true --var "PUSH_ORIGEM:$PUSH_ORIGEM" --secrets-file "$segredos"

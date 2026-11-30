@@ -5,6 +5,39 @@
 
 ## Histórico
 
+### 2026-11-30 — C11 — Relatório
+
+#### Produzido
+
+- Web Push desligado por padrão no app instalado, com ativação por toque, revogação e orientação de instalação no iPhone. O toque no aviso abre o evento, o dia do calendário ou o encontro de Mulheres de Propósito.
+- API autenticada por papel, migração `0002_notificacoes.sql` e Worker separado com cron de 15 minutos. O Worker seleciona avisos no fuso de São Paulo, cifra os dados e reserva cada envio no D1 para evitar duplicatas.
+- Workflow manual restrito ao `main` e ao ambiente `push-producao`. O passo a passo de configuração está em `docs/PUBLICAR.md`.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:api` passou em 37 casos. A suíte de migrações passou em D1 descartável.
+- `npm run test:push` passou em 6 casos, incluindo cifragem, virada de dia, horário de verão, idempotência concorrente e revogação. O cenário com 5 anos de histórico e 4 aparelhos leu 282 linhas na primeira rodada e 251 na repetição, abaixo do teto de 300.
+- `npm run test:e2e` foi executado. O Chromium passou na bateria final de 41 casos, incluindo claro, escuro e abertura do dia do lembrete. O download do WebKit retornou 403 no ambiente local.
+- `wrangler deploy --dry-run` empacotou o Worker.
+
+#### Limitações
+
+- O agendador processa até 8 avisos para 4 aparelhos ativos por rodada. Janelas perdidas e excedentes ficam sem reprocessamento. Anotações sem hora usam 9h.
+- O cadastro vence com a sessão. A entrega Web Push em aparelho físico ainda precisa ser conferida após uma ativação autorizada.
+
+#### Pendências
+
+- Confirmar o WebKit no CI e revisar o PR.
+- A aplicação da migração ao D1 real, o cadastro de chaves e a publicação do agendador dependem da autorização do Felipe. Nesta entrega, a migração rodou apenas localmente.
+
+### 2026-11-30 — C11 — Plano
+
+- Em `public/app/`, adicionar controle de Web Push compatível com o app instalado e abrir a tela certa ao tocar num aviso. Em `functions/api/[[route]].js`, `functions/_lib/` e `database/migrations/`, proteger o cadastro por papel e usar índices e chaves únicas.
+- Em `agendador/`, escolher avisos pela janela em America/Sao_Paulo, reservar cada envio antes da chamada externa e cifrar o payload com Web Push/VAPID. Compartilhar a configuração de Mulheres de Propósito com o app.
+- Em `.github/workflows/`, criar publicação manual protegida e executar testes locais no CI. Documentar a configuração voluntária no README, em `docs/PUBLICAR.md` e `docs/DESEMPENHO.md`.
+- Aceite: verificar payload cifrado, virada de dia e horário de verão, idempotência, orçamento de 300 linhas, cadastro autenticado e visibilidade do botão. Rodar check, testes da API e de tela. Manter o recurso desligado por padrão e usar apenas serviços simulados nos testes.
+
 ### 2026-11-30 — C10 — Relatório
 
 #### Produzido

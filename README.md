@@ -24,7 +24,7 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 1. **Mais perto de Deus**: cafés de valor de custo. Abre o painel só com os eventos, inscritas, contatos e financeiro dessa comunidade.
 2. **Prósperas**: projeto de encontros especiais (valor maior). Mesmo painel, filtrado.
 3. **Conexão**: projeto com outro tema, com agenda, inscritas e financeiro próprios (mesmo painel, filtrado).
-4. **Mulheres de Propósito**: a comunidade online e gratuita, com data certa às segundas (hoje toda semana; a ideia é passar a ser de 15 em 15 dias: veja `PROPOSITO` em `public/app/js/app.js`). O app mostra os próximos encontros sozinho; em cada um dá para anotar o tema, o link da reunião, marcar presenças e mandar o lembrete no WhatsApp.
+4. **Mulheres de Propósito**: a comunidade online e gratuita, com data certa às segundas (hoje toda semana; a ideia é passar a ser de 15 em 15 dias: veja `PROPOSITO` em `public/app/js/proposito-config.js`). O app mostra os próximos encontros sozinho; em cada um dá para anotar o tema, o link da reunião, marcar presenças e mandar o lembrete no WhatsApp.
 5. **Consultoria**: "Em breve". Só uma lista de interessadas, sem cobrança.
 
 **Checklist de cada evento:** todo evento novo do Mais perto de Deus, da Prósperas e da Conexão nasce com 16 itens
@@ -35,6 +35,7 @@ Carol acrescenta ou apaga itens daquele evento. O cartão da agenda mostra o and
 **Área da Carol** (`#/admin`, protegida por senha)
 - Início: resumo e próximos encontros
 - Calendário: visão mensal de todas as áreas, anotações por dia e configuração de lembrete
+- Notificações no app instalado: lembretes do calendário, eventos e Mulheres de Propósito. O Web Push vem desligado. [Ativar e publicar o agendador](docs/PUBLICAR.md#ativar-as-notificações-do-app-instalado)
 - Agenda: criar e editar eventos (custo ou especial, valor, vagas, Pix, Hotmart) e **gerar o link** para WhatsApp e Instagram
 - Inscritas por evento: marcar como pago, forma de pagamento, chamar no WhatsApp
 - Contatos: cadastro, busca, WhatsApp, importação vCard ou CSV, exportação CSV e lista de espera da consultoria
@@ -59,12 +60,13 @@ public/                 # o app (HTML/CSS/JS puro, sem build)
   assets/  icons/
 functions/api/[[route]].js   # API (Pages Functions)
 database/migrations/    # migrações versionadas do D1
+agendador/              # Worker de notificações
 wrangler.toml
 ```
 
 ## Publicar na Cloudflare
 
-**Guia passo a passo, só pelo navegador: [`docs/PUBLICAR.md`](docs/PUBLICAR.md).** O que vem abaixo é a versão por terminal.
+**Guia passo a passo: [`docs/PUBLICAR.md`](docs/PUBLICAR.md).** A configuração inicial pode ser feita pelo navegador. A geração das chaves Web Push usa o terminal.
 
 ```bash
 npm i -g wrangler          # ou use npx wrangler
@@ -114,11 +116,12 @@ Use Node.js 22.12 ou mais recente.
 npm install
 npm run check                      # sintaxe dos arquivos JS
 npm run test:api                   # API com Wrangler e D1 local temporário + orçamento de leitura
+npm run test:push                  # seleção, cifragem e entrega simulada com D1 local
 npx playwright install chromium webkit
 npm run test:e2e                   # telas no iPhone (WebKit) e Android (Chromium), modo demonstração
 ```
 
-As duas suítes da API aplicam as migrações em bancos D1 temporários e removem os bancos ao encerrar.
+Os testes que usam D1 aplicam as migrações em bancos temporários e removem os bancos ao encerrar.
 
 O GitHub Actions ("Validação do app") roda os mesmos testes em todo push e pull request.
 

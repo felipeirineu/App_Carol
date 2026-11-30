@@ -1,3 +1,5 @@
+import { PROPOSITO } from './proposito-config.js';
+import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
   normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
 import { demoApi, resetDemo } from './demo.js';
@@ -7,7 +9,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v23';
+const VERSAO_APP = 'carol-v24';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -30,9 +32,6 @@ const COMUNIDADES = {
     frase: 'Um projeto da Carol com encontros próprios e outro tema.',
   },
 };
-// Comunidade Mulheres de Propósito: online, gratuita e com data certa.
-// Para passar a ser de 15 em 15 dias: intervaloDias = 14 e referencia = uma segunda em que houve encontro (AAAA-MM-DD).
-const PROPOSITO = { nome: 'Mulheres de Propósito', hora: '20:00', intervaloDias: 7, referencia: null };
 // As 5 áreas que aparecem depois do login. Imagens: se o arquivo não existir, aparece a letra ou o ícone.
 const AREAS = {
   'mais-perto-de-deus': { nome: 'Mais perto de Deus', img: 'assets/mais-perto-de-deus.jpg', letra: 'M', estilo: 'rosa', href: '#/admin/area/mais-perto-de-deus' },
@@ -172,20 +171,21 @@ function sessaoDev() {
 // limpa a memória; sem alteração, os dados valem por 5 minutos. Cada leitura no D1 conta na cota diária.
 const MEMORIA_MS = 5 * 60 * 1000;
 const memoria = new Map();
-async function api(metodo, caminho, corpo) {
+async function api(metodo, caminho, corpo, sinal) {
   if (metodo !== 'GET') memoria.clear();
   else {
     const m = memoria.get(caminho);
     if (m && Date.now() - m.em < MEMORIA_MS) return structuredClone(m.dados);
   }
-  const dados = await chamarApi(metodo, caminho, corpo);
+  const dados = await chamarApi(metodo, caminho, corpo, sinal);
   if (metodo === 'GET') memoria.set(caminho, { em: Date.now(), dados: structuredClone(dados) });
   return dados;
 }
-async function chamarApi(metodo, caminho, corpo) {
+async function chamarApi(metodo, caminho, corpo, sinal) {
   if (MODO_DEMO) return demoApi(metodo, `/api/${caminho}`, corpo, token.get());
   const r = await fetch(`/api/${caminho}`, {
     method: metodo,
+    signal: sinal,
     headers: { 'content-type': 'application/json', ...(token.get() ? { authorization: `Bearer ${token.get()}` } : {}) },
     body: corpo ? JSON.stringify(corpo) : undefined,
   });
@@ -1332,12 +1332,19 @@ async function painelAreas() {
         <a class="btn sec" href="#/admin/calendario">${ic('calendario')}Calendário</a>
         <a class="btn sec" href="#/admin/locais">${ic('local')}Locais dos eventos</a>
       </div>
+      <div id="controles-push" hidden></div>
       <button class="btn perigo bloco" id="sair">${ic('sair')}Sair</button>
       ${acessoDev ? `<div class="lista"><a class="item item-dev" href="#/dev">Desenvolvedor${ic('seta', 'p')}</a></div>` : ''}
     </section>`;
   ligarDemo();
   definirArea(null);
-  $('#sair').onclick = () => { token.set(null); memoria.clear(); rotear(); };
+  const sair = $('#sair');
+  const desligar = MODO_DEMO ? null : ligarNotificacoes($('#controles-push'), sair, api, toast, token.get());
+  sair.onclick = async () => {
+    sair.disabled = true;
+    await desligar?.();
+    token.set(null); memoria.clear(); rotear();
+  };
   $('#abrir-palavra').onclick = mostrarPalavra;
   $('#tema').onclick = alternarTema;
   if (palavraVista.get() !== hojeISO()) mostrarPalavra();
@@ -1932,7 +1939,13 @@ async function rotear() {
       else if (b === 'proposito') await (c ? painelPropositoDia(c) : painelProposito());
       else if (b === 'consultoria') await painelConsultoria();
       else if (b === 'agenda') await painelAgenda();
-      else if (b === 'calendario') { definirArea(null); await painelCalendario(); }
+      else if (b === 'calendario') {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(c) && isoLocal(dataObj(c)) === c) {
+          diaCalendario = c;
+          history.replaceState(history.state, '', '#/admin/calendario');
+        }
+        definirArea(null); await painelCalendario();
+      }
       else if (b === 'contatos') await painelContatos();
       else if (b === 'locais') await painelLocais();
       else if (b === 'financeiro') await painelFinanceiro();

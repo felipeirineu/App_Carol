@@ -72,3 +72,13 @@ Com 30 percursos por dia, o app usa cerca de 113 mil linhas, ou seja, uns **2% d
 Antes seriam cerca de 4,9 milhões, praticamente a cota inteira.
 
 **Uma mudança que aumente bastante esses números precisa de justificativa no relatório da tarefa.**
+
+## Agendador de notificações
+
+A cada 15 minutos, o Worker busca apenas horários da janela de São Paulo, usando
+índices parciais para eventos e anotações. A consulta devolve até 12 candidatos
+por tipo. A rodada reserva até 8 avisos para até 4 aparelhos, em uma escrita
+atômica, antes de enviar. Um erro de rede após a reserva não é reenviado.
+O teto de 300 linhas por rodada corresponde a 28.800 linhas em 96 rodadas por
+dia. `npm run test:push` mede as linhas do D1 local com cinco anos de histórico,
+quatro aparelhos e disputas pela chave única.

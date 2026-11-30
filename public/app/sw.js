@@ -1,7 +1,7 @@
 // Service worker: deixa o app abrir mesmo sem internet (o conteúdo da API não é guardado).
-const VERSAO = 'carol-v23';
+const VERSAO = 'carol-v24';
 const ARQUIVOS = [
-  './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'js/contatos-importacao.js', 'js/palavras.js', 'js/checklist.js', 'manifest.webmanifest',
+  './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'js/contatos-importacao.js', 'js/palavras.js', 'js/checklist.js', 'js/proposito-config.js', 'js/notificacoes.js', 'manifest.webmanifest',
   'assets/mais-perto-de-deus.jpg', 'assets/prosperas.jpg', 'assets/conexao.jpg', 'assets/proposito.jpg', 'assets/consultoria.jpg', 'assets/carol.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 
@@ -28,4 +28,32 @@ self.addEventListener('fetch', (e) => {
       .then((r) => { const copia = r.clone(); caches.open(VERSAO).then((c) => c.put(e.request, copia)); return r; })
       .catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))),
   );
+});
+
+function destinoPush(caminho) {
+  if (typeof caminho === 'string' && /^\/app\/#\/admin\/(evento\/\d+|(calendario|proposito)\/\d{4}-\d{2}-\d{2})$/.test(caminho)) return caminho;
+  return '/app/#/admin';
+}
+
+self.addEventListener('push', (e) => {
+  let aviso;
+  try { aviso = e.data?.json(); } catch { /* usa o título padrão */ }
+  e.waitUntil(self.registration.showNotification(aviso?.titulo || 'App da Carol', {
+    body: aviso?.texto,
+    icon: '/app/icons/icon-192.png',
+    tag: aviso?.chave,
+    data: { caminho: destinoPush(aviso?.caminho) },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const destino = destinoPush(e.notification.data?.caminho);
+    const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const aberta = janelas.find((janela) => new URL(janela.url).pathname === '/app/');
+    const janela = await aberta?.navigate(destino).catch(() => null);
+    if (janela) await janela.focus();
+    else await self.clients.openWindow(destino);
+  })());
 });

@@ -1,3 +1,4 @@
+import { pushAdmin } from '../_lib/push.js';
 import { agendaPublica } from '../_lib/agenda.js';
 import { CHECKLIST_PADRAO, SEM_CHECKLIST } from '../../public/app/js/checklist.js';
 import { telefoneImportacao } from '../_lib/telefone.js';
@@ -90,6 +91,10 @@ async function rotear({ request, env, params }) {
       if (partes[0] === 'dev') {
         if (papel !== 'dev') return erro('Acesso restrito.', 403);
         return await desenvolvedor(env.DB, metodo, partes.slice(1), busca);
+      }
+      if (partes[1] === 'push' && partes.length === 2) {
+        const dados = metodo === 'DELETE' ? await request.json().catch(() => ({})) : corpo;
+        return await pushAdmin(env, request, papel, dados);
       }
       return await admin(env, metodo, partes.slice(1), corpo, busca);
     }

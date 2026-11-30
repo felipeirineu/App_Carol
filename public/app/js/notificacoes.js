@@ -1,0 +1,98 @@
+const CHAVE_VALIDADE = 'carol-push-valido-ate';
+
+function validade(valor) {
+  try {
+    if (valor === undefined) return Number(localStorage.getItem(CHAVE_VALIDADE));
+    localStorage.setItem(CHAVE_VALIDADE, String(valor));
+  } catch { /* o armazenamento pode estar bloqueado */ }
+}
+
+export function ligarNotificacoes(controles, sair, api, toast, sessao) {
+  const instalado = matchMedia('(display-mode: standalone)').matches;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const suporta = instalado && 'PushManager' in window && 'Notification' in window && 'serviceWorker' in navigator;
+  if (!suporta && !(ios && !instalado)) return;
+
+  let inscricao;
+  const inscricaoAtual = async () => {
+    const registro = await navigator.serviceWorker.getRegistration();
+    return registro?.pushManager.getSubscription();
+  };
+  async function remover(atual, sinal) {
+    await api('DELETE', 'admin/push', { endpoint: atual.endpoint }, sinal);
+    validade(0);
+    await atual.unsubscribe().catch(() => {});
+  }
+
+  async function preparar() {
+    if (suporta) inscricao = await inscricaoAtual();
+    if (!controles.isConnected) return;
+    const { ativa, chave } = await api('GET', 'admin/push');
+    if (!controles.isConnected) return;
+    if (!suporta) {
+      if (ativa) {
+        controles.className = 'suave pequeno';
+        controles.textContent = 'No iPhone com iOS 16.4 ou posterior, instale o app na tela inicial para receber notificações.';
+        controles.hidden = false;
+      }
+      return;
+    }
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'btn sec bloco';
+    const cadastrada = () => inscricao && (validade() > Date.now() || !ativa);
+    function atualizar() {
+      botao.textContent = cadastrada() ? 'Desativar notificações' : 'Ativar notificações';
+      controles.hidden = !(ativa || cadastrada());
+    }
+    controles.append(botao);
+    atualizar();
+    botao.onclick = async () => {
+      botao.disabled = sair.disabled = true;
+      let nova;
+      try {
+        if (cadastrada()) {
+          await remover(inscricao);
+          inscricao = null;
+        } else {
+          if (await Notification.requestPermission() !== 'granted') {
+            toast('Para receber avisos, permita as notificações nos ajustes do aparelho.');
+            return;
+          }
+          const registro = await navigator.serviceWorker.getRegistration();
+          if (!registro?.active) throw new Error('Abra o app novamente e tente ativar as notificações.');
+          inscricao = await registro.pushManager.getSubscription();
+          if (!inscricao) {
+            const applicationServerKey = Uint8Array.from(atob(chave.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+            inscricao = nova = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+          }
+          await api('POST', 'admin/push', inscricao.toJSON());
+          validade(Number(sessao.split('.')[0]));
+        }
+      } catch (err) {
+        if (nova) {
+          await nova.unsubscribe().catch(() => {});
+          inscricao = null;
+        }
+        toast(err.message);
+      } finally {
+        atualizar();
+        botao.disabled = sair.disabled = false;
+      }
+    };
+  }
+  preparar().catch(() => {});
+
+  if (!suporta) return;
+  return async () => {
+    const atual = inscricao || await inscricaoAtual().catch(() => null);
+    if (atual) {
+      await remover(atual, AbortSignal.timeout?.(2000)).catch(async () => {
+        validade(0);
+        await atual.unsubscribe().catch(() => {});
+      });
+    }
+  };
+}
