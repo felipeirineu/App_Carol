@@ -475,3 +475,15 @@ test('marcar item do checklist não rola a tela e vale para qualquer item', asyn
   await expect(page.getByRole('heading', { name: `Checklist · 2/${total}` })).toBeVisible();
   await expect(page.locator('[data-tarefa]').first()).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('links do WhatsApp usam o endereço direto e preservam emojis', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.goto('/app/#/admin/evento/2');
+  const zap = page.locator('a.zap').first();
+  const href = await zap.getAttribute('href');
+  expect(href).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?phone=55\d+&text=/);
+  expect(new URL(href).searchParams.get('text')).toContain('💛');
+  const convite = await page.evaluate(() => [...document.querySelectorAll('a[href*="whatsapp"]')].every((a) => !a.href.includes('wa.me')));
+  expect(convite).toBe(true);
+});

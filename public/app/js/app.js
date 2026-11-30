@@ -7,7 +7,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v20';
+const VERSAO_APP = 'carol-v21';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -84,7 +84,9 @@ const linkZap = (tel, texto = '') => {
   let n = soDigitos(tel);
   if (String(tel).trim().startsWith("00")) n = n.slice(2);
   else if (n && n.length <= 11 && !String(tel).trim().startsWith("+")) n = `55${n}`;
-  return `https://wa.me/${n}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;
+  // Endereço direto: o atalho wa.me redireciona e, no caminho, troca emojis (💛, 📅) por "?".
+  const q = [n && `phone=${n}`, texto && `text=${encodeURIComponent(texto)}`].filter(Boolean).join('&');
+  return `https://api.whatsapp.com/send${q ? `?${q}` : ''}`;
 };
 const preco = (e) => (Number(e.valor) > 0 ? brl(e.valor) : 'Gratuito');
 const linkEvento = (e) => `${location.origin}${location.pathname}#/e/${e.slug}`;
@@ -653,7 +655,7 @@ function gerarLink(e) {
     <p class="suave">Mande este link para as mulheres. Elas veem os detalhes e já fazem a inscrição.</p>
     <div class="pix secao" style="margin-top:14px"><span style="flex:1">${esc(url)}</span></div>
     <div class="pilha secao" style="margin-top:16px">
-      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoConvite(e))}">Enviar no WhatsApp</a>
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="${linkZap('', textoConvite(e))}">Enviar no WhatsApp</a>
       <div class="linha-btns">
         <button class="btn sec" id="copiar-link">Copiar link</button>
         <button class="btn sec" id="copiar-convite">Copiar convite</button>
@@ -674,7 +676,7 @@ function gerarConvite(e) {
     <p class="suave">Mensagem pronta para mandar no WhatsApp ou colar no Instagram.</p>
     <div class="pix secao" style="margin-top:14px;white-space:pre-line;font-family:var(--sans);word-break:normal;overflow-wrap:anywhere">${esc(texto)}</div>
     <div class="pilha secao" style="margin-top:16px">
-      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(texto)}">Enviar no WhatsApp</a>
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="${linkZap('', texto)}">Enviar no WhatsApp</a>
       <button class="btn sec bloco" id="copiar-convite">Copiar convite</button>
       ${navigator.share ? '<button class="btn sec bloco" id="share">Compartilhar</button>' : ''}
     </div>`, (s) => {
@@ -1661,7 +1663,7 @@ function mostrarPalavra() {
     <div class="pilha secao" style="margin-top:22px">
       <button class="btn bloco" data-fechar>Amém</button>
       <div class="linha-btns">
-        <a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoPalavra(p))}">${ic('mensagem')}WhatsApp</a>
+        <a class="btn sec" target="_blank" rel="noopener" href="${linkZap('', textoPalavra(p))}">${ic('mensagem')}WhatsApp</a>
         <button class="btn sec" id="copiar-palavra">Copiar</button>
       </div>
       <button class="link-discreto" id="sobre-traducao" type="button">Sobre a tradução</button>
@@ -1783,7 +1785,7 @@ async function painelPropositoDia(data) {
     <section class="secao card pilha">
       <h3>Lembrete</h3>
       <div class="pix" style="white-space:pre-line;font-family:var(--sans);word-break:normal;overflow-wrap:anywhere">${esc(lembrete)}</div>
-      <a class="btn bloco verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(lembrete)}">Enviar no WhatsApp</a>
+      <a class="btn bloco verde" target="_blank" rel="noopener" href="${linkZap('', lembrete)}">Enviar no WhatsApp</a>
       <button class="btn sec bloco" id="copiar-lembrete">Copiar lembrete</button>
     </section>
     <section class="secao">
