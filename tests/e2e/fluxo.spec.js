@@ -199,3 +199,81 @@ test('Palavra do dia mostra a sigla BLIVRE e a atribuição da tradução', asyn
   await page.getByRole('button', { name: 'Sobre a tradução' }).click();
   await expect(page.locator('.atribuicao')).toContainText('Creative Commons Atribuição 3.0 Brasil');
 });
+
+const arquivosContatos = [
+  {
+    nome: 'lista.vcf',
+    mimeType: 'text/vcard',
+    texto: [
+      'BEGIN:VCARD', 'VERSION:3.0', 'FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Jo=C3=',
+      '=A3o Sintético (exemplo)', 'TEL;TYPE=CELL:+55 (00) 90000-0001',
+      'EMAIL:joao@example.invalid', 'PHOTO;ENCODING=b:AAAB', ' AAAB', 'END:VCARD',
+      'BEGIN:VCARD', 'VERSION:4.0', 'FN:Já cadastrada (exemplo)', 'item1.TEL;VALUE=uri:tel:+55-11-99999-0001', 'END:VCARD',
+      'BEGIN:VCARD', 'VERSION:4.0', 'N:Sintética;Isabel;;;', 'EMAIL:isabel@example.invalid', 'END:VCARD',
+    ].join('\r\n'),
+    salvo: 'João Sintético (exemplo)',
+  },
+  {
+    nome: 'lista.csv',
+    mimeType: 'text/csv',
+    texto: '\uFEFFNome;Sobrenome;Telefone 1 - Valor;E-mail 1 - Valor\r\n"Ana; ""Bia""";Sintética (exemplo);(00) 90000-0002;ana@example.invalid\r\nJá cadastrada (exemplo);;5511999990001;\r\nIsabel;Sintética;;isabel@example.invalid',
+    salvo: 'Ana; "Bia" Sintética (exemplo)',
+  },
+];
+for (const colorScheme of ['light', 'dark']) {
+  for (const arquivo of arquivosContatos) {
+    test('importa ' + arquivo.nome + ' com prévia (' + colorScheme + ')', async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await entrar(page);
+      await page.locator('a.area', { hasText: 'Prósperas' }).click();
+      await page.getByRole('link', { name: 'Contatos', exact: true }).last().click();
+      await page.getByRole('button', { name: 'Importar contatos' }).click();
+      const folha = page.getByRole('dialog');
+      await folha.getByLabel('Arquivo vCard ou CSV').setInputFiles({
+        name: arquivo.nome, mimeType: arquivo.mimeType, buffer: Buffer.from(arquivo.texto),
+      });
+      const salvo = folha.getByRole('checkbox', { name: arquivo.salvo });
+      await expect(salvo).toBeChecked();
+      const repetido = folha.getByRole('checkbox', { name: /Já cadastrada/ });
+      await expect(repetido).toBeDisabled();
+      await expect(repetido).not.toBeChecked();
+      const busca = folha.getByLabel('Buscar por nome na prévia');
+      await busca.fill('isabel');
+      await expect(salvo).toHaveCount(0);
+      await folha.getByRole('checkbox', { name: /Isabel/ }).uncheck();
+      await busca.clear();
+      await expect(salvo).toBeChecked();
+
+      const contatoSalvo = page.locator('#lista-ct [data-ct]').filter({ hasText: arquivo.salvo });
+      await expect(contatoSalvo).toHaveCount(0);
+      await folha.getByLabel('Comunidade').selectOption('prosperas');
+      await folha.getByRole('button', { name: 'Confirmar importação' }).click();
+      await expect(folha).toHaveCount(0);
+      await expect(contatoSalvo).toBeVisible();
+      await expect(contatoSalvo).toContainText('Prósperas');
+      await expect(contatoSalvo).toContainText(arquivo.nome.endsWith('.vcf') ? '+5500900000001' : '+5500900000002');
+      await expect(page.locator('#lista-ct').getByText('Isabel Sintética')).toHaveCount(0);
+    });
+  }
+}
+
+test('limita a prévia e oferece o seletor nativo quando disponível', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'contacts', {
+      value: { select: async () => [{ name: ['Pessoa do seletor (exemplo)'], email: ['seletor@example.invalid'] }] },
+    });
+  });
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.getByRole('link', { name: 'Contatos', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Importar contatos' }).click();
+  const folha = page.getByRole('dialog');
+  const texto = ['Nome', ...Array.from({ length: 2001 }, (_, i) => 'Contato sintético ' + i)].join('\n');
+  await folha.getByLabel('Arquivo vCard ou CSV').setInputFiles({
+    name: 'limite.csv', mimeType: 'text/csv', buffer: Buffer.from(texto),
+  });
+  await expect(folha.getByRole('status')).toContainText('Escolha até 2.000 contatos por importação.');
+  await expect(folha.getByRole('button', { name: 'Confirmar importação' })).toHaveCount(0);
+  await folha.getByRole('button', { name: 'Escolher dos contatos' }).click();
+  await expect(folha.getByRole('checkbox', { name: /Pessoa do seletor/ })).toBeChecked();
+});

@@ -33,7 +33,7 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 - Início: resumo e próximos encontros
 - Agenda: criar e editar eventos (custo ou especial, valor, vagas, Pix, Hotmart) e **gerar o link** para WhatsApp e Instagram
 - Inscritas por evento: marcar como pago, forma de pagamento, chamar no WhatsApp
-- Contatos: cadastro, busca, WhatsApp, exportar planilha (CSV), lista de espera da consultoria
+- Contatos: cadastro, busca, WhatsApp, importação vCard ou CSV, exportação CSV e lista de espera da consultoria
 - Locais: endereço, capacidade, mapa, observações
 - Financeiro: entradas, saídas e resultado por evento, valores a receber e lançamentos gerais
 
@@ -90,6 +90,17 @@ com valor distinto de `ADMIN_SENHA`. A configuração no ambiente real exige aut
 Na área Desenvolvedor, **Baixar cópia de segurança** gera um JSON com os registros das tabelas do app e a última
 migração registrada. O arquivo pode conter dados pessoais. Guarde-o em local protegido. A exportação lê
 uma página de cada vez, então alterações feitas durante a cópia podem aparecer parcialmente no arquivo.
+
+## Importar contatos
+
+No iPhone, em **Contatos**, toque e segure uma lista, escolha **Exportar** e salve em **Arquivos**.
+No app da Carol, abra **Contatos → Importar contatos**, selecione o vCard ou CSV e confira a prévia.
+Você pode buscar nomes, desmarcar pessoas e escolher uma comunidade. O app envia apenas os contatos
+escolhidos ao confirmar. O limite é de 2.000 por importação. A opção **Escolher dos contatos** aparece
+em navegadores com suporte ao seletor nativo.
+
+O app guarda um telefone e um e-mail por contato. O CSV deve ter cabeçalhos para nome, telefone
+ou e-mail. Em D1, o fluxo de importação usa a migração `0002_importacao_contatos.sql`.
 
 ## Testes
 

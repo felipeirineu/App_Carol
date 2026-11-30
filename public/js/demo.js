@@ -1,3 +1,5 @@
+import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
+
 // Modo demonstração: imita a API usando o armazenamento do próprio aparelho.
 // É usado automaticamente quando o app roda sem o backend Cloudflare (ex.: prévia).
 const CHAVE = 'carol-demo-v3';
@@ -125,6 +127,26 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
   }
 
   if (area === 'admin') {
+    if (rec === 'contatos' && id === 'importar') {
+      if (metodo !== 'POST') falha('Método não suportado.');
+      const { contatos, comunidade = null } = corpo;
+      if (!Array.isArray(contatos) || !contatos.length || contatos.length > TAMANHO_LOTE) falha('Lote inválido.');
+      if (comunidade !== null && !COMUNIDADES_IMPORTACAO.includes(comunidade)) falha('Comunidade inválida.');
+      const telefones = new Set(db.contatos.map((c) => normalizarTelefone(c.telefone)).filter(Boolean));
+      const chaves = new Set(db.contatos.map((c) => c.importacao_id).filter(Boolean));
+      let importados = 0;
+      for (const { nome, telefone, email, chave } of contatos) {
+        const normalizado = normalizarTelefone(telefone);
+        if ((normalizado && telefones.has(normalizado)) || (chave && chaves.has(chave))) continue;
+        db.contatos.push({ id: ++db.seq, nome, telefone: normalizado || null, email: email || null, comunidade,
+          criado_em: hoje(), origem: 'importacao', importacao_id: chave || null });
+        if (normalizado) telefones.add(normalizado);
+        if (chave) chaves.add(chave);
+        importados++;
+      }
+      salvar();
+      return { importados, repetidos: contatos.length - importados };
+    }
     if (rec === 'resumo') {
       const soma = (arr) => arr.reduce((s, x) => s + Number(x.valor || 0), 0);
       const ano = busca.get('ano') || String(new Date().getFullYear());

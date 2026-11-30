@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check public/js/app.js && node --check public/js/demo.js && node --check public/sw.js && node --check \"functions/api/[[route]].js\"",
+    "check": "node --check public/js/app.js && node --check public/js/contatos-importacao.js && node --check public/js/demo.js && node --check public/sw.js && node --check \"functions/api/[[route]].js\"",
     "test:e2e": "playwright test",
     "dev": "wrangler pages dev public",
     "test:api": "node --test tests/palavras.test.js tests/api.test.js tests/api-orcamento.test.js",

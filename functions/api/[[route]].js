@@ -1,3 +1,5 @@
+import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from '../../public/js/contatos-importacao.js';
+
 // API do app (Cloudflare Pages Functions + D1).
 // Rotas públicas: /api/public/*   Gestão: /api/admin/*   Diagnóstico: /api/dev/*
 
@@ -68,7 +70,7 @@ async function rotear({ request, env, params }) {
         if (papel !== 'dev') return erro('Acesso restrito.', 403);
         return await desenvolvedor(env.DB, metodo, partes.slice(1), busca);
       }
-      return admin(env, metodo, partes.slice(1), corpo, busca);
+      return await admin(env, metodo, partes.slice(1), corpo, busca);
     }
     return erro('Rota não encontrada.', 404);
   } catch (e) {
@@ -206,9 +208,58 @@ async function publico(env, metodo, [rec, id], corpo) {
   return erro('Rota não encontrada.', 404);
 }
 
+// A expressão do telefone precisa corresponder ao índice de 0002_importacao_contatos.sql.
+const digitosImportacao = ["' '", "'-'", "'('", "')'", "'.'", "'/'", "'+'", 'char(9)', 'char(160)', 'char(8239)']
+  .reduce((sql, separador) => `replace(${sql}, ${separador}, '')`, 'telefone');
+const telefoneImportacao = `CASE
+  WHEN substr(ltrim(telefone, ' ' || char(9, 160, 8239)), 1, 2) = '00' THEN substr(${digitosImportacao}, 3)
+  WHEN substr(ltrim(telefone, ' ' || char(9, 160, 8239)), 1, 1) <> '+'
+    AND length(${digitosImportacao}) IN (10, 11) THEN '55' || ${digitosImportacao}
+  ELSE ${digitosImportacao} END`;
+const idImportacao = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+async function importarContatos(db, corpo) {
+  const { contatos, comunidade = null } = corpo || {};
+  if (!Array.isArray(contatos) || contatos.length < 1 || contatos.length > TAMANHO_LOTE) {
+    return erro(`Envie de 1 a ${TAMANHO_LOTE} contatos por lote.`);
+  }
+  if (comunidade !== null && !COMUNIDADES_IMPORTACAO.includes(comunidade)) return erro('Comunidade inválida.');
+
+  const lote = [];
+  const telefones = new Set();
+  for (const contato of contatos) {
+    const { nome, telefone, email, chave } = contato || {};
+    if (typeof nome !== 'string' || !nome.trim() || nome.length > 300
+      || (email != null && (typeof email !== 'string' || email.length > 320))
+      || (telefone != null && (typeof telefone !== 'string' || telefone.length > 100))
+      || (chave != null && (typeof chave !== 'string' || !idImportacao.test(chave)))) {
+      return erro('O lote contém um contato inválido.');
+    }
+    const normalizado = normalizarTelefone(telefone);
+    if (telefone?.trim() && !normalizado) return erro('O lote contém um telefone inválido.');
+    if (normalizado && telefones.has(normalizado)) continue;
+    if (normalizado) telefones.add(normalizado);
+    lote.push({ nome: nome.trim(), telefone: normalizado || null, email: email?.trim() || null, chave: chave ?? null });
+  }
+
+  // Uma instrução de escrita mantém a checagem e a inserção no mesmo lote atômico.
+  const { meta } = await db.prepare(`INSERT INTO contatos (nome, telefone, email, comunidade, origem, importacao_id)
+    SELECT item.value ->> 'nome', item.value ->> 'telefone', item.value ->> 'email', ?, 'importacao', item.value ->> 'chave'
+    FROM json_each(?) AS item
+    WHERE (item.value ->> 'telefone') IS NULL OR NOT EXISTS (
+      SELECT 1 FROM contatos INDEXED BY idx_contatos_importacao_telefone
+      WHERE (${telefoneImportacao}) = substr(item.value ->> 'telefone', 2)
+    )
+    ON CONFLICT DO NOTHING`).bind(comunidade, JSON.stringify(lote)).run();
+  return json({ importados: meta.changes, repetidos: contatos.length - meta.changes });
+}
+
 // ---------- painel da Carol ----------
 async function admin(env, metodo, [rec, id], corpo, busca) {
   const db = env.DB;
+  if (rec === 'contatos' && id === 'importar') {
+    return metodo === 'POST' ? importarContatos(db, corpo) : erro('Método não suportado.', 405);
+  }
   if (rec === 'resumo' && metodo === 'GET') return resumo(db, ANO.test(busca.get('ano') || '') ? busca.get('ano') : String(new Date().getFullYear()));
   const campos = CAMPOS[rec];
   if (!campos) return erro('Rota não encontrada.', 404);

@@ -1,10 +1,12 @@
+import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
+  normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
 import { demoApi, resetDemo } from './demo.js';
 import { ATRIBUICAO, PALAVRAS, palavraDoDia, TRADUCAO } from './palavras.js';
 
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v14';
+const VERSAO_APP = 'carol-v15';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -75,7 +77,8 @@ const hojeISO = () => isoLocal(new Date());
 const soDigitos = (t) => String(t || '').replace(/\D/g, '');
 const linkZap = (tel, texto = '') => {
   let n = soDigitos(tel);
-  if (n && n.length <= 11) n = `55${n}`;
+  if (String(tel).trim().startsWith("00")) n = n.slice(2);
+  else if (n && n.length <= 11 && !String(tel).trim().startsWith("+")) n = `55${n}`;
   return `https://wa.me/${n}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;
 };
 const preco = (e) => (Number(e.valor) > 0 ? brl(e.valor) : 'Gratuito');
@@ -123,6 +126,7 @@ const orcamentosD1 = {
   'GET admin/eventos/:id': '500',
   'GET admin/inscricoes?evento_id=': '500',
   'GET admin/contatos': '1 por contato',
+  'POST admin/contatos/importar': '410',
   'GET admin/interesses': '1 por interessada',
   'GET admin/resumo?ano=': '3.000',
   'GET admin/lancamentos?ano=': '1 por lançamento do ano',
@@ -754,7 +758,10 @@ async function painelContatos() {
     <input class="busca" type="search" id="busca" placeholder="Buscar por nome, telefone ou @">
     ${AREA ? '<button class="btn mini sec" id="todas-areas" style="margin-bottom:12px"></button>' : ''}
     <div class="lista" id="lista-ct"></div>
-    <div class="linha-btns secao" style="margin-top:12px"><button class="btn sec" id="csv">${ic('baixar')}Exportar planilha</button></div>
+    <div class="linha-btns secao">
+      <button class="btn sec" id="importar-contatos">${ic('mais')}Importar contatos</button>
+      <button class="btn sec" id="csv">${ic('baixar')}Exportar planilha</button>
+    </div>
     <section class="secao" ${PARTE_PUBLICA ? '' : 'hidden'}>
       <div class="secao-titulo"><h2>Lista de espera · Consultoria</h2></div>
       <div class="lista">${interesses.length ? interesses.map((i) => `
@@ -767,10 +774,146 @@ async function painelContatos() {
   $('#busca').oninput = (ev) => desenhar(ev.target.value);
   $('#novo-ct').onclick = () => formContato(AREA ? { comunidade: AREA } : {});
   $('#todas-areas')?.addEventListener('click', () => { todas = !todas; desenhar(); });
+  $('#importar-contatos').onclick = () => abrirImportacao(contatos);
   $('#csv').onclick = () => {
     const cols = ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'];
     baixarCsv(`contatos-${hojeISO()}.csv`, cols, contatos.map((c) => cols.map((k) => textoCsv(c[k] ?? ''))));
   };
+}
+
+function abrirImportacao(cadastrados) {
+  const temSeletor = typeof navigator.contacts?.select === 'function';
+  abrirSheet(`
+    <h2>Importar contatos</h2>
+    <p class="suave">No iPhone, abra Contatos, toque e segure uma lista, escolha Exportar e salve em Arquivos.</p>
+    <label class="campo secao"><span>Arquivo vCard ou CSV</span>
+      <input id="arquivo-contatos" type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv">
+    </label>
+    ${temSeletor ? '<button class="btn sec bloco" id="escolher-contatos" type="button">Escolher dos contatos</button>' : ''}
+    <p id="importacao-status" class="pequeno suave secao" role="status"></p>
+    <form id="importacao-previa" hidden>
+      <label class="campo"><span>Comunidade</span><select name="comunidade">
+        <option value="">Nenhuma</option>
+        ${COMUNIDADES_IMPORTACAO.map((id) => `<option value="${id}" ${id === AREA ? 'selected' : ''}>${AREAS[id].nome}</option>`).join('')}
+      </select></label>
+      <input class="busca" type="search" id="buscar-importacao" aria-label="Buscar por nome na prévia" placeholder="Buscar por nome">
+      <div class="lista importacao-lista" id="lista-importacao"></div>
+      <button class="btn bloco secao" id="confirmar-importacao" disabled>Confirmar importação</button>
+    </form>`, (s) => {
+    const arquivo = $('#arquivo-contatos', s);
+    const escolher = $('#escolher-contatos', s);
+    const status = $('#importacao-status', s);
+    const form = $('#importacao-previa', s);
+    const busca = $('#buscar-importacao', s);
+    const lista = $('#lista-importacao', s);
+    const confirmar = $('#confirmar-importacao', s);
+    const porNome = (nome) => nome.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const existentes = new Set(cadastrados.map((c) => normalizarTelefone(c.telefone)).filter(Boolean));
+    let previa = [];
+    let selecao = 0;
+    let envio;
+
+    function atualizarSelecao() {
+      const total = previa.filter((c) => c.marcado).length;
+      status.textContent = `${total} de ${previa.length} contatos selecionados.`;
+      confirmar.disabled = !total;
+    }
+
+    function desenharPrevia() {
+      const filtro = porNome(busca.value.trim());
+      lista.innerHTML = previa.filter((c) => porNome(c.nome).includes(filtro)).map((c) => `
+        <label class="item">
+          <input type="checkbox" data-indice="${c.indice}" ${c.marcado ? 'checked' : ''} ${c.aviso ? 'disabled' : ''}>
+          <span class="corpo"><strong>${esc(c.nome)}</strong>
+          <small>${esc([c.telefone || c.email, c.aviso].filter(Boolean).join(' · '))}</small></span>
+        </label>`).join('') || '<div class="vazio pequeno">Nenhum contato encontrado.</div>';
+    }
+
+    async function preparar(obter) {
+      const atual = ++selecao;
+      form.hidden = true;
+      status.textContent = 'Lendo contatos…';
+      try {
+        const lidos = await obter();
+        if (atual !== selecao || !s.isConnected) return;
+        if (lidos.length > LIMITE_IMPORTACAO) throw new Error('Escolha até 2.000 contatos por importação.');
+        const vistos = new Set();
+        previa = lidos.flatMap((c, indice) => {
+          const telefone = normalizarTelefone(c.telefone);
+          const email = c.email?.trim() || '';
+          const nome = c.nome?.trim() || email || telefone;
+          if (!nome) return [];
+          let aviso = '';
+          if (nome.length > 300 || email.length > 320) aviso = 'Dados muito longos';
+          else if (telefone && existentes.has(telefone)) aviso = 'Já cadastrada';
+          else if (telefone && vistos.has(telefone)) aviso = 'Repetida na seleção';
+          if (telefone && !aviso) vistos.add(telefone);
+          return [{ nome, telefone, email, indice, aviso, marcado: !aviso }];
+        });
+        if (!previa.length) throw new Error('Nenhum contato encontrado.');
+        busca.value = '';
+        desenharPrevia();
+        atualizarSelecao();
+        form.hidden = false;
+      } catch (err) {
+        if (atual === selecao) status.textContent = err.name === 'AbortError' ? '' : err.message;
+      }
+    }
+
+    arquivo.onchange = () => {
+      const escolhido = arquivo.files[0];
+      if (!escolhido) return;
+      preparar(async () => {
+        const texto = decodificarArquivo(new Uint8Array(await escolhido.arrayBuffer()));
+        return /\.csv$/i.test(escolhido.name) ? lerCsv(texto) : lerVCard(texto);
+      });
+    };
+    if (escolher) escolher.onclick = () => preparar(async () => {
+      const escolhidos = await navigator.contacts.select(['name', 'tel', 'email'], { multiple: true });
+      return escolhidos.map((c) => ({
+        nome: c.name?.find(Boolean), telefone: c.tel?.map(normalizarTelefone).find(Boolean), email: c.email?.find(Boolean),
+      }));
+    });
+    busca.oninput = desenharPrevia;
+    lista.onchange = (ev) => {
+      const c = previa.find(({ indice }) => indice === Number(ev.target.dataset.indice));
+      if (!c || c.aviso) return;
+      c.marcado = ev.target.checked;
+      atualizarSelecao();
+    };
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      if (confirmar.disabled) return;
+      if (!envio) {
+        envio = { comunidade: form.elements.comunidade.value || null, processados: 0, importados: 0, repetidos: 0,
+          contatos: previa.filter((c) => c.marcado).map(({ nome, telefone, email }) =>
+            ({ nome, telefone, email, chave: crypto.randomUUID() })) };
+      }
+      confirmar.disabled = true;
+      [arquivo, escolher, busca, form.elements.comunidade, ...lista.querySelectorAll('input')]
+        .filter(Boolean).forEach((el) => { el.disabled = true; });
+      try {
+        const { contatos, comunidade } = envio;
+        while (s.isConnected && envio.processados < contatos.length) {
+          status.textContent = `Importando: ${envio.processados} de ${contatos.length} processados…`;
+          const lote = contatos.slice(envio.processados, envio.processados + TAMANHO_LOTE);
+          const resultado = await api('POST', 'admin/contatos/importar', { contatos: lote, comunidade });
+          envio.processados += lote.length;
+          envio.importados += resultado.importados;
+          envio.repetidos += resultado.repetidos;
+        }
+        if (!s.isConnected) return;
+        fecharSheet();
+        toast(`${envio.importados} importados · ${envio.repetidos} já existentes ou processados`);
+        rotear();
+      } catch {
+        if (!s.isConnected) return;
+        status.textContent = `Importação interrompida. ${envio.processados} processados. Tente novamente para continuar.`;
+        confirmar.textContent = 'Tentar novamente';
+        confirmar.disabled = false;
+      }
+    };
+  });
 }
 
 // Texto que começa com = + - @ viraria fórmula na planilha: prefixa com apóstrofo.

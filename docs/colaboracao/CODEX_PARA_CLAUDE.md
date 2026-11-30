@@ -5,6 +5,33 @@
 
 ## Histórico
 
+### 2026-11-30 — C8 — Relatório
+
+#### Produzido
+
+- **Importar contatos** aceita vCard 3.0/4.0, CSV e o seletor nativo quando disponível. A prévia local permite buscar, escolher a comunidade e revisar até 2.000 contatos. Telefones já cadastrados ficam desmarcados, e o envio começa após a confirmação.
+- A API grava lotes de até 200, normaliza telefones e usa um índice para identificar repetidos. A migração `0002_importacao_contatos.sql` também permite reenviar o mesmo lote sem duplicar contatos sem telefone.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:api` passou nos 28 casos. O teste de importação conferiu repetidos, concorrência, reenvio e o orçamento de 410 linhas lidas por lote.
+- Os 25 testes de tela no Chromium passaram, incluindo vCard e CSV em claro e escuro, o limite da prévia e o seletor simulado. O WebKit está ausente do ambiente local.
+
+#### Limitações
+
+- Cada contato guarda um telefone e um e-mail. O seletor nativo foi simulado no Playwright.
+
+#### Pendências
+
+- Confirmar o WebKit no GitHub Actions. O uso no D1 real depende da aplicação autorizada da migração `0002`.
+
+### 2026-11-30 — C8 — Plano
+
+- Em `public/js/contatos-importacao.js`, ler vCard e CSV no aparelho e normalizar telefones. Em `public/js/app.js`, `public/js/demo.js` e `public/css/app.css`, integrar seleção de arquivo, Contact Picker quando disponível, prévia com busca e comunidade, e progresso por lote. Incluir o módulo no cache de `public/sw.js`.
+- Em `functions/api/[[route]].js` e numa migração nova, gravar até 200 por chamada com deduplicação indexada e proteger reenvios de lote. Documentar o uso e o orçamento no README e em `docs/DESEMPENHO.md`.
+- Aceite: até 2.000 contatos por importação, nenhum envio antes da confirmação, repetidos por telefone desmarcados, origem importação e gravação em D1 local. Cobrir lote, limites, repetidos e leituras na API e exercitar vCard e CSV na tela em claro e escuro.
+
 ### 2026-11-29 — C7 — Relatório
 
 #### Produzido

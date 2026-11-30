@@ -42,6 +42,10 @@ A cópia de segurança é restrita ao desenvolvedor. `GET dev/copia` lê até 1 
 migração. Cada página de registros de `GET dev/copia?tabela=&depois_de=&limite=500` lê até 500 linhas pela chave
 primária e é solicitada sequencialmente.
 
+A importação usa `POST admin/contatos/importar`, com até 200 contatos por chamada e orçamento de
+410 linhas lidas. A prévia usa os contatos já carregados na tela. Cada gravação usa uma instrução
+atômica com consulta pelo índice de telefone normalizado e proteção contra reenvio.
+
 ## Percurso completo
 
 Login → área → agenda → inscritas → contatos → financeiro → agenda → áreas → Mulheres de Propósito → dia do encontro → Consultoria:

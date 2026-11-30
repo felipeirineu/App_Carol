@@ -232,7 +232,7 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
   const { token: sessao } = await api('POST', '/login', 200, { senha: senhaDev });
   const metadados = await api('GET', rota, 200, undefined, sessao);
   assert.deepEqual(metadados, {
-    ultima_migracao: '0001_inicial.sql',
+    ultima_migracao: '0002_importacao_contatos.sql',
     tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses'],
   });
   await api('POST', rota, 404, {}, sessao);
@@ -264,4 +264,55 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
     busca.set('depois_de', proximo_cursor);
   }
   assert.deepEqual(dados, esperados);
+});
+
+test('importa até 200 contatos por lote com repetidos indexados e reenvio seguro', async () => {
+  const rota = '/admin/contatos/importar';
+  await api('POST', rota, 401, { contatos: [] });
+  const contatos = Array.from({ length: 200 }, (_, i) => ({
+    nome: 'Contato fictício ' + i,
+    chave: randomUUID(),
+    telefone: '+55 (00) 90000-' + String(i).padStart(4, '0'),
+  }));
+  await api('POST', rota, 400, { contatos: [...contatos, contatos[0]] }, token);
+  await api('POST', rota, 400, { contatos, comunidade: 'desconhecida' }, token);
+  const antigo = await admin('POST', 'contatos', 201, {
+    nome: 'Contato fictício antigo', telefone: '(00) 90000-0000',
+  });
+  contatos[199] = { ...contatos[1], nome: 'Repetida no próprio lote' };
+
+  async function importar(lote, comunidade = null) {
+    const resposta = await fetch(origem + '/api' + rota, {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify({ contatos: lote, comunidade }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const resultado = await resposta.json();
+    assert.equal(resposta.status, 200, resultado.erro);
+    const linhas = resposta.headers.get('x-d1-linhas-lidas');
+    assert.match(linhas, /^\d+$/);
+    assert.ok(Number(linhas) <= 410, 'Leituras do lote: ' + linhas);
+    return resultado;
+  }
+  assert.deepEqual(await importar(contatos, 'proposito'), { importados: 198, repetidos: 2 });
+  assert.deepEqual(await importar(contatos, 'proposito'), { importados: 0, repetidos: 200 });
+  const ultimo = { nome: 'Contato fictício final', telefone: '+55 (00) 90000-0199', chave: randomUUID() };
+  assert.deepEqual(await importar([ultimo], 'proposito'), { importados: 1, repetidos: 0 });
+  assert.deepEqual(await importar([...contatos.slice(0, -1), ultimo], 'proposito'), { importados: 0, repetidos: 200 });
+
+  const semTelefone = [{ nome: 'Contato fictício por e-mail', email: 'caso@example.invalid', chave: randomUUID() }];
+  assert.deepEqual(await importar(semTelefone), { importados: 1, repetidos: 0 });
+  assert.deepEqual(await importar(semTelefone), { importados: 0, repetidos: 1 });
+
+  const simultaneo = [{ nome: 'Contato fictício simultâneo', telefone: '+55 (00) 90000-0222' }];
+  const [a, b] = await Promise.all([importar(simultaneo), importar(simultaneo)]);
+  assert.equal(a.importados + b.importados, 1);
+
+  const lista = await admin('GET', 'contatos', 200);
+  assert.equal(lista.find((c) => c.id === antigo.id).telefone, '(00) 90000-0000');
+  const salvo = lista.find((c) => c.telefone === '+5500900000001');
+  assert.equal(salvo.origem, 'importacao');
+  assert.equal(salvo.comunidade, 'proposito');
+  assert.equal(lista.find((c) => c.email === 'caso@example.invalid').comunidade, null);
 });
