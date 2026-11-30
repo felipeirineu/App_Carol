@@ -27,8 +27,9 @@ Você vai precisar de:
 2. No GitHub, abra o arquivo `database/migrations/0001_inicial.sql`, toque em **Raw** e copie **todo** o conteúdo.
 3. Cole no Console e toque em **Execute** (Executar).
 
-✅ Deu certo se: o console mostra sucesso e, na aba **Tables**, aparecem 6 tabelas:
-`contatos`, `eventos`, `inscricoes`, `interesses`, `lancamentos`, `locais`.
+✅ Deu certo se: o console mostra sucesso e, na aba **Tables**, aparecem 11 tabelas:
+`agenda_limites`, `anotacoes`, `contatos`, `evento_tarefas`, `eventos`, `inscricoes`, `interesses`,
+`lancamentos`, `locais`, `notificacoes_enviadas`, `push_inscricoes`.
 
 > Se der erro, não tente de novo: copie a mensagem e mande para o Claude.
 > Este é o único SQL colado à mão. As próximas mudanças no banco vão pelo GitHub (veja o fim deste guia).
