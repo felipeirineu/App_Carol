@@ -5,6 +5,12 @@
 
 ## Histórico
 
+### 2026-11-30 — C13 — Plano
+
+- Em `public/app/js/rascunhos.js`, guardar apenas as alterações elegíveis no `localStorage` após cerca de 400 ms. Separar registros por formulário e ID e distinguir criações vinculadas a um dia ou encontro. Remover rascunhos vencidos em sete dias e tolerar indisponibilidade de armazenamento.
+- Em `public/app/js/app.js`, integrar as folhas de criação e edição, preservar alterações ao fechar ou recarregar e limpar o rascunho após confirmação do salvamento. Em `public/app/css/app.css`, estilizar o aviso com **Continuar** e **Descartar**. Incluir o módulo no cache de `public/app/sw.js` e no comando de sintaxe de `package.json`.
+- Aceite em `tests/e2e/rascunhos.spec.js`. Exercitar evento novo, descarte, salvamento, anotação por ID e recarga em claro e escuro. Conferir expiração, fechamento antes da espera e armazenamento indisponível. Rodar `npm run check` e `npm run test:e2e`. A tarefa usa somente o armazenamento do aparelho.
+
 ### 2026-11-30 — C11 — Relatório
 
 #### Produzido
