@@ -564,9 +564,9 @@ async function painelInicio() {
     <div class="stats">
       <a class="stat" href="#/admin/agenda" style="text-decoration:none"><b>${futuros.length}</b><span>Próximos eventos</span></a>
       <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.contatos}</b><span>Contatos</span></a>
-      <div class="stat ${pendentes ? 'perigo' : ''}"><b>${pendentes}</b><span>Pagamentos pendentes</span></div>
+      <button class="stat ${pendentes ? 'perigo' : ''}" type="button" data-pagamentos="pendentes"><b>${pendentes}</b><span>Pagamentos pendentes</span></button>
       ${PARTE_PUBLICA ? `<a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.interesses}</b><span>Na espera da consultoria</span></a>`
-        : `<div class="stat ok"><b>${soma('pagas')}</b><span>Pagamentos recebidos</span></div>`}
+        : `<button class="stat ok" type="button" data-pagamentos="pagas"><b>${soma('pagas')}</b><span>Pagamentos recebidos</span></button>`}
     </div>
     ${prox ? `<section class="secao"><div class="secao-titulo"><h2>Próximo encontro</h2></div>
       ${cartaoEventoAdmin(prox)}</section>` : ''}
@@ -576,8 +576,24 @@ async function painelInicio() {
     </section>`,
   '');
   ligarCartoes(eventos);
+  app.querySelectorAll('[data-pagamentos]').forEach((b) => { b.onclick = () => pagamentosPorEvento(eventos, b.dataset.pagamentos); });
   $('#novo-ev').onclick = () => formEvento();
   $('#novo-ct').onclick = () => formContato(AREA ? { comunidade: AREA } : {});
+}
+
+// Toque em "Pagamentos pendentes/recebidos": eventos com essas inscrições, cada um levando aos detalhes
+// (onde ela confirma o pagamento). Usa as contagens que já vieram com os eventos: nenhuma leitura extra.
+function pagamentosPorEvento(eventos, campo) {
+  const pend = campo === 'pendentes';
+  const lista = eventos.filter((e) => Number(e[campo] || 0) > 0);
+  abrirSheet(`<h2>${pend ? 'Pagamentos pendentes' : 'Pagamentos recebidos'}</h2>
+    ${lista.length ? `<div class="lista">${lista.map((e) => `
+      <a class="item item-link" href="#/admin/evento/${e.id}" data-fechar>
+        <div class="corpo"><strong>${esc(e.titulo)}</strong><small>${dataCurta(e.data)}${e.hora ? ` às ${esc(e.hora)}` : ''}</small></div>
+        <span class="tag ${pend ? 'alerta' : 'ok'}">${Number(e[campo])}</span><span class="seta">${ic('seta', 'p')}</span>
+      </a>`).join('')}</div>
+      <p class="pequeno suave" style="margin-top:10px">${pend ? 'Toque no evento para ver quem falta pagar e confirmar o pagamento.' : 'Toque no evento para ver quem já pagou.'}</p>`
+    : `<p class="suave">${pend ? 'Nenhum pagamento pendente.' : 'Nenhum pagamento recebido ainda.'}</p>`}`);
 }
 
 // ----- agenda -----

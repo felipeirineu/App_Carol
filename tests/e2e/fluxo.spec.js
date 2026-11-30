@@ -437,3 +437,19 @@ test('botão de tema alterna claro e escuro e lembra a escolha', async ({ page }
   await page.getByRole('button', { name: 'Alternar modo claro e escuro' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
+
+test('cards de pagamentos do início da área abrem a lista por evento', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.getByRole('button', { name: /Pagamentos pendentes/ }).click();
+  const folha = page.getByRole('dialog');
+  await expect(folha.getByRole('heading', { name: 'Pagamentos pendentes' })).toBeVisible();
+  const evento = folha.locator('a.item').first();
+  await expect(evento).toBeVisible();
+  await evento.click();
+  await expect(page).toHaveURL(/#\/admin\/evento\/\d+$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
+  await page.getByRole('button', { name: /Pagamentos recebidos/ }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Pagamentos recebidos' })).toBeVisible();
+});
