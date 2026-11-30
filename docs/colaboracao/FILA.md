@@ -9,6 +9,8 @@
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
+**Regra do Felipe (30/11): toda novidade no app vem com o link da prévia.** Ao publicar algo visível, o Claude atualiza as prévias e manda os links: app (modo demonstração) https://claude.ai/artifact/74GvPL2nwDbbimPt3EMnWZ e landing https://claude.ai/artifact/TK1oQSnd5JrM3pbS253seu.
+
 **Verificação automática de hora em hora: desligada por enquanto** (decisão do Felipe, 29/11). O Claude confere os PRs quando o Felipe pedir.
 
 ## Como funciona

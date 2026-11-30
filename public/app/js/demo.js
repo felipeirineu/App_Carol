@@ -3,7 +3,7 @@ import { CHECKLIST_PADRAO, SEM_CHECKLIST } from './checklist.js';
 
 // Modo demonstração: imita a API usando o armazenamento do próprio aparelho.
 // É usado automaticamente quando o app roda sem o backend Cloudflare (ex.: prévia).
-const CHAVE = 'carol-demo-v4';
+const CHAVE = 'carol-demo-v5';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function hoje(mais = 0) {
