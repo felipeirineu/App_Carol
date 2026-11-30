@@ -9,7 +9,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v25';
+const VERSAO_APP = 'carol-v26';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -625,6 +625,7 @@ function ligarCartoes(eventos) {
 }
 
 let verAntigos = false;
+let calendarioVoltaParaAgenda = false; // calendário aberto pela Agenda: o "‹" volta para a Agenda da mesma área
 let antigosAntes = null; // quantos "já aconteceram" havia antes de tocar em "Ver eventos mais antigos"
 async function painelAgenda() {
   const eventos = (await api('GET', verAntigos ? 'admin/eventos?desde=2000-01-01' : 'admin/eventos')).filter(daArea);
@@ -640,9 +641,11 @@ async function painelAgenda() {
       return `<p class="pequeno suave secao" id="aviso-antigos" style="text-align:center">${novos === 0 ? 'Não há eventos mais antigos.'
         : novos > 0 ? `Mais ${novos} evento${novos > 1 ? 's' : ''} antigo${novos > 1 ? 's' : ''} em "Já aconteceram".` : 'Mostrando todos os eventos.'}</p>`;
     })() : '<button class="btn sec bloco secao" id="ver-antigos">Ver eventos mais antigos</button>'}`,
-  `<button class="btn mini" id="novo-ev">${ic('mais')}Novo</button>`);
+  `<div class="acoes-topo"><a class="btn mini sec" href="#/admin/calendario" id="ir-calendario">${ic('calendario')}Calendário</a>
+    <button class="btn mini" id="novo-ev">${ic('mais')}Novo</button></div>`);
   ligarCartoes(eventos);
   $('#novo-ev').onclick = () => formEvento();
+  $('#ir-calendario').onclick = () => { calendarioVoltaParaAgenda = true; };
   $('#ver-antigos')?.addEventListener('click', () => { verAntigos = true; antigosAntes = passados.length; rotear(); });
 }
 
@@ -1448,7 +1451,7 @@ async function painelCalendario() {
   }).join('');
   app.innerHTML = `
     ${avisoDemo()}
-    <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
+    ${calendarioVoltaParaAgenda ? `<a class="voltar" href="#/admin/agenda">${ic('voltar')}Agenda</a>` : `<a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>`}
     <div class="topo-painel"><h1>Calendário</h1></div>
     <section class="card calendario-mes" aria-labelledby="calendario-titulo">
       <div class="seletor-ano">
@@ -1919,6 +1922,7 @@ async function rotear() {
   const mesmaTela = location.hash === telaDesenhada;
   const rolagem = scrollY;
   telaDesenhada = location.hash;
+  if (!/^#\/admin\/calendario/.test(location.hash)) calendarioVoltaParaAgenda = false;
 
   app.classList.remove('com-abas');
   const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -1950,7 +1954,8 @@ async function rotear() {
           diaCalendario = c;
           history.replaceState(history.state, '', '#/admin/calendario');
         }
-        definirArea(null); await painelCalendario();
+        if (!calendarioVoltaParaAgenda) definirArea(null);
+        await painelCalendario();
       }
       else if (b === 'contatos') await painelContatos();
       else if (b === 'locais') await painelLocais();

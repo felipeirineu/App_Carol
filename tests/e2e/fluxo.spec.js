@@ -538,3 +538,17 @@ test('ver eventos mais antigos troca o botão por um aviso do resultado', async 
   await expect(page.getByRole('button', { name: 'Ver eventos mais antigos' })).toHaveCount(0);
   await expect(page.locator('#aviso-antigos')).toHaveText(/Não há eventos mais antigos\.|Mais \d+ eventos? antigos? em "Já aconteceram"\./);
 });
+
+test('agenda tem atalho para o calendário, que volta para a agenda da mesma área', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.locator('.abas a', { hasText: 'Agenda' }).click();
+  await page.getByRole('link', { name: 'Calendário' }).click();
+  await expect(page.getByRole('heading', { name: 'Calendário' })).toBeVisible();
+  await page.getByRole('link', { name: 'Agenda' }).click();
+  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
+  await expect(page.locator('.chip-area')).toHaveText('Prósperas');
+  const cabe = await page.locator('.topo-painel').evaluate((el) => el.scrollWidth <= el.clientWidth);
+  expect(cabe).toBe(true);
+});
