@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C11** (notificações). Depois, **C12** (área da participante). Aprovadas pelo Felipe em 30/11. C1 a C10 publicadas (PRs #1 a #10; a `0002_anotacoes.sql` da C10 foi incorporada à `0001`). **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
+`VEZ: CODEX` — **C11** (notificações). Depois, **C12** (área da participante) e **C13** (rascunho automático). Aprovadas pelo Felipe em 30/11. C1 a C10 publicadas (PRs #1 a #10; a `0002_anotacoes.sql` da C10 foi incorporada à `0001`). **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -194,3 +194,17 @@ Para quem se inscreve pela agenda pública (C9). **Só funciona com a agenda lig
 
 Aceite: testes da API (token válido/inválido/desativado, nada de telefone na resposta, fotos com limite e cache, orçamento), de tela (inscrever → link → página antes e depois do evento, fotos levando ao Instagram, agenda no fim), claro e escuro, iPhone e Android.
 
+
+### C13 — Rascunho automático dos formulários (depois da C12)
+
+Aprovada pelo Felipe em 30/11. Hoje, se a Carol fechar uma janela (X, toque fora, voltar) ou sair do app no meio de um formulário, perde o que preencheu.
+
+- **Onde:** todos os formulários que abrem em folha e criam ou editam algo: evento, anotação, contato, local, lançamento, inscrição manual. Botões de confirmação ("Sim, apagar") e o login ficam de fora.
+- **Como:** enquanto ela digita (evento `input`, com espera de ~400 ms), guardar os campos no `localStorage` com a chave `carol-rascunho:<formulário>:<id ou "novo">`. Nada vai para o servidor (não gasta cota). Se o `localStorage` falhar (modo privado), o app segue normal, sem rascunho.
+- **Ao reabrir o mesmo formulário com rascunho:** aviso discreto no topo da folha: "Você tinha um rascunho de <há quanto tempo>. **Continuar** · **Descartar**". Continuar preenche os campos; Descartar apaga.
+- **Apaga o rascunho:** ao salvar com sucesso, ao descartar e depois de 7 dias.
+- **Fechar com coisa preenchida:** fecha normalmente (sem pergunta) e o rascunho fica guardado; um toast curto avisa "Rascunho guardado".
+- **Não guardar:** senhas, arquivos (fotos, importação de contatos) e campos ocultos.
+- Funções genéricas (`ligarRascunho(form, chave)`), sem copiar código em cada tela.
+
+Aceite: testes de tela para evento novo (preencher → fechar pelo X → reabrir → Continuar restaura; Descartar limpa; salvar apaga o rascunho), anotação editada (rascunho por id) e recarregar a página no meio do preenchimento; claro e escuro, iPhone e Android.
