@@ -24,7 +24,7 @@ async function entrar(page, senha = 'demo') {
 test('primeiro acesso mostra o presente e leva ao login', async ({ page }) => {
   await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Parabéns, Carol!' })).toBeVisible();
-  await page.getByRole('link', { name: 'Abrir meu app' }).click();
+  await page.getByRole('link', { name: /Abrir (meu app|aqui mesmo)/ }).click();
   await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
   await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
@@ -583,4 +583,36 @@ test('login: mostrar/ocultar a senha e ajuda para quem esqueceu', async ({ page 
   await expect(page.getByRole('dialog').getByText('fale com o Felipe', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Entendi' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('primeira entrada: Palavra do dia e depois o tour guiado, que não volta a aparecer', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app/#/admin');
+  await page.getByLabel('Senha', { exact: true }).fill('demo');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Amém' }).click();
+  const tour = page.locator('#tour');
+  await expect(tour.getByRole('heading', { name: 'Bem-vinda ao seu app!' })).toBeVisible();
+  for (let i = 0; i < 5; i++) await tour.getByRole('button', { name: 'Próximo' }).click();
+  await expect(tour.getByRole('heading', { name: 'Dicas rápidas' })).toBeVisible();
+  await tour.getByRole('button', { name: 'Começar' }).click();
+  await expect(tour).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.locator('#tour')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Como usar o app' }).click();
+  await expect(tour.getByRole('heading', { name: 'Bem-vinda ao seu app!' })).toBeVisible();
+  await tour.getByRole('button', { name: 'Pular' }).click();
+  await expect(tour).toHaveCount(0);
+});
+
+test('tela de presente e login ensinam a instalar quando o app não está instalado', async ({ page }) => {
+  await page.goto('/app/');
+  await expect(page.getByRole('heading', { name: 'Parabéns, Carol!' })).toBeVisible();
+  await expect(page.getByText('Primeiro, coloque o app na tela de início')).toBeVisible();
+  await expect(page.getByText('Adicionar à tela inicial')).toBeVisible();
+  await page.getByRole('link', { name: 'Abrir aqui mesmo' }).click();
+  await expect(page.getByText('Instale o app no seu celular')).toBeVisible();
 });

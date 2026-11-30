@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v29';
+const VERSAO_APP = 'carol-v30';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -232,10 +232,13 @@ function guardarRascunhoDaFolha() {
   if (rascunhoDaFolha?.fechar()) toast('Rascunho guardado');
   rascunhoDaFolha = undefined;
 }
+let depoisDaFolha = null; // ação única ao fechar a folha atual (ex.: tour depois da Palavra do dia)
 function fecharSheet() {
   guardarRascunhoDaFolha();
+  const tinhaFolha = $('#sheet-root').childElementCount > 0;
   $('#sheet-root').innerHTML = '';
   soltarFundo();
+  if (tinhaFolha && depoisDaFolha) { const acao = depoisDaFolha; depoisDaFolha = null; acao(); }
 }
 addEventListener('pagehide', () => rascunhoDaFolha?.gravar());
 document.addEventListener('visibilitychange', () => {
@@ -314,14 +317,25 @@ function estaInstalado() { return matchMedia('(display-mode: standalone)').match
 let promptInstalar = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalar = e; });
 
-function blocoInstalar() {
+// Instruções para instalar o app na tela de início (some quando o app já está instalado).
+function passosInstalar() {
+  if (ehIOS()) return `<ol>
+      <li>Abra este endereço no <b>Safari</b> (se abriu pelo WhatsApp ou Instagram, toque em "Abrir no Safari").</li>
+      <li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima). Se não aparecer, toque antes em <b>•••</b>.</li>
+      <li>Role a lista e toque em <b>Adicionar à Tela de Início</b>. Deixe ligado <b>Abrir como App Web</b>, se aparecer.</li>
+      <li>Toque em <b>Adicionar</b> e abra o app pelo ícone com a sua foto.</li>
+    </ol>`;
+  return `<ol>
+      <li>No <b>Chrome</b>, toque no menu <b>⋮</b> (três pontinhos).</li>
+      <li>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li>
+      <li>Abra o app pelo ícone com a sua foto.</li>
+    </ol>`;
+}
+function blocoInstalar(titulo = 'Instale o app no seu celular') {
   if (estaInstalado()) return '';
-  const passos = ehIOS()
-    ? '<ol><li>Toque no botão <b>Compartilhar</b> (quadrado com a seta ⬆️) do Safari</li><li>Escolha <b>Adicionar à Tela de Início</b></li><li>Toque em <b>Adicionar</b>. Pronto!</li></ol>'
-    : '<ol><li>No Chrome, toque no menu <b>⋮</b></li><li>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b></li></ol>';
   return `<div class="card instalar pilha">
-    <strong>📲 Instale o app no seu celular</strong>
-    ${promptInstalar ? '<button class="btn bloco" id="btn-instalar">Instalar agora</button>' : passos}
+    <strong class="instalar-titulo">${ic('baixar')}${esc(titulo)}</strong>
+    ${promptInstalar ? '<button class="btn bloco" id="btn-instalar" type="button">Instalar agora</button>' : passosInstalar()}
   </div>`;
 }
 function ligarInstalar() {
@@ -517,9 +531,11 @@ function telaPresente() {
         <div>✨ <b>Consultoria</b>: um espaço reservado para o que vem aí</div>
         <div>👭 Contatos, 📍 locais e 💰 financeiro</div>
       </div>
-      <a class="btn" href="#/admin" id="abrir-app">Abrir meu app</a>
+      ${estaInstalado() ? '' : `<div class="presente-instalar">${blocoInstalar('Primeiro, coloque o app na tela de início')}</div>`}
+      <a class="btn" href="#/admin" id="abrir-app">${estaInstalado() ? 'Abrir meu app' : 'Abrir aqui mesmo'}</a>
     </div>`;
   $('#abrir-app').onclick = presente.marcar;
+  ligarInstalar();
   const emojis = ['💛', '✨', '🌸', '🎉', '☕', '🤍'];
   for (let i = 0; i < 36; i++) {
     const s = document.createElement('span');
@@ -576,7 +592,9 @@ function telaLogin() {
       <button class="btn bloco">Entrar</button>
       <button type="button" class="btn-texto" id="esqueci-senha">Esqueci a senha</button>
       ${MODO_DEMO ? '<p class="suave pequeno">Demonstração: qualquer senha entra.</p>' : ''}
-    </form>`;
+    </form>
+    ${estaInstalado() ? '' : `<section class="secao">${blocoInstalar()}</section>`}`;
+  ligarInstalar();
   const f = $('#f-login');
   const campoSenha = $('#senha-login');
   const verSenha = $('#ver-senha');
@@ -1404,6 +1422,7 @@ async function painelAreas() {
       </div>
       <div id="controles-push" hidden></div>
       <button class="btn perigo bloco" id="sair">${ic('sair')}Sair</button>
+      <button class="link-discreto" type="button" id="ver-tour">Como usar o app</button>
       ${acessoDev ? `<div class="lista"><a class="item item-dev" href="#/dev">Desenvolvedor${ic('seta', 'p')}</a></div>` : ''}
     </section>`;
   ligarDemo();
@@ -1418,7 +1437,78 @@ async function painelAreas() {
   };
   $('#abrir-palavra').onclick = mostrarPalavra;
   $('#tema').onclick = alternarTema;
-  if (palavraVista.get() !== hojeISO()) mostrarPalavra();
+  $('#ver-tour').onclick = () => iniciarTour();
+  // Primeira entrada neste aparelho: Palavra do dia (se for a primeira do dia) e depois o tour guiado.
+  const querTour = !tourVisto.get() && !navigator.webdriver;
+  if (palavraVista.get() !== hojeISO()) {
+    mostrarPalavra();
+    if (querTour) depoisDaFolha = () => { if (location.hash === '#/admin') setTimeout(iniciarTour, 250); };
+  } else if (querTour) setTimeout(iniciarTour, 300);
+}
+
+// ----- Tour guiado (primeira entrada) -----
+const tourVisto = {
+  mem: false,
+  get: () => { try { return localStorage.getItem('carol-tour-visto') === '1'; } catch (e) { return tourVisto.mem; } },
+  marcar: () => { tourVisto.mem = true; try { localStorage.setItem('carol-tour-visto', '1'); } catch (e) { /* ok */ } },
+};
+const PASSOS_TOUR = [
+  { alvo: '.hero', titulo: 'Bem-vinda ao seu app!', texto: 'Vou te mostrar rapidinho como ele funciona. Leva menos de um minuto.' },
+  { alvo: '#abrir-palavra', titulo: 'Palavra de hoje', texto: 'Todo dia uma frase nova da Bíblia. Toque para ler de novo, copiar ou mandar no WhatsApp.' },
+  { alvo: '.areas', titulo: 'Suas áreas', texto: 'Toque em uma área para ver a agenda, as inscritas, os pagamentos, os contatos e o financeiro dela.' },
+  { alvo: 'a[href="#/admin/calendario"]', titulo: 'Calendário', texto: 'Todos os encontros num só lugar. Toque em um dia para anotar um lembrete.' },
+  { alvo: '#tema', titulo: 'Claro ou escuro', texto: 'Escolha o visual mais confortável para os seus olhos.' },
+  { alvo: null, titulo: 'Dicas rápidas', texto: 'A seta ‹ no alto volta para a tela anterior. O X fecha as janelas. Se fechar sem salvar, o app guarda um rascunho para você continuar depois.' },
+];
+function iniciarTour() {
+  if (!$('#tema')) return; // só na tela das áreas
+  fecharTour();
+  let i = 0;
+  const raiz = document.createElement('div');
+  raiz.id = 'tour';
+  raiz.innerHTML = `<div class="tour-fundo"></div><div class="tour-cartao" role="dialog" aria-modal="true" aria-labelledby="tour-titulo">
+      <span class="tour-passo pequeno suave"></span>
+      <h2 id="tour-titulo"></h2>
+      <p class="tour-texto"></p>
+      <div class="linha-btns"><button class="btn sec" type="button" id="tour-pular">Pular</button>
+        <button class="btn" type="button" id="tour-proximo">Próximo</button></div>
+    </div>`;
+  document.body.append(raiz);
+  travarFundo();
+  const mostrar = () => {
+    const passo = PASSOS_TOUR[i];
+    document.querySelectorAll('.tour-destaque').forEach((el) => el.classList.remove('tour-destaque'));
+    const alvo = passo.alvo && $(passo.alvo);
+    if (alvo) {
+      // Rola até o destaque ficar no terço de cima, acima do cartão do tour.
+      soltarFundo();
+      scrollTo(0, Math.max(0, alvo.getBoundingClientRect().top + scrollY - innerHeight * 0.16));
+      travarFundo();
+      alvo.classList.add('tour-destaque');
+    }
+    // Destaque na metade de baixo (a página não rola mais): o cartão vai para o alto da tela.
+    const caixa = alvo?.getBoundingClientRect();
+    $('.tour-cartao', raiz).classList.toggle('no-alto', Boolean(caixa && caixa.bottom > innerHeight * 0.55));
+    $('.tour-passo', raiz).textContent = `${i + 1} de ${PASSOS_TOUR.length}`;
+    $('#tour-titulo', raiz).textContent = passo.titulo;
+    $('.tour-texto', raiz).textContent = passo.texto;
+    const ultimo = i === PASSOS_TOUR.length - 1;
+    $('#tour-proximo', raiz).textContent = ultimo ? 'Começar' : 'Próximo';
+    $('#tour-pular', raiz).hidden = ultimo;
+    $('#tour-proximo', raiz).focus();
+  };
+  $('#tour-proximo', raiz).onclick = () => { if (++i < PASSOS_TOUR.length) mostrar(); else fecharTour(); };
+  $('#tour-pular', raiz).onclick = fecharTour;
+  mostrar();
+}
+function fecharTour() {
+  const raiz = $('#tour');
+  if (!raiz) return;
+  tourVisto.marcar();
+  document.querySelectorAll('.tour-destaque').forEach((el) => el.classList.remove('tour-destaque'));
+  raiz.remove();
+  soltarFundo();
+  scrollTo(0, 0);
 }
 
 // Tema claro/escuro: segue o iPhone até a Carol tocar no botão; a escolha fica guardada no aparelho.
@@ -1986,7 +2076,9 @@ function formInteresse(i = {}) {
 // ================= roteador =================
 let telaDesenhada = null; // redesenhar a mesma tela (depois de salvar algo) mantém a rolagem
 async function rotear() {
+  depoisDaFolha = null;
   fecharSheet();
+  fecharTour();
   const mesmaTela = location.hash === telaDesenhada;
   const rolagem = scrollY;
   telaDesenhada = location.hash;
