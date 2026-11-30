@@ -101,12 +101,12 @@ a { color: var(--vinho); }
 /* Seletor discreto de claro e escuro (canto superior direito) */
 .tema {
   position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(12px, env(safe-area-inset-right, 0px));
-  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--linha); background: var(--papel);
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linha); background: var(--papel);
   color: var(--suave); display: grid; place-items: center; cursor: pointer; padding: 0;
 }
 .tema:hover { color: var(--texto); }
 .tema:focus-visible { outline: 2px solid var(--vinho); outline-offset: 2px; }
-.tema svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tema svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tema .lua { display: none; }
 :root[data-theme="dark"] .tema .sol { display: none; }
 :root[data-theme="dark"] .tema .lua { display: block; }
@@ -145,3 +145,10 @@ a { color: var(--vinho); }
 /* Política de privacidade: respiro entre os blocos do texto */
 .agenda-cartao h2 + p { margin-top: 6px; }
 .agenda-cartao p + h2 { margin-top: 22px; }
+
+/* Lista de encontros: o espaço entre cartões empilhados não vale dentro da grade
+   (senão o 2º e o 3º cartão começam mais abaixo que o 1º). */
+.projetos .agenda-cartao { margin-top: 0; }
+
+/* Alvos de toque de pelo menos 44 px nos links soltos (voltar e rodapé). */
+.pagina nav a, .rodape a { display: inline-flex; align-items: center; min-height: 44px; }

@@ -95,7 +95,7 @@ async function montarInscricao(box, evento, sitekey) {
   box.innerHTML = `<h2>Inscrição</h2>
     <form class="agenda-form">
       <label>Seu nome<input name="nome" required maxlength="120" autocomplete="name"></label>
-      <label>WhatsApp<input name="telefone" required type="tel" maxlength="40" autocomplete="tel"></label>
+      <label>WhatsApp<input name="telefone" required type="tel" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="(DDD) 99999-9999"></label>
       <label class="agenda-consentimento"><input name="consentimento" type="checkbox" required>
         <span>Li e concordo com a <a href="/privacidade/" target="_blank" rel="noopener">política de privacidade</a></span>
       </label>
@@ -106,13 +106,17 @@ async function montarInscricao(box, evento, sitekey) {
   const form = box.querySelector('form');
   const botao = form.querySelector('button');
   const status = box.querySelector('#agenda-status');
+  const DICA = 'Confirme a verificação acima para liberar o botão.';
   let token = '';
   let enviando = false;
   let inscrito = false;
   let widget;
+  status.textContent = DICA;
   const definirToken = (novo) => {
     token = novo;
     botao.disabled = enviando || !token;
+    if (token && status.textContent === DICA) status.textContent = '';
+    else if (!token && !enviando && !status.textContent) status.textContent = DICA;
   };
   try {
     await carregarTurnstile();
