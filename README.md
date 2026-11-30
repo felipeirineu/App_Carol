@@ -27,7 +27,7 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 4. **Mulheres de Propósito**: a comunidade online e gratuita, com data certa às segundas (hoje toda semana; a ideia é passar a ser de 15 em 15 dias: veja `PROPOSITO` em `public/app/js/app.js`). O app mostra os próximos encontros sozinho; em cada um dá para anotar o tema, o link da reunião, marcar presenças e mandar o lembrete no WhatsApp.
 5. **Consultoria**: "Em breve". Só uma lista de interessadas, sem cobrança.
 
-**Checklist de cada evento:** todo evento novo do Mais perto de Deus, da Prósperas e da Conexão nasce com 19 itens
+**Checklist de cada evento:** todo evento novo do Mais perto de Deus, da Prósperas e da Conexão nasce com 16 itens
 em ordem (planejamento, divulgação, preparação e depois do encontro), da definição do tema à mensagem de agradecimento
 (lista em `public/app/js/checklist.js`). Em **Detalhes** do evento, um toque marca o item; em **Editar**, a
 Carol acrescenta ou apaga itens daquele evento. O cartão da agenda mostra o andamento (ex.: "Checklist 3/7").

@@ -8,19 +8,16 @@ export const CHECKLIST_PADRAO = [
   'Confirmar horário',
   'Convidar ministrantes e louvor',
   'Fechar o café ou buffet',
-  'Lançar os custos no financeiro',
   // Divulgação
   'Criar a arte do convite',
   'Postar no Instagram',
   'Enviar convite nos grupos de WhatsApp',
-  'Conferir inscrições e pagamentos',
   // Preparação
   'Definir roteiro',
   'Decoração',
   'Brindes e lembrancinhas',
   'Som, microfone e playlist',
   'Combinar fotos e vídeo',
-  'Organizar a equipe de apoio',
   'Enviar lembrete (véspera)',
   // Depois do encontro
   'Postar as fotos de "como foi"',
