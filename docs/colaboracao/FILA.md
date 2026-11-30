@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: FELIPE` — **fila vazia.** C1 a C9 publicadas pelo Claude (PRs #1 a #9). Agenda pública pronta, **desligada** (`AGENDA_PUBLICA = "false"` no `wrangler.toml`) até o Felipe autorizar. **Prazo: aniversário da Carol em 05/12.**
+`VEZ: CODEX` — **C10** (calendário com anotações). Depois, **C11** (notificações). Aprovadas pelo Felipe em 30/11. C1 a C9 publicadas (PRs #1 a #9). **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -140,4 +140,36 @@ Hoje `/agenda/` é uma página "em breve" (`public/agenda/index.html`). A parte 
 - `PARTE_PUBLICA` do app pode ser removida depois que a `/agenda/` cobrir tudo.
 
 Aceite: testes da API (inscrição com e sem Turnstile válido, limite, vagas, evento não publicado = 404) e testes de tela da agenda, do evento e da inscrição, claro e escuro. **Ligar em produção é decisão do Felipe.**
+
+## Aprovadas em 30/11 (2)
+
+### C10 — Calendário com anotações
+
+Um calendário do mês para a Carol, no estilo do app Calendário do iPhone, com anotações por dia.
+
+- **Onde:** na tela das áreas (`painelAreas`), um botão "Calendário" junto de "Locais dos eventos", abrindo `#/admin/calendario` (fora do filtro de área: mostra tudo).
+- **Mês:** grade de 7 colunas (domingo a sábado), setas para mês anterior e seguinte, hoje destacado. Cada dia mostra **pontinhos** com a cor de cada área que tem algo nele: eventos (rosé, dourado, terracota), encontros da **Mulheres de Propósito** (roxo: os gerados por `proximosEncontros` e os salvos) e anotações (cinza ou a cor de destaque).
+- **Dia selecionado:** lista do que há no dia (eventos levam para **Detalhes**, encontro de segunda leva para `#/admin/proposito/AAAA-MM-DD`) e botão **"+ Anotação"**: título (obrigatório), hora (opcional), texto (opcional) e **lembrete** (`nenhum`, `na hora`, `1 hora antes`, `1 dia antes`, guardado em minutos: `null`, 0, 60, 1440). Tocar numa anotação abre para editar ou apagar.
+- **Banco:** migração nova `0002_anotacoes.sql` (o Claude incorpora à `0001` se o banco real ainda não existir): tabela `anotacoes (id, data, hora, titulo, texto, lembrete_minutos, criado_em)` e índice em `data`. Rotas: CRUD genérico de `anotacoes` com **GET só por janela** (`?desde=&ate=`, obrigatório, no máximo 62 dias).
+- **Leitura:** um mês = eventos da janela (`admin/eventos?desde=&ate=`, já existe) + anotações da janela. Orçamento: anotações do mês ≤ 200 linhas lidas (acrescentar em `tests/api-orcamento.test.js` e `docs/DESEMPENHO.md`).
+- **Modo demonstração:** algumas anotações de exemplo marcadas "(exemplo)".
+
+Aceite: testes da API (janela obrigatória, CRUD, orçamento) e de tela (navegar meses, pontinhos, criar/editar/apagar anotação, abrir evento a partir do dia), claro e escuro, no iPhone.
+
+### C11 — Notificações no iPhone (Web Push)
+
+Notificações do app instalado para compromissos e proximidade de eventos. **Desligado por padrão; ligar é decisão do Felipe.**
+
+- **Referência:** o app da Brigaderia (repositório público `felipeirineu/brigaderia-amor-zeloso`) já tem Web Push com VAPID e agendador (`worker/push-*`, `worker/push-scheduler.ts`, `docs/FASE_R6_LEMBRETES.md`, workflow "Ativar lembretes (manual)"). Adapte a ideia; não copie sem entender.
+- **No app:** em `#/admin` (tela das áreas) ou na área do desenvolvedor, um botão "Ativar notificações" que só aparece quando o aparelho suporta (`'PushManager' in window` e app instalado: `display-mode: standalone`). No iPhone, explicar que é preciso **instalar na tela inicial** (iOS 16.4+). O pedido de permissão só acontece no toque. Botão para desativar.
+- **Banco:** migração nova com `push_inscricoes` (endpoint único, chaves, papel, criado_em) e `notificacoes_enviadas` (chave única por aviso, para nunca repetir). Rotas `POST/DELETE /api/admin/push`.
+- **Agendador:** Pages Functions não têm cron, então um **Worker separado** em `agendador/` (com `wrangler.toml` próprio, mesmo D1, Cron Trigger a cada 15 min) escolhe e envia os avisos. Publicação por **workflow manual** no GitHub (como a C7), com segredos `VAPID_PUBLICA`/`VAPID_PRIVADA` cadastrados pelo Felipe. Nenhum segredo ou deploy feito pelo agente.
+- **Avisos (fuso America/Sao_Paulo):**
+  1. Evento (Mais perto de Deus, Prósperas, Conexão): no dia anterior às 9h e 2 horas antes.
+  2. Anotação com lembrete (C10): no horário pedido.
+  3. Mulheres de Propósito: na segunda às 18h, "Hoje às 20h tem encontro. Envie o lembrete no WhatsApp", abrindo a tela do encontro.
+- **Cota:** cada rodada lê só a janela das próximas horas com índice; `notificacoes_enviadas` garante que nada se repete; orçamento por rodada (≤ 300 linhas) com teste. 96 rodadas por dia ficam dentro do plano gratuito.
+- **Visual e textos:** curtos, em português, sem emojis no título.
+
+Aceite: testes da cifragem do payload, da escolha dos avisos com relógio fixo (incluindo virada de dia e horário de verão inexistente), da idempotência e do orçamento; teste de tela do botão (aparece só quando suportado); guia passo a passo em `docs/PUBLICAR.md` para o Felipe gerar as chaves e publicar o agendador.
 
