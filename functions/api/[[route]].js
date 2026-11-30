@@ -1,3 +1,5 @@
+import { agendaPublica } from '../_lib/agenda.js';
+import { telefoneImportacao } from '../_lib/telefone.js';
 import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from '../../public/app/js/contatos-importacao.js';
 
 // API do app (Cloudflare Pages Functions + D1).
@@ -28,12 +30,17 @@ function medir(db) {
   const total = { linhas: 0 };
   const conta = (r) => { total.linhas += r?.meta?.rows_read || 0; return r; };
   const stmt = (st) => ({
+    original: st,
     bind: (...a) => stmt(st.bind(...a)),
     all: async () => conta(await st.all()),
     first: async () => (conta(await st.all()).results || [])[0] ?? null,
     run: async () => conta(await st.run()),
   });
-  return { db: { prepare: (sql) => stmt(db.prepare(sql)) }, total };
+  const medido = {
+    prepare: (sql) => stmt(db.prepare(sql)),
+    batch: async (pedidos) => (await db.batch(pedidos.map(({ original }) => original))).map(conta),
+  };
+  return { db: medido, total };
 }
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,7 +56,9 @@ export async function onRequest(ctx) {
   const resposta = await rotear({ ...ctx, env: { ...ctx.env, DB: db } });
   resposta.headers.set('x-d1-linhas-lidas', String(total.linhas));
   const [area] = [].concat(ctx.params.route || []);
-  if (area === 'login' || area === 'dev') resposta.headers.set('cache-control', 'no-store');
+  if (area === 'login' || area === 'dev' || (area === 'public' && !resposta.headers.has('cache-control'))) {
+    resposta.headers.set('cache-control', 'no-store');
+  }
   return resposta;
 }
 
@@ -61,7 +70,13 @@ async function rotear({ request, env, params }) {
 
     if (partes[0] === 'saude') return json({ ok: true });
     if (partes[0] === 'login' && metodo === 'POST') return login(env, corpo);
-    if (partes[0] === 'public') return publico(env, metodo, partes.slice(1), corpo);
+    if (partes[0] === 'public') {
+      try {
+        return await agendaPublica(env, request, partes.slice(1), corpo);
+      } catch {
+        return erro('A agenda está temporariamente indisponível. Tente novamente.', 503);
+      }
+    }
     if (partes[0] === 'admin' || partes[0] === 'dev') {
       const busca = new URL(request.url).searchParams;
       const papel = await papelDaSessao(env, request);
@@ -157,7 +172,7 @@ async function copiaSeguranca(db, busca) {
   return json({ registros, proximo_cursor: registros.length === Number(limite) ? registros.at(-1).id : null });
 }
 
-// ---------- público ----------
+// ---------- eventos do painel ----------
 const SELECT_EVENTO = `SELECT e.*, l.nome AS local_nome, l.endereco AS local_endereco,
   l.cidade AS local_cidade, l.maps_url AS local_maps_url,
   (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas,
@@ -165,57 +180,6 @@ const SELECT_EVENTO = `SELECT e.*, l.nome AS local_nome, l.endereco AS local_end
   (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS pagas
   FROM eventos e LEFT JOIN locais l ON l.id = e.local_id`;
 
-async function publico(env, metodo, [rec, id], corpo) {
-  const db = env.DB;
-  if (rec === 'eventos' && metodo === 'GET' && !id) {
-    const { results } = await db.prepare(
-      `${SELECT_EVENTO} WHERE e.publicado = 1 AND e.data >= date('now','-1 day') ORDER BY e.data, e.hora`).all();
-    return json(results);
-  }
-  if (rec === 'eventos' && metodo === 'GET' && id) {
-    const ev = await db.prepare(`${SELECT_EVENTO} WHERE e.slug = ? AND e.publicado = 1`).bind(id).first();
-    return ev ? json(ev) : erro('Evento não encontrado.', 404);
-  }
-  if (rec === 'inscricoes' && metodo === 'POST') {
-    const nome = (corpo.nome || '').trim();
-    const telefone = (corpo.telefone || '').trim();
-    if (!nome || !telefone) return erro('Informe nome e WhatsApp.');
-    const ev = await db.prepare('SELECT * FROM eventos WHERE slug = ? AND publicado = 1').bind(corpo.slug || '').first();
-    if (!ev) return erro('Evento não encontrado.', 404);
-    if (ev.vagas) {
-      const { n } = await db.prepare(
-        "SELECT COUNT(*) AS n FROM inscricoes WHERE evento_id = ? AND status != 'cancelado'").bind(ev.id).first();
-      if (n >= ev.vagas) return erro('As vagas deste evento esgotaram.');
-    }
-    let contato = await db.prepare('SELECT id FROM contatos WHERE telefone = ?').bind(telefone).first();
-    if (!contato) {
-      contato = await db.prepare(
-        "INSERT INTO contatos (nome, telefone, comunidade, origem) VALUES (?, ?, ?, 'inscricao') RETURNING id")
-        .bind(nome, telefone, ev.comunidade).first();
-    }
-    const insc = await db.prepare(
-      'INSERT INTO inscricoes (evento_id, contato_id, nome, telefone, status, valor) VALUES (?, ?, ?, ?, ?, ?) RETURNING *')
-      .bind(ev.id, contato.id, nome, telefone, Number(ev.valor) > 0 ? 'pendente' : 'confirmado', ev.valor || 0).first();
-    return json({ inscricao: insc, pagamento: { link_hotmart: ev.link_hotmart, pix_chave: ev.pix_chave, valor: ev.valor } }, 201);
-  }
-  if (rec === 'interesses' && metodo === 'POST') {
-    const nome = (corpo.nome || '').trim();
-    if (!nome) return erro('Informe seu nome.');
-    await db.prepare('INSERT INTO interesses (produto, nome, telefone, mensagem) VALUES (?, ?, ?, ?)')
-      .bind(corpo.produto || 'consultoria', nome, corpo.telefone || '', corpo.mensagem || '').run();
-    return json({ ok: true }, 201);
-  }
-  return erro('Rota não encontrada.', 404);
-}
-
-// A expressão do telefone precisa corresponder ao índice idx_contatos_importacao_telefone (0001_inicial.sql).
-const digitosImportacao = ["' '", "'-'", "'('", "')'", "'.'", "'/'", "'+'", 'char(9)', 'char(160)', 'char(8239)']
-  .reduce((sql, separador) => `replace(${sql}, ${separador}, '')`, 'telefone');
-const telefoneImportacao = `CASE
-  WHEN substr(ltrim(telefone, ' ' || char(9, 160, 8239)), 1, 2) = '00' THEN substr(${digitosImportacao}, 3)
-  WHEN substr(ltrim(telefone, ' ' || char(9, 160, 8239)), 1, 1) <> '+'
-    AND length(${digitosImportacao}) IN (10, 11) THEN '55' || ${digitosImportacao}
-  ELSE ${digitosImportacao} END`;
 const idImportacao = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 async function importarContatos(db, corpo) {

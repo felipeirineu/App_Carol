@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Privacidade · Caroline Vessani</title>
+  <link rel="stylesheet" href="/site.css">
+  <script>
+    try {
+      const tema = localStorage.getItem('site-tema');
+      if (tema === 'light' || tema === 'dark') document.documentElement.dataset.theme = tema;
+    } catch { /* sem acesso ao armazenamento */ }
+  </script>
+</head>
+<body>
+  <main class="pagina agenda-pagina">
+    <nav aria-label="Navegação"><a href="/agenda/">← Agenda</a></nav>
+    <header class="topo agenda-titulo"><div><h1>Política de privacidade</h1></div></header>
+    <section class="secao agenda-cartao">
+      <h2>Dados da inscrição</h2>
+      <p>A agenda coleta seu nome e WhatsApp para registrar sua inscrição, organizar as vagas e entrar em contato sobre o encontro e o pagamento.</p>
+      <h2>Segurança e pagamentos</h2>
+      <p>Usamos o Cloudflare Turnstile para reduzir inscrições automatizadas. O endereço IP e o telefone também são usados para limitar tentativas. Os contadores usam chaves protegidas e têm validade por hora. A agenda não coleta dados do seu cartão. Se você escolher Hotmart ou Pix, o pagamento é feito fora da agenda.</p>
+      <h2>Seus direitos</h2>
+      <p>Para consultar, corrigir ou solicitar a remoção dos seus dados, envie uma mensagem direta ao <a href="https://www.instagram.com/maispertodedeus.mulheres/">perfil Mais perto de Deus no Instagram</a>.</p>
+    </section>
+  </main>
+</body>
+</html>

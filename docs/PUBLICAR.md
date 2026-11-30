@@ -164,6 +164,22 @@ seguem o fluxo normal do app.
 4. Rode **PRE_CHECAGEM** novamente para conferir o resultado. Em caso de erro em uma migração,
    confira quais arquivos foram registrados antes de repetir a execução.
 
+## Ativar a agenda pública
+
+A ativação em produção depende da autorização explícita de Felipe. O site mostra “Em breve” enquanto
+`AGENDA_PUBLICA` não for `true`. O app em `/app/` continua sendo a área de gestão.
+
+1. Aplique a migração `0002_agenda_publica.sql` pelo fluxo de **Migrações D1** autorizado.
+2. No Cloudflare Turnstile, crie um widget **Managed** para os domínios reais usados pela agenda.
+3. Nas configurações do Pages, cadastre `TURNSTILE_SITEKEY` como variável e `TURNSTILE_SEGREDO` como
+   segredo. A agenda pode listar eventos quando ativa, mas só aceita inscrição com ambos configurados.
+4. Após autorizar a publicação, defina `AGENDA_PUBLICA=true` para a produção e refaça o deploy.
+   Confira os eventos publicados e a política em `/privacidade/`.
+
+A inscrição exige consentimento e Turnstile. Cada hora UTC permite até 10 tentativas verificadas
+por IP e 3 por telefone, em toda a agenda. Pix e Hotmart aparecem depois da inscrição, quando
+configurados em um evento com valor. A confirmação de pagamentos continua no painel da Carol.
+
 ## Se algo der errado
 
 | O que aconteceu | O que fazer |

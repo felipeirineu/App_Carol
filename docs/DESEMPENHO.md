@@ -46,6 +46,13 @@ A importação usa `POST admin/contatos/importar`, com até 200 contatos por cha
 410 linhas lidas. A prévia usa os contatos já carregados na tela. Cada gravação usa uma instrução
 atômica com consulta pelo índice de telefone normalizado e proteção contra reenvio.
 
+A agenda pública lista até 100 eventos publicados nos próximos 90 dias. A consulta usa o índice
+`idx_eventos_agenda_publica`, com orçamento de 110 linhas e cache HTTP de 60 segundos. O detalhe
+busca pelo slug único com orçamento de 10 linhas. Na inscrição, a validação ocorre antes do acesso
+ao D1, exceto pelo binding já configurado. O orçamento de escrita é de até 100 linhas mais duas
+leituras indexadas das inscrições do próprio evento para conferir vagas. Os contadores de tentativas
+são consultados por chave, com remoção limitada a 20 entradas antigas por inscrição autorizada.
+
 ## Percurso completo
 
 Login → área → agenda → inscritas → contatos → financeiro → agenda → áreas → Mulheres de Propósito → dia do encontro → Consultoria:

@@ -119,3 +119,25 @@ a { color: var(--vinho); }
 #projetos-titulo { scroll-margin-top: env(safe-area-inset-top, 0px); }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (max-width: 420px) { .acoes { gap: 8px; } .acoes .btn { padding: 0 16px; font-size: 15px; } }
+
+/* ---------- encontros e inscrição ---------- */
+.agenda-pagina { max-width: 760px; }
+.topo.agenda-titulo { grid-template-columns: 1fr; text-align: left; justify-items: start; }
+.agenda-conteudo { margin-top: 30px; }
+.agenda-cartao { padding: clamp(16px, 4vw, 28px); border-radius: 22px; background: var(--papel); box-shadow: var(--sombra); }
+.agenda-cartao + .agenda-cartao { margin-top: 16px; }
+.agenda-cartao h3, .agenda-cartao p { margin: 0 0 10px; }
+.agenda-cartao p:last-child { margin-bottom: 0; }
+.agenda-descricao { white-space: pre-wrap; overflow-wrap: anywhere; }
+.agenda-form { display: grid; gap: 14px; }
+.agenda-form label { display: grid; gap: 4px; }
+.agenda-form input:not([type="checkbox"]) {
+  width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid var(--linha);
+  border-radius: 12px; background: var(--fundo); color: var(--texto); font: inherit;
+}
+.agenda-form .agenda-consentimento { display: flex; align-items: start; gap: 8px; }
+.agenda-consentimento input { margin-top: 5px; accent-color: var(--vinho); width: 18px; height: 18px; flex: none; }
+.agenda-cartao button.btn { border: 0; cursor: pointer; justify-content: center; justify-self: start; }
+.agenda-cartao button.btn:disabled { opacity: .55; cursor: default; }
+.agenda-pix { overflow-wrap: anywhere; user-select: all; }
+.acoes[hidden] { display: none; }

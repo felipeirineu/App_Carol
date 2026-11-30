@@ -5,7 +5,7 @@ Estrutura em `public/`, publicada no mesmo projeto do Cloudflare Pages:
 | Endereço | Arquivo | O que é |
 | --- | --- | --- |
 | `/` | `public/index.html` + `public/site.css` | Landing page: Carol, Palavra do dia, os 5 projetos e o convite para a agenda |
-| `/agenda/` | `public/agenda/index.html` | Parte pública. **Por enquanto, "em breve"** (inscrições e pagamento ficam para a C9) |
+| `/agenda/` | `public/agenda/` | Agenda e inscrição públicas, com aviso “Em breve” até a ativação autorizada |\n| `/privacidade/` | `public/privacidade/index.html` | Política de privacidade da inscrição |
 | `/app/` | `public/app/` | Área da Carol (PWA instalável) |
 | `/api/*` | `functions/api/[[route]].js` | Servidor (só esta rota passa pelas Functions: `public/_routes.json`) |
 

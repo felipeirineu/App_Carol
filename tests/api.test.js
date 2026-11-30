@@ -173,9 +173,9 @@ for (const { tabela, inicial, edicao } of casos) {
     if (tabela === 'eventos') {
       assert.ok(criado.slug);
       assert.equal(atualizado.slug, criado.slug);
-      const publico = await api('GET', `/public/eventos/${criado.slug}`, 200);
-      assert.equal(publico.id, criado.id);
-      assert.equal(publico.titulo, edicao.titulo);
+      const detalhe = await admin('GET', rota, 200);
+      assert.equal(detalhe.slug, criado.slug);
+      assert.equal(detalhe.titulo, edicao.titulo);
     }
     await verificarRegistro(tabela, atualizado);
 
@@ -191,21 +191,11 @@ async function verificarRegistro(tabela, esperado) {
   for (const [campo, valor] of Object.entries(esperado)) assert.equal(encontrado[campo], valor);
 }
 
-test('restringe inscrições ao limite de vagas', async () => {
-  const evento = await admin('POST', 'eventos', 201, {
-    titulo: 'Evento com uma vaga', comunidade: 'prosperas', data: '2099-01-01', vagas: 1,
-  });
-  const rota = '/public/inscricoes';
-  const { inscricao } = await api('POST', rota, 201, {
-    slug: evento.slug, nome: 'Inscrição de teste A', telefone: 'whatsapp-teste-a',
-  });
-  assert.equal(inscricao.evento_id, evento.id);
-  assert.deepEqual(await api('POST', rota, 400, {
-    slug: evento.slug, nome: 'Inscrição de teste B', telefone: 'whatsapp-teste-b',
-  }), { erro: 'As vagas deste evento esgotaram.' });
-  // Inscrições só por evento: a tabela inteira nunca é baixada (docs/DESEMPENHO.md).
+test('mantém a agenda desligada por padrão e exige evento para listar inscritas', async () => {
+  assert.deepEqual(await api('GET', '/public/agenda', 200), { ativa: false, sitekey: null });
+  await api('GET', '/public/eventos', 503);
+  await api('POST', '/public/inscricoes', 503, {});
   await admin('GET', 'inscricoes', 400);
-  assert.deepEqual(await admin('GET', `inscricoes?evento_id=${evento.id}`, 200), [inscricao]);
 });
 
 test('retorna 404 para tabela inexistente', async () => {
@@ -232,7 +222,7 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
   const { token: sessao } = await api('POST', '/login', 200, { senha: senhaDev });
   const metadados = await api('GET', rota, 200, undefined, sessao);
   assert.deepEqual(metadados, {
-    ultima_migracao: '0001_inicial.sql',
+    ultima_migracao: '0002_agenda_publica.sql',
     tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses'],
   });
   await api('POST', rota, 404, {}, sessao);

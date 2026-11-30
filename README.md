@@ -8,10 +8,9 @@ Funciona no navegador e pode ser instalado na tela inicial:
 
 Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 
-> **Por enquanto o app é só a área da Carol.** A parte pública (página inicial, comunidades,
-> página do evento com inscrição e consultoria) está desligada pela chave `PARTE_PUBLICA = false`
-> no topo de `public/app/js/app.js`. Com ela desligada, "Gerar link" vira **Convite**: um texto pronto
-> para o WhatsApp com data, local, valor e Pix/Hotmart. Para religar, troque para `true`.
+> A área de gestão fica em `/app/`. A agenda em `/agenda/` mostra “Em breve” até a
+> ativação autorizada de `AGENDA_PUBLICA=true` no Pages. A configuração do Turnstile
+> para inscrições está no [guia de publicação](docs/PUBLICAR.md#ativar-a-agenda-pública).
 
 ## O que tem
 
@@ -19,8 +18,7 @@ Hospedagem e banco de dados: **Cloudflare Pages + Pages Functions + D1**.
 - Página inicial com a Carol e as duas comunidades (Mais perto de Deus / Prósperas)
 - Agenda dos próximos encontros, página de cada evento com inscrição
 - Pagamento: chave Pix (com botão copiar) e/ou link Hotmart, configurados em cada evento
-- Salvar na agenda do celular e convidar amiga
-- Consultoria: página "Em breve" com lista de espera (sem produto financeiro)
+- Consultoria: apresentação “Em breve” na landing page
 
 **As 5 áreas** (primeira tela depois do login)
 1. **Mais perto de Deus**: cafés de valor de custo. Abre o painel só com os eventos, inscritas, contatos e financeiro dessa comunidade.

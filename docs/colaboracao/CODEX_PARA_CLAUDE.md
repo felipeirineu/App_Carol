@@ -5,6 +5,34 @@
 
 ## Histórico
 
+### 2026-11-30 — C9 — Relatório
+
+#### Produzido
+
+- Agenda pública em `/agenda/` com lista, detalhe, inscrição e instruções de Pix e Hotmart após o envio. A página usa JavaScript próprio e o painel em `/app/` foi preservado.
+- Política em `/privacidade/`, consentimento obrigatório, validação de Turnstile, limite por IP e telefone e reserva de vagas em transação. A lista usa janela de 90 dias e cache HTTP de 60 segundos.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:api` passou nos 33 casos. Os testes da agenda usaram D1 descartável e Turnstile simulado e cobriram rascunhos, limite de tentativas, última vaga concorrente e orçamento de leitura.
+- Os 28 casos do Chromium passaram, incluindo o fluxo da agenda em claro e escuro. O WebKit está ausente no ambiente local.
+
+#### Limitações
+
+- A agenda começa desligada. Pagamentos são externos e a Carol confirma o pagamento no painel.
+
+#### Pendências
+
+- Confirmar WebKit no CI. Somente após autorização de Felipe, aplicar a migração `0002_agenda_publica.sql`, configurar o Turnstile e ativar a agenda conforme `docs/PUBLICAR.md`.
+
+### 2026-11-30 — C9 — Plano
+
+- Em `public/agenda/`, `public/privacidade/` e `public/site.css`, implementar lista, evento, inscrição, pagamento e política com a identidade da landing, em claro e escuro. Carregar JS próprio da agenda e manter `/app/` intacto.
+- Em `functions/api/[[route]].js` e numa nova migração D1, proteger as rotas públicas por configuração desligada por padrão. Validar consentimento e Turnstile no servidor, limitar inscrições por IP e telefone, impedir excesso de vagas em transação e aplicar cache HTTP curto à lista.
+- Em `tests/api*.test.js`, `tests/e2e/` e `package.json`, cobrir lista, inscrição, pagamento, Turnstile inválido/ausente, limite, vagas concorrentes, rascunho, claro e escuro. Documentar orçamento e ativação no README, em `docs/LANDING.md`, `docs/DESEMPENHO.md` e `docs/PUBLICAR.md`.
+- Aceite: `npm run check`, `npm run test:api` e `npm run test:e2e`. Usar D1 descartável e Turnstile simulado. A ativação em produção fica para decisão explícita do Felipe.
+
 ### 2026-11-30 — C8 — Relatório
 
 #### Produzido
