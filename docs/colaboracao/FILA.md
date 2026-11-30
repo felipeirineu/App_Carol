@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C10** (calendário com anotações). Depois, **C11** (notificações). Aprovadas pelo Felipe em 30/11. C1 a C9 publicadas (PRs #1 a #9). **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
+`VEZ: CODEX` — **C11** (notificações). Depois, **C12** (área da participante). Aprovadas pelo Felipe em 30/11. C1 a C10 publicadas (PRs #1 a #10; a `0002_anotacoes.sql` da C10 foi incorporada à `0001`). **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -34,7 +34,7 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **0/3**.
+Contador de entregas desde a última revisão: **1/3** (C10).
 
 **Revisão geral 3 (30/11, depois de C7, C8 e C9):** testes completos (33 da API, migrações, 28 de tela); com o servidor real local, a agenda nasce desligada (`/api/public/agenda` → `ativa: false`; eventos e inscrição → 503) e landing, `/app` e `/privacidade/` respondem; capturas da agenda e da privacidade no iPhone, claro e escuro; nenhum erro de JavaScript; sem consulta de estrutura no app; `VERSAO_APP` = `VERSAO`. Ajustes do Claude: fonte da página de privacidade (faltava o link da Cormorant) e respiro entre blocos; `AGENDA_PUBLICA` e `TURNSTILE_SITEKEY` foram para `[vars]` do `wrangler.toml` (com esse arquivo, a Cloudflare não usa as variáveis comuns do painel); a `0002` da C9 foi incorporada à `0001` (banco real ainda não existe).
 

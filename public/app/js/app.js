@@ -62,6 +62,9 @@ const ICONES = {
   brilho: '<path d="M12 3.5 13.7 9 19 10.5 13.7 12 12 17.5 10.3 12 5 10.5 10.3 9z"/><path d="m18.5 15 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
   lixo: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
   compartilhar: '<path d="M12 3.5v11M8 7l4-3.5L16 7"/><path d="M7.5 10.5H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/>',
+  fechar: '<path d="M7 7l10 10M17 7 7 17"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  lua: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   sair: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h9.5"/>',
 };
 const ic = (nome, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
@@ -203,7 +206,9 @@ let passoDaFolha = false;
 let telaDaFolha = ''; // tela (hash) em que a folha foi aberta
 function abrirSheet(html, aoMontar) {
   const root = $('#sheet-root');
-  root.innerHTML = `<div class="fundo-sheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="alca"></div>${html}</div>`;
+  root.innerHTML = `<div class="fundo-sheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="alca"></div>`
+    + `<button class="fechar-sheet" type="button" aria-label="Cancelar" data-fechar>${ic('fechar')}</button>${html}</div>`;
+  travarFundo();
   $('.fundo-sheet', root).onclick = () => fecharSheet();
   root.querySelectorAll('[data-fechar]').forEach((b) => { b.onclick = () => fecharSheet(); });
   if (!passoDaFolha) {
@@ -211,7 +216,24 @@ function abrirSheet(html, aoMontar) {
   }
   aoMontar?.($('.sheet', root));
 }
-function fecharSheet() { $('#sheet-root').innerHTML = ''; }
+function fecharSheet() { $('#sheet-root').innerHTML = ''; soltarFundo(); }
+// Com a folha aberta, a tela de trás não rola junto (no iPhone, overflow:hidden não basta: fixa o corpo
+// na posição atual e devolve a rolagem ao fechar).
+let rolagemGuardada = null;
+function travarFundo() {
+  if (rolagemGuardada !== null) return;
+  rolagemGuardada = scrollY;
+  document.body.style.top = `-${rolagemGuardada}px`;
+  document.documentElement.classList.add('folha-aberta');
+}
+function soltarFundo() {
+  if (rolagemGuardada === null) return;
+  const y = rolagemGuardada;
+  rolagemGuardada = null;
+  document.documentElement.classList.remove('folha-aberta');
+  document.body.style.top = '';
+  scrollTo(0, y);
+}
 addEventListener('popstate', (ev) => {
   const aberta = $('#sheet-root').childElementCount > 0;
   // Tocar num link de outra tela também dispara popstate (com outro hash): é navegação normal.
@@ -1252,7 +1274,8 @@ async function painelAreas() {
   };
   app.innerHTML = `
     ${avisoDemo()}
-    <section class="hero" style="padding-top:8px">
+    <section class="hero" style="padding-top:8px;position:relative">
+      <button class="tema" type="button" id="tema" aria-label="Alternar modo claro e escuro">${ic('sol', 'sol')}${ic('lua', 'lua')}</button>
       ${avatarCarol()}
       <h1>Olá, Carol 💛</h1>
       <p class="bio">Por onde vamos começar hoje?</p>
@@ -1283,8 +1306,27 @@ async function painelAreas() {
   definirArea(null);
   $('#sair').onclick = () => { token.set(null); memoria.clear(); rotear(); };
   $('#abrir-palavra').onclick = mostrarPalavra;
+  $('#tema').onclick = alternarTema;
   if (palavraVista.get() !== hojeISO()) mostrarPalavra();
 }
+
+// Tema claro/escuro: segue o iPhone até a Carol tocar no botão; a escolha fica guardada no aparelho.
+function temaAtual() {
+  return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+function aplicarTema(t) {
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    if (!t) return;
+    m.content = t === 'dark' ? '#000000' : '#f2f1f4'; m.removeAttribute('media');
+  });
+}
+function alternarTema() {
+  const novo = temaAtual() === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('carol-tema', novo); } catch (e) { /* ok */ }
+  aplicarTema(novo);
+}
+try { aplicarTema(localStorage.getItem('carol-tema')); } catch (e) { /* ok */ }
 
 // ----- Calendário e anotações -----
 const LEMBRETES_ANOTACAO = [['', 'Nenhum'], [0, 'Na hora'], [60, '1 hora antes'], [1440, '1 dia antes']];

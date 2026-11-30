@@ -305,6 +305,14 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
   animation: subir .32s cubic-bezier(.2, .9, .3, 1); max-width: 584px; margin: 0 auto;
   box-shadow: var(--sombra-flutua);
 }
+.sheet { overscroll-behavior: contain; }
+html.folha-aberta body { position: fixed; left: 0; right: 0; overflow: hidden; }
+.fechar-sheet {
+  position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0;
+  background: var(--papel); color: var(--suave); display: grid; place-items: center; cursor: pointer;
+}
+.fechar-sheet .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+.sheet h2 { padding-right: 40px; }
 .sheet .alca { width: 36px; height: 5px; border-radius: 9px; background: var(--linha); margin: 0 auto 14px; }
 .sheet h2 { margin-bottom: 14px; font-size: 22px; }
 @keyframes subir { from { transform: translateY(60px); opacity: 0; } }
@@ -451,3 +459,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
   font: inherit; cursor: pointer;
 }
 .calendario-item .calendario-ponto { width: 8px; height: 8px; }
+
+/* Botão discreto de claro/escuro na tela inicial (canto superior direito), igual ao da landing. */
+.tema {
+  position: absolute; z-index: 5; top: 0; right: 0;
+  width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; background: var(--papel);
+  color: var(--suave); display: grid; place-items: center; cursor: pointer; box-shadow: var(--sombra, none);
+}
+.tema .ic { width: 18px; height: 18px; }
+.tema .lua { display: none; }
+:root[data-theme="dark"] .tema .sol { display: none; }
+:root[data-theme="dark"] .tema .lua { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tema .sol { display: none; }
+  :root:not([data-theme="light"]) .tema .lua { display: block; }
+}

@@ -399,3 +399,41 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(page.getByRole('heading', { name: 'Café Mais perto de Deus' })).toBeVisible();
   });
 }
+
+test('folha aberta trava a rolagem da tela de trás e fecha pelo X', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+  await page.locator('.abas a', { hasText: 'Agenda' }).click();
+  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
+  await page.evaluate(() => { document.querySelector('#app').style.minHeight = '3000px'; scrollTo(0, 200); });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(200);
+  const antes = 200;
+  await page.locator('#novo-ev').evaluate((b) => b.click()); // sem rolar até o botão
+  const folha = page.getByRole('dialog');
+  await expect(folha.getByRole('heading', { name: 'Novo evento' })).toBeVisible();
+  await page.mouse.move(195, 40);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(150);
+  const fundo = await page.evaluate(() => ({ fixo: getComputedStyle(document.body).position, topo: document.body.getBoundingClientRect().top }));
+  expect(fundo.fixo).toBe('fixed');
+  expect(Math.round(fundo.topo)).toBe(-antes); // continua parada onde estava
+  await folha.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => getComputedStyle(document.body).position)).not.toBe('fixed');
+  expect(await page.evaluate(() => scrollY)).toBe(antes);
+});
+
+test('botão de tema alterna claro e escuro e lembra a escolha', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await entrar(page);
+  const fundo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const claro = await fundo();
+  await page.getByRole('button', { name: 'Alternar modo claro e escuro' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await fundo()).not.toBe(claro);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Alternar modo claro e escuro' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
