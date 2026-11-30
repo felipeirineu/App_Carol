@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C12** (área da participante). Depois, **C13** (rascunho automático). Aprovadas pelo Felipe em 30/11. C1 a C11 publicadas (PRs #1 a #11; as `0002` da C10 e da C11 foram incorporadas à `0001`). Notificações (C11) ficam **desligadas** (`PUSH_ATIVO=false`) até o Felipe autorizar e configurar as chaves. **Banco real criado em 30/11 (D1 `app-carol`, com a `0001` aplicada pelo Console):** daqui em diante toda mudança no banco é um arquivo novo `0002_...` em `database/migrations/` e **não** será mais incorporado à `0001`; a aplicação no banco real é feita pelo Felipe no workflow "Migrações D1". **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
+`VEZ: CODEX` — **C13** (rascunho automático). Depois, **C12** (área da participante). Aprovadas pelo Felipe em 30/11; a C13 passou na frente da C12 por decisão do Felipe (30/11), porque ajuda a Carol desde o primeiro dia e não mexe no banco. C1 a C11 publicadas (PRs #1 a #11; as `0002` da C10 e da C11 foram incorporadas à `0001`). Notificações (C11) ficam **desligadas** (`PUSH_ATIVO=false`) até o Felipe autorizar e configurar as chaves. **Banco real criado em 30/11 (D1 `app-carol`, com a `0001` aplicada pelo Console):** daqui em diante toda mudança no banco é um arquivo novo `0002_...` em `database/migrations/` e **não** será mais incorporado à `0001`; a aplicação no banco real é feita pelo Felipe no workflow "Migrações D1". **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -179,7 +179,7 @@ Aceite: testes da cifragem do payload, da escolha dos avisos com relógio fixo (
 
 ## Aprovada em 30/11 (3)
 
-### C12 — Área da participante: "Minha inscrição" (depois da C11)
+### C12 — Área da participante: "Minha inscrição" (depois da C13)
 
 Para quem se inscreve pela agenda pública (C9). **Só funciona com a agenda ligada; nada muda para a Carol se ela estiver desligada.**
 
@@ -197,7 +197,7 @@ Para quem se inscreve pela agenda pública (C9). **Só funciona com a agenda lig
 Aceite: testes da API (token válido/inválido/desativado, nada de telefone na resposta, fotos com limite e cache, orçamento), de tela (inscrever → link → página antes e depois do evento, fotos levando ao Instagram, agenda no fim), claro e escuro, iPhone e Android.
 
 
-### C13 — Rascunho automático dos formulários (depois da C12)
+### C13 — Rascunho automático dos formulários (VEZ atual, antes da C12)
 
 Aprovada pelo Felipe em 30/11. Hoje, se a Carol fechar uma janela (X, toque fora, voltar) ou sair do app no meio de um formulário, perde o que preencheu.
 
