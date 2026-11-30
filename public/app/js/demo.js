@@ -47,6 +47,10 @@ function semente() {
     // Checklist de exemplo: o Café já tem alguns itens feitos.
     evento_tarefas: [1, 2, 5].flatMap((ev) => CHECKLIST_PADRAO.map((titulo, i) => ({
       id: 10000 + ev * 10 + i, evento_id: ev, titulo, ordem: i + 1, feito: ev === 1 && i < 3 ? 1 : 0 }))),
+    anotacoes: [
+      { id: 10100, data: hoje(), hora: null, titulo: 'Revisar os próximos encontros (exemplo)', texto: null, lembrete_minutos: null, criado_em: hoje() },
+      { id: 10101, data: hoje(3), hora: '14:00', titulo: 'Conferir materiais (exemplo)', texto: 'Ver o que falta separar.', lembrete_minutos: 60, criado_em: hoje() },
+    ],
     interesses: [
       { id: 1, produto: 'consultoria', nome: 'Fernanda (exemplo)', telefone: '(11) 99999-0003', mensagem: 'Quer organizar a vida financeira da família', criado_em: hoje(-4) },
     ],
@@ -54,7 +58,7 @@ function semente() {
 }
 
 function ler() {
-  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.eventos) return { evento_tarefas: [], ...s }; } catch (e) { /* sem storage */ }
+  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.eventos) return { evento_tarefas: [], anotacoes: [], ...s }; } catch (e) { /* sem storage */ }
   return semente();
 }
 let memoria = null;
@@ -92,7 +96,7 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
   if (area === 'dev') {
     if (sessao !== 'demo.dev') falha('Acesso restrito.');
     if (rec === 'estado') return { hora_servidor: null };
-    const tabelas = ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas'];
+    const tabelas = ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas', 'anotacoes'];
     if (rec === 'copia') {
       if (busca.size === 0) return { tabelas, ultima_migracao: null };
       const tabela = busca.get('tabela');
@@ -178,6 +182,14 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
       if (rec === 'inscricoes') {
         if (!busca.get('evento_id')) falha('Informe o evento (evento_id).');
         return lista.filter((i) => i.evento_id == busca.get('evento_id')).reverse();
+      }
+      if (rec === 'anotacoes') {
+        const desde = busca.get('desde');
+        const ate = busca.get('ate');
+        const dias = (Date.parse(ate) - Date.parse(desde)) / 86_400_000;
+        if (id || !(dias >= 0 && dias < 62)) falha('Informe desde e ate com uma janela de até 62 dias.');
+        return lista.filter((a) => a.data >= desde && a.data <= ate)
+          .sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')) || a.id - b.id);
       }
       if (rec === 'evento_tarefas') {
         if (!busca.get('evento_id')) falha('Informe o evento (evento_id).');

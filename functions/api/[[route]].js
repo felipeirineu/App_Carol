@@ -15,11 +15,13 @@ const CAMPOS = {
   lancamentos: ['evento_id', 'tipo', 'descricao', 'valor', 'data'],
   interesses: ['produto', 'nome', 'telefone', 'mensagem'],
   evento_tarefas: ['evento_id', 'titulo', 'feito', 'ordem'],
+  anotacoes: ['data', 'hora', 'titulo', 'texto', 'lembrete_minutos'],
 };
 const OBRIGATORIOS = {
   locais: ['nome'], eventos: ['titulo', 'data', 'comunidade'], contatos: ['nome'],
   inscricoes: ['evento_id', 'nome'], lancamentos: ['tipo', 'descricao', 'valor'], interesses: ['nome'],
   evento_tarefas: ['evento_id', 'titulo'],
+  anotacoes: ['data', 'titulo'],
 };
 const ORDEM = {
   locais: 'nome', eventos: 'data, hora', contatos: 'nome COLLATE NOCASE',
@@ -225,6 +227,12 @@ async function importarContatos(db, corpo) {
 }
 
 // ---------- painel da Carol ----------
+function dataAnotacaoValida(data) {
+  if (typeof data !== 'string' || !DATA.test(data)) return false;
+  const dia = new Date(data + 'T00:00:00Z');
+  return Number.isFinite(dia.getTime()) && dia.toISOString().slice(0, 10) === data;
+}
+
 async function admin(env, metodo, [rec, id], corpo, busca) {
   const db = env.DB;
   if (rec === 'contatos' && id === 'importar') {
@@ -235,6 +243,16 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
   if (!campos) return erro('Rota não encontrada.', 404);
 
   if (metodo === 'GET') {
+    if (rec === 'anotacoes') {
+      const desde = busca.get('desde');
+      const ate = busca.get('ate');
+      if (id || !dataAnotacaoValida(desde) || !dataAnotacaoValida(ate) || desde > ate
+        || Date.parse(ate) - Date.parse(desde) >= 62 * 86_400_000) {
+        return erro('Informe desde e ate com uma janela de até 62 dias.');
+      }
+      return json((await db.prepare('SELECT * FROM anotacoes WHERE data BETWEEN ? AND ? ORDER BY data, hora, id')
+        .bind(desde, ate).all()).results);
+    }
     // Inscrições só de um evento (?evento_id=): a tabela toda cresce para sempre.
     if (rec === 'inscricoes') {
       const ev = Number(busca.get('evento_id'));
@@ -274,7 +292,19 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
     return json({ ok: true });
   }
   const dados = {};
-  for (const c of campos) if (c in corpo) dados[c] = corpo[c] === '' ? null : corpo[c];
+  for (const c of campos) if (Object.hasOwn(corpo ?? {}, c)) dados[c] = corpo[c] === '' ? null : corpo[c];
+  if (rec === 'anotacoes') {
+    if ('data' in dados && !dataAnotacaoValida(dados.data)) return erro('Informe uma data válida.');
+    if ('titulo' in dados) {
+      if (typeof dados.titulo !== 'string' || !dados.titulo.trim()) return erro('Informe o título.');
+      dados.titulo = dados.titulo.trim();
+    }
+    if (dados.hora != null && (typeof dados.hora !== 'string' || !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(dados.hora))) {
+      return erro('Informe um horário válido.');
+    }
+    if (dados.texto != null && typeof dados.texto !== 'string') return erro('Informe um texto válido.');
+    if (dados.lembrete_minutos != null && ![0, 60, 1440].includes(dados.lembrete_minutos)) return erro('Lembrete inválido.');
+  }
   // Lançamento sem data entra com a data de hoje (a lista do financeiro é por ano).
   if (rec === 'lancamentos' && metodo === 'POST' && !dados.data) dados.data = new Date().toISOString().slice(0, 10);
   if (rec === 'eventos' && metodo === 'POST' && !dados.slug && dados.titulo) dados.slug = await slugUnico(db, dados.titulo, dados.data);

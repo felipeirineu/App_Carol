@@ -5,6 +5,33 @@
 
 ## Histórico
 
+### 2026-11-30 — C10 — Relatório
+
+#### Produzido
+
+- **Calendário** na tela das áreas, com navegação mensal, marcadores por área e lista do dia. Os eventos abrem **Detalhes**, e os encontros de Mulheres de Propósito abrem a tela da data.
+- Criação, edição e exclusão de anotações com hora, texto e lembrete opcionais. A migração `0002_anotacoes.sql` cria a tabela e o índice por data. A API autenticada exige uma janela de até 62 dias.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:api` passou nos 37 casos, incluindo CRUD, validação da janela e o orçamento de até 200 linhas para o mês de teste.
+- Os 31 testes de tela no Chromium passaram, incluindo o calendário em 390 px, claro e escuro. O WebKit está ausente no ambiente local.
+
+#### Limitações
+
+- O horário do lembrete é salvo na anotação. O envio de notificações pertence à C11.
+
+#### Pendências
+
+- Confirmar os testes no WebKit pelo CI. A migração foi executada somente em D1 local.
+
+### 2026-11-30 — C10 — Plano
+
+- Em `public/app/js/app.js` e `public/app/css/app.css`, adicionar o calendário mensal a partir das áreas, com marcadores por tipo, seleção de dia e atalhos para os detalhes do evento e Mulheres de Propósito. Incluir criação, edição e exclusão de anotações e seleção de lembrete em minutos.
+- Em `database/migrations/0002_anotacoes.sql`, criar tabela e índice por data. Em `functions/api/[[route]].js`, usar o CRUD autenticado e exigir janela de até 62 dias. Em `public/app/js/demo.js`, acrescentar anotações fictícias. Sincronizar a versão em `public/app/sw.js`.
+- Aceite em `tests/api*.test.js` e `tests/e2e/`: validar janela, CRUD, até 200 linhas lidas no mês de teste, navegação, marcadores, detalhes e edição em claro e escuro. Registrar o orçamento em `docs/DESEMPENHO.md`, atualizar o README e rodar check, API e e2e.
+
 ### 2026-11-30 — C9 — Relatório
 
 #### Produzido

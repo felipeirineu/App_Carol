@@ -185,7 +185,7 @@ for (const colorScheme of ['light', 'dark']) {
     const copia = JSON.parse(await readFile(await download.path(), 'utf8'));
     expect(copia.ultima_migracao).toBeNull();
     expect(Object.keys(copia.tabelas).sort()).toEqual(
-      ['contatos', 'evento_tarefas', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais'],
+      ['anotacoes', 'contatos', 'evento_tarefas', 'eventos', 'inscricoes', 'interesses', 'lancamentos', 'locais'],
     );
     expect(copia.tabelas.contatos[0].nome).toContain('(exemplo)');
     await expect(page.getByRole('status').filter({ hasText: 'Cópia pronta' })).toHaveText(/^Cópia pronta · \d+ registros$/);
@@ -299,3 +299,62 @@ test('checklist do evento: marcar, acrescentar e apagar itens', async ({ page })
   await page.getByRole('button', { name: 'Apagar Comprar flores' }).click();
   await expect(page.getByRole('heading', { name: `Checklist · 4/${N}` })).toBeVisible();
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`calendário mostra compromissos e permite editar anotações (${colorScheme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+    await entrar(page);
+    await page.getByRole('link', { name: 'Calendário' }).click();
+    await expect(page.getByRole('heading', { name: 'Calendário' })).toBeVisible();
+    const dia = (iso) => page.locator(`[data-dia="${iso}"]`);
+    const itens = page.locator('#calendario-itens');
+    await expect(dia('2026-06-15')).toHaveAttribute('aria-current', 'date');
+    await expect(dia('2026-06-15').locator('[data-tipo="anotacao"]')).toBeVisible();
+    await expect(dia('2026-06-15').locator('[data-tipo="proposito"]')).toHaveCount(1);
+    await expect(dia('2026-06-08').locator('[data-tipo="proposito"]')).toBeVisible();
+    await expect(dia('2026-06-22').locator('[data-tipo="proposito"]')).toBeVisible();
+    await expect(itens.getByRole('link', { name: /Mulheres de Propósito/ })).toHaveAttribute('href', '#/admin/proposito/2026-06-15');
+
+    await dia('2026-06-16').click();
+    await page.getByRole('button', { name: 'Anotação', exact: true }).click();
+    const folha = page.getByRole('dialog');
+    await folha.getByRole('button', { name: 'Salvar' }).click();
+    await expect(folha.getByLabel('Título')).toBeVisible();
+    await folha.getByLabel('Título').fill('Separar materiais de teste');
+    await folha.getByLabel('Hora (opcional)').fill('10:15');
+    await folha.getByLabel('Texto (opcional)').fill('Itens de teste');
+    await folha.getByLabel('Lembrete').selectOption('60');
+    await folha.getByRole('button', { name: 'Salvar' }).click();
+
+    const nota = itens.getByRole('button', { name: /Separar materiais de teste/ });
+    await expect(nota).toContainText('10:15');
+    await expect(dia('2026-06-16').locator('[data-tipo="anotacao"]')).toBeVisible();
+    await nota.click();
+    await expect(folha.getByLabel('Lembrete')).toHaveValue('60');
+    await folha.getByLabel('Título').fill('Materiais separados');
+    await folha.getByLabel('Lembrete').selectOption('0');
+    await folha.getByRole('button', { name: 'Salvar' }).click();
+    await itens.getByRole('button', { name: /Materiais separados/ }).click();
+    await expect(folha.getByLabel('Lembrete')).toHaveValue('0');
+    await folha.getByRole('button', { name: 'Apagar anotação' }).click();
+    await folha.getByRole('button', { name: 'Sim, apagar' }).click();
+    await expect(itens.getByText('Nada marcado para este dia.')).toBeVisible();
+    await expect(dia('2026-06-16').locator('[data-tipo="anotacao"]')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Mês anterior' }).click();
+    await expect(page.getByRole('heading', { name: 'Maio de 2026', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Próximo mês' }).click();
+    await expect(page.getByRole('heading', { name: 'Junho de 2026', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Próximo mês' }).click();
+    await expect(page.getByRole('heading', { name: 'Julho de 2026', exact: true })).toBeVisible();
+    await expect(dia('2026-07-04').locator('[data-tipo="mais-perto-de-deus"]')).toBeVisible();
+    await expect(dia('2026-07-11').locator('[data-tipo="conexao"]')).toBeVisible();
+    await expect(dia('2026-07-18').locator('[data-tipo="prosperas"]')).toBeVisible();
+    await dia('2026-07-04').click();
+    await itens.getByRole('link', { name: /Café Mais perto de Deus/ }).click();
+    await expect(page).toHaveURL(/#\/admin\/evento\/1$/);
+    await expect(page.getByRole('heading', { name: 'Café Mais perto de Deus' })).toBeVisible();
+  });
+}

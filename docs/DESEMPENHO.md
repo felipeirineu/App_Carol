@@ -54,6 +54,11 @@ ao D1, exceto pelo binding já configurado. O orçamento de escrita é de até 1
 leituras indexadas das inscrições do próprio evento para conferir vagas. Os contadores de tentativas
 são consultados por chave, com remoção limitada a 20 entradas antigas por inscrição autorizada.
 
+O Calendário carrega eventos e anotações pela janela do mês, independente da área selecionada.
+`GET admin/anotacoes?desde=&ate=` exige os dois limites e aceita até 62 dias. O índice por data
+restringe a leitura à janela. O orçamento no teste com cinco anos de anotações sintéticas é de
+200 linhas para um mês.
+
 ## Percurso completo
 
 Login → área → agenda → inscritas → contatos → financeiro → agenda → áreas → Mulheres de Propósito → dia do encontro → Consultoria:

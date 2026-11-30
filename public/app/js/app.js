@@ -7,7 +7,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v16';
+const VERSAO_APP = 'carol-v17';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -128,6 +128,7 @@ const orcamentosD1 = {
   'GET admin/eventos/:id': '500',
   'GET admin/inscricoes?evento_id=': '500',
   'GET admin/contatos': '1 por contato',
+  'GET admin/anotacoes': '200 por mês',
   'POST admin/contatos/importar': '410',
   'GET admin/interesses': '1 por interessada',
   'GET admin/resumo?ano=': '3.000',
@@ -1251,7 +1252,10 @@ async function painelAreas() {
         </a>`; }).join('')}
     </div>
     <section class="secao pilha">
-      <a class="btn sec bloco" href="#/admin/locais">${ic('local')}Locais dos eventos</a>
+      <div class="linha-btns">
+        <a class="btn sec" href="#/admin/calendario">${ic('calendario')}Calendário</a>
+        <a class="btn sec" href="#/admin/locais">${ic('local')}Locais dos eventos</a>
+      </div>
       <button class="btn perigo bloco" id="sair">${ic('sair')}Sair</button>
       ${acessoDev ? `<div class="lista"><a class="item item-dev" href="#/dev">Desenvolvedor${ic('seta', 'p')}</a></div>` : ''}
     </section>`;
@@ -1260,6 +1264,178 @@ async function painelAreas() {
   $('#sair').onclick = () => { token.set(null); memoria.clear(); rotear(); };
   $('#abrir-palavra').onclick = mostrarPalavra;
   if (palavraVista.get() !== hojeISO()) mostrarPalavra();
+}
+
+// ----- Calendário e anotações -----
+const LEMBRETES_ANOTACAO = [['', 'Nenhum'], [0, 'Na hora'], [60, '1 hora antes'], [1440, '1 dia antes']];
+const TIPOS_CALENDARIO = {
+  'mais-perto-de-deus': ['rosa', 'Mais perto de Deus'],
+  prosperas: ['ouro', 'Prósperas'],
+  conexao: ['terracota', 'Conexão'],
+  proposito: ['roxo', 'Mulheres de Propósito'],
+  anotacao: ['cinza', 'Anotação'],
+};
+let diaCalendario;
+let pedidoCalendario = 0;
+
+async function painelCalendario() {
+  const hash = location.hash;
+  const pedido = ++pedidoCalendario;
+  const atual = () => location.hash === hash && pedido === pedidoCalendario;
+  const hoje = hojeISO();
+  const selecionada = diaCalendario || hoje;
+  const data = dataObj(selecionada);
+  const [ano, mes] = [data.getFullYear(), data.getMonth()];
+  const primeiro = new Date(ano, mes, 1, 12);
+  const ultimo = new Date(ano, mes + 1, 0, 12);
+  const desde = isoLocal(primeiro);
+  const ate = isoLocal(ultimo);
+  const janela = `desde=${desde}&ate=${ate}`;
+  let eventos, anotacoes;
+  try {
+    [eventos, anotacoes] = await Promise.all([
+      api('GET', `admin/eventos?${janela}`), api('GET', `admin/anotacoes?${janela}`),
+    ]);
+  } catch (err) {
+    if (atual()) throw err;
+    return;
+  }
+  if (!atual()) return;
+
+  const dias = new Map();
+  function incluir(dataItem, item) {
+    if (!dias.has(dataItem)) dias.set(dataItem, []);
+    dias.get(dataItem).push(item);
+  }
+  for (const e of eventos) {
+    const proposito = e.comunidade === 'proposito';
+    incluir(e.data, { ...e, tipo: e.comunidade, titulo: proposito ? PROPOSITO.nome : e.titulo,
+      detalhe: proposito ? e.descricao : e.local_nome, hora: e.hora || (proposito ? PROPOSITO.hora : ''),
+      href: proposito ? `#/admin/proposito/${e.data}` : `#/admin/evento/${e.id}` });
+  }
+  // Use a mesma primeira segunda da tela da comunidade, inclusive no ritmo quinzenal.
+  const encontro = dataObj(proximosEncontros(1)[0]);
+  const distancia = Math.round((primeiro - encontro) / 86_400_000);
+  const intervalo = PROPOSITO.intervaloDias;
+  encontro.setDate(encontro.getDate() + Math.max(0, Math.ceil(distancia / intervalo)) * intervalo);
+  for (; encontro <= ultimo; encontro.setDate(encontro.getDate() + intervalo)) {
+    const dia = isoLocal(encontro);
+    if (!dias.get(dia)?.some((item) => item.tipo === 'proposito')) {
+      incluir(dia, { tipo: 'proposito', titulo: PROPOSITO.nome, hora: PROPOSITO.hora, href: `#/admin/proposito/${dia}` });
+    }
+  }
+  for (const a of anotacoes) incluir(a.data, { ...a, tipo: 'anotacao', detalhe: a.texto });
+
+  const titulo = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(primeiro);
+  const tipo = (chave) => TIPOS_CALENDARIO[chave] || ['cinza', 'Evento'];
+  const ponto = (chave) => `<i class="calendario-ponto ${tipo(chave)[0]}" data-tipo="${esc(chave)}" aria-hidden="true"></i>`;
+  const celulas = Array.from({ length: ultimo.getDate() }, (_, i) => {
+    const dia = `${desde.slice(0, 8)}${String(i + 1).padStart(2, '0')}`;
+    const tipos = [...new Set((dias.get(dia) || []).map((item) => item.tipo))];
+    const rotulo = [dataLonga(dia), ...tipos.map((chave) => tipo(chave)[1])].join(' · ');
+    return `<button class="calendario-dia" type="button" data-dia="${dia}" aria-label="${esc(rotulo)}"
+      aria-pressed="false"${dia === hoje ? ' aria-current="date"' : ''}>
+      <span>${i + 1}</span><span class="calendario-pontos">${tipos.map(ponto).join('')}</span>
+    </button>`;
+  }).join('');
+  app.innerHTML = `
+    ${avisoDemo()}
+    <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
+    <div class="topo-painel"><h1>Calendário</h1></div>
+    <section class="card calendario-mes" aria-labelledby="calendario-titulo">
+      <div class="seletor-ano">
+        <button type="button" class="btn-redondo" id="calendario-anterior" aria-label="Mês anterior">${ic('voltar')}</button>
+        <h2 id="calendario-titulo">${esc(titulo.charAt(0).toUpperCase() + titulo.slice(1))}</h2>
+        <button type="button" class="btn-redondo" id="calendario-seguinte" aria-label="Próximo mês">${ic('seta')}</button>
+      </div>
+      <div class="calendario-grade">
+        ${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => `<span class="calendario-semana" aria-hidden="true">${d}</span>`).join('')}
+        ${'<span aria-hidden="true"></span>'.repeat(primeiro.getDay())}${celulas}
+      </div>
+    </section>
+    <section class="secao" aria-labelledby="calendario-data">
+      <div class="secao-titulo"><h2 id="calendario-data"></h2>
+        <button class="btn mini" id="nova-anotacao" type="button">${ic('mais')}Anotação</button></div>
+      <div class="lista" id="calendario-itens"></div>
+    </section>`;
+  ligarDemo();
+  function selecionar(dia) {
+    diaCalendario = dia;
+    app.querySelectorAll('[data-dia]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dia === dia)));
+    $('#calendario-data').textContent = dataLonga(dia);
+    const lista = $('#calendario-itens');
+    const itens = [...(dias.get(dia) || [])].sort((a, b) => (a.hora || '24:00').localeCompare(b.hora || '24:00'));
+    lista.innerHTML = itens.map((item) => {
+      const corpo = `${ponto(item.tipo)}<span class="corpo"><strong>${esc(item.titulo)}</strong>
+        <small>${esc([item.hora, tipo(item.tipo)[1], item.detalhe].filter(Boolean).join(' · '))}</small></span>
+        <span class="seta">${ic('seta', 'p')}</span>`;
+      return item.href
+        ? `<a class="item calendario-item" href="${item.href}">${corpo}</a>`
+        : `<button type="button" class="item calendario-item" data-anotacao="${item.id}">${corpo}</button>`;
+    }).join('') || '<p class="vazio">Nada marcado para este dia.</p>';
+    lista.querySelectorAll('[data-anotacao]').forEach((b) => {
+      b.onclick = () => formAnotacao(dia, anotacoes.find((a) => a.id === Number(b.dataset.anotacao)));
+    });
+  }
+  function mudarMes(delta) {
+    const destino = isoLocal(new Date(ano, mes + delta, 1, 12));
+    diaCalendario = hoje.slice(0, 7) === destino.slice(0, 7) ? hoje : destino;
+    rotear();
+  }
+  $('#calendario-anterior').onclick = () => mudarMes(-1);
+  $('#calendario-seguinte').onclick = () => mudarMes(1);
+  $('#nova-anotacao').onclick = () => formAnotacao(diaCalendario);
+  app.querySelectorAll('[data-dia]').forEach((b) => { b.onclick = () => selecionar(b.dataset.dia); });
+  selecionar(selecionada);
+}
+
+function formAnotacao(data, anotacao = {}) {
+  abrirSheet(`
+    <h2>${anotacao.id ? 'Editar anotação' : 'Nova anotação'}</h2>
+    <p class="suave">${esc(dataLonga(data))}</p>
+    <form class="pilha secao" id="form-anotacao">
+      <label class="campo"><span>Título</span><input name="titulo" required value="${esc(anotacao.titulo)}"></label>
+      <label class="campo"><span>Hora (opcional)</span><input type="time" name="hora" value="${esc(anotacao.hora)}"></label>
+      <label class="campo"><span>Texto (opcional)</span><textarea name="texto" rows="3">${esc(anotacao.texto)}</textarea></label>
+      <label class="campo"><span>Lembrete</span><select name="lembrete_minutos">
+        ${LEMBRETES_ANOTACAO.map(([v, nome]) => `<option value="${v}" ${v === (anotacao.lembrete_minutos ?? '') ? 'selected' : ''}>${nome}</option>`).join('')}
+      </select></label>
+      <button class="btn bloco">Salvar</button>
+      ${anotacao.id ? '<button class="btn perigo bloco" type="button" id="apagar-anotacao">Apagar anotação</button>' : ''}
+    </form>`, (s) => {
+    const form = $('#form-anotacao', s);
+    const rota = anotacao.id ? `admin/anotacoes/${anotacao.id}` : 'admin/anotacoes';
+    const apagar = $('#apagar-anotacao', s);
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const botao = form.querySelector('button');
+      if (botao.disabled) return;
+      const dados = dadosForm(form);
+      const titulo = dados.titulo.trim();
+      if (!titulo) { toast('Informe o título.'); return; }
+      botao.disabled = true;
+      if (apagar) apagar.disabled = true;
+      try {
+        await api(anotacao.id ? 'PUT' : 'POST', rota, { data, titulo, hora: dados.hora || null,
+          texto: dados.texto || null, lembrete_minutos: dados.lembrete_minutos === '' ? null : Number(dados.lembrete_minutos) });
+        if (s.isConnected) { fecharSheet(); rotear(); }
+      } catch (err) {
+        if (s.isConnected) toast(err.message);
+        botao.disabled = false;
+        if (apagar) apagar.disabled = false;
+      }
+    };
+    apagar?.addEventListener('click', async () => {
+      if (!(await confirmar('Apagar esta anotação?'))) return;
+      try {
+        await api('DELETE', rota);
+        fecharSheet(); rotear();
+      } catch (err) {
+        fecharSheet();
+        toast(err.message);
+      }
+    });
+  });
 }
 
 // ----- Diagnóstico do desenvolvedor -----
@@ -1656,6 +1832,7 @@ async function rotear() {
       else if (b === 'proposito') await (c ? painelPropositoDia(c) : painelProposito());
       else if (b === 'consultoria') await painelConsultoria();
       else if (b === 'agenda') await painelAgenda();
+      else if (b === 'calendario') { definirArea(null); await painelCalendario(); }
       else if (b === 'contatos') await painelContatos();
       else if (b === 'locais') await painelLocais();
       else if (b === 'financeiro') await painelFinanceiro();
