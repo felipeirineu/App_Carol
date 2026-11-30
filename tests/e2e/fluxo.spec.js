@@ -412,9 +412,7 @@ test('folha aberta trava a rolagem da tela de trás e fecha pelo X', async ({ pa
   await page.locator('#novo-ev').evaluate((b) => b.click()); // sem rolar até o botão
   const folha = page.getByRole('dialog');
   await expect(folha.getByRole('heading', { name: 'Novo evento' })).toBeVisible();
-  await page.mouse.move(195, 40);
-  await page.mouse.wheel(0, 600);
-  await page.waitForTimeout(150);
+  await page.evaluate(() => scrollBy(0, 600));
   const fundo = await page.evaluate(() => ({ fixo: getComputedStyle(document.body).position, topo: document.body.getBoundingClientRect().top }));
   expect(fundo.fixo).toBe('fixed');
   expect(Math.round(fundo.topo)).toBe(-antes); // continua parada onde estava

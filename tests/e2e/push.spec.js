@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-async function preparar(page, { ativo = true, instalado = true, push = true, ios = false } = {}) {
+async function preparar(page, { ativo = true, instalado = true, push = true, ios = false, caminho = '/app/#/admin' } = {}) {
   const pedidos = [];
   await page.route('**/api/**', async (rota) => {
     const path = new URL(rota.request().url()).pathname;
@@ -27,8 +27,10 @@ async function preparar(page, { ativo = true, instalado = true, push = true, ios
     } } });
     let sub;
     const endpoint = 'https://web.push.apple.com/QTESTE';
-    navigator.serviceWorker.getRegistration = async () => ({
+    const registro = {
       active: true,
+      addEventListener() {},
+      async update() {},
       pushManager: {
         getSubscription: async () => sub,
         subscribe: async () => {
@@ -37,11 +39,15 @@ async function preparar(page, { ativo = true, instalado = true, push = true, ios
           return sub;
         },
       },
-    });
+    };
+    navigator.serviceWorker.register = async () => registro;
+    navigator.serviceWorker.getRegistration = async () => registro;
   }, { instalado, push, ios });
-  await page.goto('/app/#/admin');
-  await expect(page.getByRole('heading', { name: 'Olá, Carol 💛' })).toBeVisible();
-  await page.getByRole('button', { name: 'Amém' }).click();
+  await page.goto(caminho);
+  if (caminho === '/app/#/admin') {
+    await expect(page.getByRole('heading', { name: 'Olá, Carol 💛' })).toBeVisible();
+    await page.getByRole('button', { name: 'Amém' }).click();
+  }
   return pedidos;
 }
 
@@ -54,7 +60,8 @@ for (const colorScheme of ['light', 'dark']) {
     expect(await page.evaluate(() => window.permissoes)).toBe(0);
     await ativar.click();
     const desativar = page.getByRole('button', { name: 'Desativar notificações' });
-    await expect(desativar).toBeVisible();
+    await expect.poll(async () => await desativar.isVisible() ? 'ativado'
+      : await page.locator('#toast').textContent()).toBe('ativado');
     expect(await page.evaluate(() => window.permissoes)).toBe(1);
     await desativar.click();
     await expect(ativar).toBeVisible();
@@ -85,8 +92,7 @@ test('omite o controle com o recurso desligado', async ({ page }) => {
 });
 
 test('abre o dia indicado pelo lembrete de anotação', async ({ page }) => {
-  await preparar(page);
-  await page.goto('/app/#/admin/calendario/2026-12-05');
+  await preparar(page, { caminho: '/app/#/admin/calendario/2026-12-05' });
   await expect(page.getByRole('heading', { name: 'Calendário' })).toBeVisible();
   await expect(page.locator('[data-dia="2026-12-05"]')).toHaveAttribute('aria-pressed', 'true');
 });
