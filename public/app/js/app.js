@@ -9,7 +9,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v26';
+const VERSAO_APP = 'carol-v27';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -922,10 +922,18 @@ async function painelContatos() {
 }
 
 function abrirImportacao(cadastrados) {
-  const temSeletor = typeof navigator.contacts?.select === 'function';
+  // O seletor de contatos do Android só funciona com o app aberto direto (não dentro de outra página, como a prévia).
+  let noTopo = true;
+  try { noTopo = window.top === window; } catch (e) { noTopo = false; }
+  const apiContatos = typeof navigator.contacts?.select === 'function';
+  const temSeletor = apiContatos && noTopo;
+  const dica = ehIOS() ? 'No iPhone, abra Contatos, toque e segure uma lista, escolha Exportar e salve em Arquivos.'
+    : temSeletor ? 'Toque em "Escolher dos contatos" e marque quem quer trazer. Ou envie um arquivo vCard ou CSV.'
+      : 'No Android, abra Contatos, use Exportar (arquivo .vcf) e escolha o arquivo aqui.';
   abrirSheet(`
     <h2>Importar contatos</h2>
-    <p class="suave">No iPhone, abra Contatos, toque e segure uma lista, escolha Exportar e salve em Arquivos.</p>
+    <p class="suave">${dica}</p>
+    ${apiContatos && !noTopo ? '<p class="pequeno suave">Nesta prévia o botão "Escolher dos contatos" não aparece; no app instalado ele funciona.</p>' : ''}
     <label class="campo secao"><span>Arquivo vCard ou CSV</span>
       <input id="arquivo-contatos" type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv">
     </label>

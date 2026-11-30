@@ -552,3 +552,20 @@ test('agenda tem atalho para o calendário, que volta para a agenda da mesma ár
   const cabe = await page.locator('.topo-painel').evaluate((el) => el.scrollWidth <= el.clientWidth);
   expect(cabe).toBe(true);
 });
+
+test('dentro de outra página (prévia), o seletor de contatos não aparece e explica o motivo', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'contacts', { value: { select: async () => [] } });
+  });
+  await page.goto('/app/');
+  await page.evaluate(() => { document.body.innerHTML = '<iframe src="/app/#/admin" style="width:390px;height:800px"></iframe>'; });
+  const f = page.frameLocator('iframe');
+  await f.getByLabel('Senha').fill('demo');
+  await f.getByRole('button', { name: 'Entrar' }).click();
+  await f.getByRole('button', { name: 'Amém' }).click();
+  await f.locator('a.area', { hasText: 'Prósperas' }).click();
+  await f.getByRole('link', { name: 'Contatos', exact: true }).last().click();
+  await f.getByRole('button', { name: 'Importar contatos' }).click();
+  await expect(f.getByRole('button', { name: 'Escolher dos contatos' })).toHaveCount(0);
+  await expect(f.getByText('Nesta prévia o botão "Escolher dos contatos" não aparece')).toBeVisible();
+});
