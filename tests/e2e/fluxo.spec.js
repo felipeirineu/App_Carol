@@ -12,7 +12,7 @@ test.afterEach(async ({ page }) => { expect(page.erros, 'erros de JavaScript na 
 
 async function entrar(page, senha = 'demo') {
   await page.goto('/app/#/admin');
-  await page.getByLabel('Senha').fill(senha);
+  await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
   // Palavra do dia aparece no primeiro acesso do dia
@@ -198,7 +198,7 @@ for (const colorScheme of ['light', 'dark']) {
 
 test('Palavra do dia mostra a sigla BLIVRE e a atribuição da tradução', async ({ page }) => {
   await page.goto('/app/#/admin');
-  await page.getByLabel('Senha').fill('demo');
+  await page.getByLabel('Senha', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.locator('.palavra cite')).toContainText('BLIVRE');
   await page.getByRole('button', { name: 'Sobre a tradução' }).click();
@@ -560,7 +560,7 @@ test('dentro de outra página (prévia), o seletor de contatos não aparece e ex
   await page.goto('/app/');
   await page.evaluate(() => { document.body.innerHTML = '<iframe src="/app/#/admin" style="width:390px;height:800px"></iframe>'; });
   const f = page.frameLocator('iframe');
-  await f.getByLabel('Senha').fill('demo');
+  await f.getByLabel('Senha', { exact: true }).fill('demo');
   await f.getByRole('button', { name: 'Entrar' }).click();
   await f.getByRole('button', { name: 'Amém' }).click();
   await f.locator('a.area', { hasText: 'Prósperas' }).click();
@@ -568,4 +568,19 @@ test('dentro de outra página (prévia), o seletor de contatos não aparece e ex
   await f.getByRole('button', { name: 'Importar contatos' }).click();
   await expect(f.getByRole('button', { name: 'Escolher dos contatos' })).toHaveCount(0);
   await expect(f.getByText('Nesta prévia o botão "Escolher dos contatos" não aparece')).toBeVisible();
+});
+
+test('login: mostrar/ocultar a senha e ajuda para quem esqueceu', async ({ page }) => {
+  await page.goto('/app/#/admin');
+  const senha = page.getByLabel('Senha', { exact: true });
+  await senha.fill('segredo-teste');
+  await expect(senha).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Mostrar senha' }).click();
+  await expect(senha).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Ocultar senha' }).click();
+  await expect(senha).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Esqueci a senha' }).click();
+  await expect(page.getByRole('dialog').getByText('fale com o Felipe', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Entendi' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

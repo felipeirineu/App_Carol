@@ -125,6 +125,18 @@ Agora cadastre as três no projeto:
      `www.carolinevessani.com.br`, redirecionar (301) para `https://carolinevessani.com.br` mantendo o caminho e a query string.
      Gratuito e sem custo de cota (acontece antes de chegar ao Pages).
 
+## Se a Carol esquecer a senha
+
+A senha é uma só (`ADMIN_SENHA`) e fica como segredo na Cloudflare; o botão "Esqueci a senha" do app orienta a Carol
+a procurar no app **Senhas** do iPhone e, se não achar, falar com o Felipe. Para criar uma nova:
+
+1. **Workers & Pages → app-carol → Settings → Variables and Secrets** → em `ADMIN_SENHA`, **Edit** → nova senha → salvar.
+2. **Deployments** → **⋯** na publicação mais recente → **Retry deployment** (sem isso a senha antiga continua valendo).
+3. Passe a senha nova para ela pessoalmente ou por ligação.
+
+Quem já estava logado continua logado (a sessão dura 60 dias). Para desconectar todos os aparelhos (por exemplo,
+celular perdido), troque também o `TOKEN_SEGREDO` por outro texto aleatório antes do passo 2.
+
 ## Migrações D1 pelo GitHub
 
 **Não é preciso para a primeira publicação.** Só quando o Claude avisar que há a primeira mudança no banco

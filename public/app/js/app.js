@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v28';
+const VERSAO_APP = 'carol-v29';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -65,6 +65,8 @@ const ICONES = {
   fechar: '<path d="M7 7l10 10M17 7 7 17"/>',
   sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   lua: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  olhoFechado: '<path d="M4 4l16 16"/><path d="M9.9 5.8A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 7.1C4 8.9 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   sair: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h9.5"/>',
 };
 const ic = (nome, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
@@ -565,14 +567,39 @@ function telaLogin() {
     <section class="hero">${avatarCarol()}<h1>Área da Carol</h1>
       <p class="bio">Entre para cuidar da agenda, contatos, locais e financeiro.</p></section>
     <form id="f-login" class="card pilha secao">
-      <label class="campo"><span>Senha</span><input type="password" name="senha" required autocomplete="current-password"></label>
+      <!-- Nome fixo e invisível: ajuda o iPhone a guardar a senha nas Senhas do iCloud e preencher com o Face ID. -->
+      <input class="so-leitor" type="text" name="usuario" value="Carol" autocomplete="username" tabindex="-1" aria-hidden="true">
+      <div class="campo-senha">
+        <label class="campo"><span>Senha</span><input type="password" name="senha" id="senha-login" required autocomplete="current-password"></label>
+        <button type="button" class="ver-senha" id="ver-senha" aria-label="Mostrar senha" aria-pressed="false">${ic('olho')}</button>
+      </div>
       <button class="btn bloco">Entrar</button>
+      <button type="button" class="btn-texto" id="esqueci-senha">Esqueci a senha</button>
       ${MODO_DEMO ? '<p class="suave pequeno">Demonstração: qualquer senha entra.</p>' : ''}
     </form>`;
   const f = $('#f-login');
+  const campoSenha = $('#senha-login');
+  const verSenha = $('#ver-senha');
+  verSenha.onclick = () => {
+    const mostrar = campoSenha.type === 'password';
+    campoSenha.type = mostrar ? 'text' : 'password';
+    verSenha.setAttribute('aria-pressed', String(mostrar));
+    verSenha.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+    verSenha.innerHTML = ic(mostrar ? 'olhoFechado' : 'olho');
+    campoSenha.focus();
+  };
+  // A senha é uma só e fica guardada como segredo na Cloudflare: quem troca é o Felipe, pelo painel.
+  $('#esqueci-senha').onclick = () => abrirSheet(`
+    <h2>Esqueci a senha</h2>
+    <div class="pilha">
+      <p>No iPhone, a senha costuma estar guardada: toque no campo de senha e escolha a sugestão do teclado (com o Face ID).
+        Ou abra o app <b>Senhas</b> e procure por "carolinevessani".</p>
+      <p>Se não estiver lá, fale com o Felipe: ele cria uma senha nova para você em poucos minutos.</p>
+      <button class="btn sec bloco" type="button" data-fechar>Entendi</button>
+    </div>`);
   f.onsubmit = async (ev) => {
     ev.preventDefault();
-    try { token.set((await api('POST', 'login', dadosForm(f))).token); rotear(); } catch (err) { toast(err.message); }
+    try { token.set((await api('POST', 'login', { senha: dadosForm(f).senha })).token); rotear(); } catch (err) { toast(err.message); }
   };
 }
 
