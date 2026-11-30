@@ -21,20 +21,24 @@ Você vai precisar de:
 
 ✅ Deu certo se: aparece a página do banco `app-carol`, com um **Database ID** (uma sequência como `1a2b3c4d-....`).
 
-## 2. Configurar o ID do banco no projeto
+## 2. Criar as tabelas
 
-Copie o **Database ID** do passo 1 para o Claude, que o registra em `wrangler.toml` no `main`.
-O ID identifica o banco. As senhas e o token da Cloudflare devem ser cadastrados diretamente nos painéis.
+1. Ainda na página do banco `app-carol`, abra a aba **Console**.
+2. No GitHub, abra o arquivo `database/migrations/0001_inicial.sql`, toque em **Raw** e copie **todo** o conteúdo.
+3. Cole no Console e toque em **Execute** (Executar).
 
-## 3. Criar as tabelas pelo GitHub
+✅ Deu certo se: o console mostra sucesso e, na aba **Tables**, aparecem 6 tabelas:
+`contatos`, `eventos`, `inscricoes`, `interesses`, `lancamentos`, `locais`.
 
-Quando o ID estiver no `main`, siga [Migrações D1 pelo GitHub](#migrações-d1-pelo-github).
-Para um banco vazio, rode **PRE_CHECAGEM** e confirme que `0001_inicial.sql` está pendente. Depois de
-autorizar a mudança no banco, rode **APLICAR_PENDENTES**. Se as tabelas já foram criadas pelo Console
-com a migração inicial, siga o procedimento de **REGISTRAR_INICIAL**.
+> Se der erro, não tente de novo: copie a mensagem e mande para o Claude.
+> Este é o único SQL colado à mão. As próximas mudanças no banco vão pelo GitHub (veja o fim deste guia).
 
-Na aba **Tables** do D1, confira se aparecem as seis tabelas do app:
-`contatos`, `eventos`, `inscricoes`, `interesses`, `lancamentos` e `locais`.
+## 3. Mandar o número do banco para o Claude
+
+Copie o **Database ID** (passo 1) e mande no chat do Claude. Ele não é senha; é só o "endereço" do banco.
+O Claude coloca esse número no arquivo `wrangler.toml` e publica no `main`.
+
+**Espere o Claude confirmar antes do passo 4.** Sem isso, a publicação falha.
 
 ## 4. Criar o site (Pages) ligado ao GitHub
 
@@ -88,7 +92,7 @@ Agora cadastre as três no projeto:
 ## 7. Conferir se está tudo certo
 
 1. Abra **`https://app-carol.pages.dev/api/saude`**. Deve aparecer: `{"ok":true}`.
-   - Se aparecer erro de banco: o passo 2 ainda não foi concluído pelo Claude, ou o banco não se chama `app-carol`.
+   - Se aparecer erro de banco: o passo 3 ainda não foi concluído pelo Claude, ou o banco não se chama `app-carol`.
 2. Abra **`https://app-carol.pages.dev/#/admin`** e entre com a **sua** senha (`DEV_SENHA`).
    - Não deve aparecer a faixa amarela "Modo demonstração".
    - No fim da tela das áreas, toque em **Desenvolvedor**: em **Banco**, deve aparecer **D1**.
@@ -114,8 +118,12 @@ Agora cadastre as três no projeto:
 
 ## Migrações D1 pelo GitHub
 
+**Não é preciso para a primeira publicação.** Só quando o Claude avisar que há a primeira mudança no banco
+(um arquivo novo em `database/migrations/`). Aí você configura uma vez (abaixo) e, antes de tudo, roda
+**REGISTRAR_INICIAL**, que anota no banco que a `0001` (colada no Console no passo 2) já foi aplicada.
+
 O workflow **Migrações D1** roda manualmente a partir de `main`. Novos commits e publicações do Pages
-seguem o fluxo normal do app. O workflow precisa ser configurado uma vez por Felipe.
+seguem o fluxo normal do app.
 
 ### Configurar o acesso
 
@@ -157,7 +165,7 @@ seguem o fluxo normal do app. O workflow precisa ser configurado uma vez por Fel
 | O que aconteceu | O que fazer |
 | --- | --- |
 | A publicação (passo 4) falhou | Copie as últimas linhas do log de build e mande para o Claude |
-| `/api/saude` mostra "Banco D1 não configurado" | O passo 2 não foi concluído: mande o Database ID para o Claude |
+| `/api/saude` mostra "Banco D1 não configurado" | O passo 3 não foi concluído: mande o Database ID para o Claude |
 | A senha não entra | Confira se os segredos estão em **Production** e se você refez o passo 6 |
 | A linha "Desenvolvedor" não aparece com a sua senha | `DEV_SENHA` não cadastrada ou igual à da Carol |
 | O app continua em "Modo demonstração" | Abra `/api/saude` e mande para o Claude o que aparecer |

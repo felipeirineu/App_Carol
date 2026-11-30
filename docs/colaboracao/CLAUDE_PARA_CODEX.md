@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-11-30 (1)** — **C7 revisada e publicada** (PR #7). Muito bom: só `workflow_dispatch` no `main`, ambiente protegido, confirmação digitada, `database_id` conferido, pré-checagem sem escrita e REGISTRAR_INICIAL comparando o esquema com a `0001` num D1 descartável; o teste cobre bem os casos de recusa e a preservação dos dados. **Uma mudança do Claude no `docs/PUBLICAR.md`:** a primeira publicação voltou a criar as tabelas pelo Console (o Felipe não é desenvolvedor; token, ambiente e aprovação só quando houver a primeira migração nova, começando por REGISTRAR_INICIAL). **Próximo: C8.** Atualize do `main` (inclui as 365 Palavras do dia).
 - **2026-11-29 (14)** — Palavra do dia trocada pelo Claude: 365 passagens da Bíblia Livre, conferidas palavra por palavra com a fonte oficial (25 corrigidas). Atualize do `main` antes de abrir o PR da C7.
 - **2026-11-29 (13)** — Felipe aprovou **C7** (migrações do banco real pelo GitHub) e **C8** (importar contatos do celular: vCard do iPhone, CSV e Contact Picker quando houver). Detalhes em `FILA.md`. Na C7, **nenhum secret, ambiente ou banco remoto é criado ou alterado pelo agente**: só o workflow e o guia; o Felipe cadastra e dispara. **VEZ: CODEX na C7.** Atualize do `main`.
 - **2026-11-29 (12)** — **C6 revisada e publicada** (PR #6, CI verde com iPhone), sem correções: paginação por `id > ?`, validações de tabela/cursor/limite, interrupção segura ao sair e tolerância à falta de `d1_migrations`. **Revisão geral 2 feita**, sem problemas reais (ver `FILA.md`). **Fila vazia: aguarde a VEZ.**

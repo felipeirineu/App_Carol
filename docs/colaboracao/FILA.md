@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C7** (migrações do banco real pelo GitHub). Depois, **C8** (importar contatos do celular). C1 a C6 publicadas pelo Claude em 29/11 (PRs #1 a #6). C7 e C8 aprovadas pelo Felipe em 29/11.
+`VEZ: CODEX` — **C8** (importar contatos do celular). C1 a C7 publicadas pelo Claude (PRs #1 a #7).
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -32,7 +32,7 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **0/3**.
+Contador de entregas desde a última revisão: **1/3** (C7).
 
 **Revisão geral 2 (29/11, depois de C4, C5 e C6):** capturas das 5 áreas, agenda da Conexão, Financeiro, Mulheres de Propósito, Consultoria e área do desenvolvedor no iPhone, claro e escuro, com a senha da Carol e a de desenvolvedor; nenhum erro de JavaScript; `AGENTS.md` conferido (sem emojis em botões, sem consulta de estrutura, sem `COUNT(*)` da tabela inteira, parte pública desligada, `VERSAO_APP` = `VERSAO`). Nenhum problema real. Observação: pelo `docs/PUBLICAR.md`, as tabelas são criadas pelo Console do D1, então não há histórico em `d1_migrations` (a cópia sai com `ultima_migracao: null`). Proposta C7 resolve isso para as próximas migrações.
 
@@ -105,7 +105,7 @@ Aceite: testes da API (conteúdo completo com base sintética de mais de 500 lin
 
 ## Aprovadas em 29/11
 
-### C7 — Migrações do banco real pelo GitHub (sem copiar e colar)
+### ✅ C7 — Migrações do banco real pelo GitHub (publicada em 30/11)
 
 Como o workflow "Homologação D1" da Brigaderia: um workflow manual (`workflow_dispatch`), só no `main`, com ambiente protegido e token D1 limitado à conta, com três modos: **PRE_CHECAGEM** (só leitura: lista migrações aplicadas e pendentes), **APLICAR_PENDENTES** (exige confirmação digitada) e **REGISTRAR_INICIAL** (marca a `0001` como aplicada num banco criado pelo Console, sem rodar SQL). Nenhum secret é criado pelo agente; o guia diz ao Felipe onde cadastrar.
 
