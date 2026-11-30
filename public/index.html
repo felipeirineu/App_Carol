@@ -126,6 +126,15 @@
     bloco.append(cite);
     document.getElementById('atribuicao').textContent = ATRIBUICAO;
     document.getElementById('ano').textContent = new Date().getFullYear();
+
+    // Com a agenda pública ligada, o convite para os encontros sobe para logo abaixo do topo.
+    // Esta consulta só lê a configuração (nenhuma leitura de banco).
+    fetch('/api/public/agenda').then((r) => (r.ok ? r.json() : null)).then((c) => {
+      if (!c?.ativa) return;
+      const convite = document.querySelector('.convite');
+      convite.classList.add('no-topo');
+      document.querySelector('.topo').after(convite);
+    }).catch(() => {});
   </script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C13** (rascunho automático). Depois, **C12** (área da participante). Aprovadas pelo Felipe em 30/11; a C13 passou na frente da C12 por decisão do Felipe (30/11), porque ajuda a Carol desde o primeiro dia e não mexe no banco. C1 a C11 publicadas (PRs #1 a #11; as `0002` da C10 e da C11 foram incorporadas à `0001`). Notificações (C11) ficam **desligadas** (`PUSH_ATIVO=false`) até o Felipe autorizar e configurar as chaves. **Banco real criado em 30/11 (D1 `app-carol`, com a `0001` aplicada pelo Console):** daqui em diante toda mudança no banco é um arquivo novo `0002_...` em `database/migrations/` e **não** será mais incorporado à `0001`; a aplicação no banco real é feita pelo Felipe no workflow "Migrações D1". **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
+`VEZ: CODEX` — **C13** (rascunho automático). Depois, **C12** (área da participante) e **C14** (agenda pública mais convidativa). Aprovadas pelo Felipe em 30/11; a C13 passou na frente da C12 por decisão do Felipe (30/11), porque ajuda a Carol desde o primeiro dia e não mexe no banco. C1 a C11 publicadas (PRs #1 a #11; as `0002` da C10 e da C11 foram incorporadas à `0001`). Notificações (C11) ficam **desligadas** (`PUSH_ATIVO=false`) até o Felipe autorizar e configurar as chaves. **Banco real criado em 30/11 (D1 `app-carol`, com a `0001` aplicada pelo Console):** daqui em diante toda mudança no banco é um arquivo novo `0002_...` em `database/migrations/` e **não** será mais incorporado à `0001`; a aplicação no banco real é feita pelo Felipe no workflow "Migrações D1". **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -210,3 +210,17 @@ Aprovada pelo Felipe em 30/11. Hoje, se a Carol fechar uma janela (X, toque fora
 - Funções genéricas (`ligarRascunho(form, chave)`), sem copiar código em cada tela.
 
 Aceite: testes de tela para evento novo (preencher → fechar pelo X → reabrir → Continuar restaura; Descartar limpa; salvar apaga o rascunho), anotação editada (rascunho por id) e recarregar a página no meio do preenchimento; claro e escuro, iPhone e Android.
+
+### C14 — Agenda pública mais convidativa (depois da C12; só quando a agenda for ligada)
+
+Aprovada pelo Felipe em 30/11, a partir de uma revisão de design da landing e da agenda. **Não muda nada enquanto a agenda estiver desligada** (`AGENDA_PUBLICA=false`). Visual no padrão do site (`public/site.css`), claro e escuro, alvos de toque de 44 px.
+
+1. **Lista da agenda** (`/agenda/`): o cartão inteiro é tocável (não só o título sublinhado). **Data e valor em destaque**, acima do título; local e hora em linha secundária.
+2. **Página do evento:** reunir **data, hora, local e valor numa linha** logo abaixo do título (hoje o valor fica no fim e o local se mistura à descrição).
+3. **Vagas restantes** na página do evento, se houver limite de vagas: "Restam 5 vagas" / "Vagas esgotadas" (com inscrição desabilitada). Contagem no servidor com índice, dentro do orçamento de `docs/DESEMPENHO.md`; nada de baixar a lista de inscritas.
+4. **Antes de enviar a inscrição**, explicar o que acontece depois: "A Carol confirma sua vaga depois do pagamento" (eventos pagos) ou "Sua vaga fica reservada" (gratuitos).
+5. **Landing:** cada cartão de projeto com encontros (Mais perto de Deus, Prósperas, Conexão) leva à agenda filtrada por comunidade (`/agenda/?comunidade=...`). Mulheres de Propósito leva à explicação do encontro online; Consultoria continua "Em breve" e sem link. Com a agenda desligada, os cartões continuam só informativos.
+
+Decisões para a Carol (deixar fácil de trocar em configuração): a ordem dos projetos na landing e se o valor aparece na lista pública ou só na página do evento (padrão: aparece nos dois).
+
+Aceite: testes de tela da lista (cartão inteiro tocável, data e valor em destaque), da página do evento (linha de dados, vagas restantes e esgotadas), da mensagem antes de enviar e dos links dos cartões da landing (com a agenda ligada e desligada); claro e escuro, iPhone e Android; orçamento de leitura das rotas tocadas.

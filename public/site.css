@@ -152,3 +152,18 @@ a { color: var(--vinho); }
 
 /* Alvos de toque de pelo menos 44 px nos links soltos (voltar e rodapé). */
 .pagina nav a, .rodape a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Notebook: 3 colunas com "Mais perto de Deus" (o projeto principal) ocupando duas,
+   para a grade de 5 projetos fechar em 2 linhas sem buraco no fim. */
+@media (min-width: 900px) {
+  .projetos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .projetos .projeto:first-child { grid-column: span 2; grid-template-columns: 120px minmax(0, 1fr); align-items: center; }
+  .projetos .projeto:first-child img { width: 120px; height: 120px; }
+  .projetos .projeto:first-child h3 { font-size: 22px; }
+}
+
+/* Agenda ligada: o convite sobe para logo abaixo do topo (antes da Palavra do dia). */
+.convite.no-topo { margin-top: 32px; }
+
+/* Rodapé: texto e link (que agora tem 44 px de altura) na mesma linha visual. */
+.rodape { align-items: center; }

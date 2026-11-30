@@ -71,3 +71,26 @@ for (const colorScheme of ['light', 'dark']) {
     expect(modulosApp).toEqual([]);
   });
 }
+
+test('landing: convite sobe para o topo só com a agenda ligada', async ({ page }) => {
+  for (const ativa of [false, true]) {
+    await page.route('**/api/public/agenda', (r) => r.fulfill({ json: { ativa, sitekey: null } }));
+    await page.goto('/');
+    await expect(page.locator('#palavra-frase')).not.toHaveText('Seja forte e corajosa.');
+    const conviteAntes = () => page.evaluate(() => {
+      const ordem = [...document.querySelectorAll('main > *')].map((el) => el.className.split(' ').at(-1));
+      return ordem.findIndex((c) => c === 'convite' || c === 'no-topo') < ordem.indexOf('palavra');
+    });
+    if (ativa) await expect.poll(conviteAntes).toBe(true);
+    else { await page.waitForLoadState('networkidle'); expect(await conviteAntes()).toBe(false); }
+    await page.unroute('**/api/public/agenda');
+  }
+});
+
+test('landing no notebook: Mais perto de Deus ocupa duas colunas e a grade fecha em 2 linhas', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto('/');
+  const caixas = await page.locator('.projeto').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), w: Math.round(r.width) })));
+  expect(new Set(caixas.map((c) => c.top)).size).toBe(2);
+  expect(caixas[0].w).toBeGreaterThan(caixas[1].w * 1.8);
+});
