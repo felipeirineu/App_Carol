@@ -323,6 +323,7 @@ html.folha-aberta body { position: fixed; left: 0; right: 0; overflow: hidden; }
 .sheet h2 { padding-right: 40px; }
 .sheet .alca { width: 36px; height: 5px; border-radius: 9px; background: var(--linha); margin: 0 auto 14px; }
 .sheet h2 { margin-bottom: 14px; font-size: 22px; }
+.rascunho-aviso { padding: 12px; margin-bottom: 12px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--papel); font-size: 14px; }
 @keyframes subir { from { transform: translateY(60px); opacity: 0; } }
 @keyframes aparecer { from { opacity: 0; } }
 

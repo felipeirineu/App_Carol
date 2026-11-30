@@ -5,6 +5,34 @@
 
 ## Histórico
 
+### 2026-11-30 — C13 — Relatório
+
+#### Produzido
+
+- Rascunho automático nas folhas de eventos, anotações, contatos, locais, lançamentos, inscrições manuais, consultoria e Mulheres de Propósito. O app guarda as alterações no aparelho após cerca de 400 ms e também ao fechar ou sair da página.
+- Ao reabrir, a Carol pode continuar ou descartar. O rascunho é removido depois de salvar ou após sete dias, quando o app é aberto ou volta ao primeiro plano.
+- Criações ligadas a uma área, data ou encontro têm rascunhos próprios. O modo demonstração usa chaves separadas.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- Os nove testes novos do Chromium passaram. Eles cobrem restauração, descarte, salvamento, anotações por ID e recarga imediata em claro e escuro, além de expiração, fechamento pelo fundo e ausência de espaço no armazenamento.
+- `npm run test:e2e` executado. O download local do WebKit retornou 403.
+
+#### Limitações
+
+- Cada rascunho fica no navegador ou app instalado em que foi criado. O recurso depende de armazenamento local disponível. Campos de senha, arquivo e campos ocultos são ignorados.
+
+#### Pendências
+
+- Conferir o WebKit pelo GitHub Actions e revisar o PR.
+
+### 2026-11-30 — C13 — Plano
+
+- Em `public/app/js/rascunhos.js`, guardar apenas as alterações elegíveis no `localStorage` após cerca de 400 ms. Separar registros por formulário e ID e distinguir criações vinculadas a um dia ou encontro. Remover rascunhos vencidos em sete dias e tolerar indisponibilidade de armazenamento.
+- Em `public/app/js/app.js`, integrar as folhas de criação e edição, preservar alterações ao fechar ou recarregar e limpar o rascunho após confirmação do salvamento. Em `public/app/css/app.css`, estilizar o aviso com **Continuar** e **Descartar**. Incluir o módulo no cache de `public/app/sw.js` e no comando de sintaxe de `package.json`.
+- Aceite em `tests/e2e/rascunhos.spec.js`. Exercitar evento novo, descarte, salvamento, anotação por ID e recarga em claro e escuro. Conferir expiração, fechamento antes da espera e armazenamento indisponível. Rodar `npm run check` e `npm run test:e2e`. A tarefa usa somente o armazenamento do aparelho.
+
 ### 2026-11-30 — C11 — Relatório
 
 #### Produzido

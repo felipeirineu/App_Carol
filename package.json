@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check public/agenda/agenda.js && node --check functions/_lib/agenda.js && node --check functions/_lib/telefone.js && node --check public/app/js/app.js && node --check public/app/js/contatos-importacao.js && node --check public/app/js/demo.js && node --check public/app/sw.js && node --check \"functions/api/[[route]].js\" && node --check public/app/js/checklist.js && node --check public/app/js/notificacoes.js && node --check public/app/js/proposito-config.js && node --check functions/_lib/push.js && node --check agendador/index.js && node --check agendador/horarios.js && node --check scripts/configurar-agendador.mjs",
+    "check": "node --check public/agenda/agenda.js && node --check functions/_lib/agenda.js && node --check functions/_lib/telefone.js && node --check public/app/js/app.js && node --check public/app/js/contatos-importacao.js && node --check public/app/js/demo.js && node --check public/app/sw.js && node --check \"functions/api/[[route]].js\" && node --check public/app/js/checklist.js && node --check public/app/js/notificacoes.js && node --check public/app/js/proposito-config.js && node --check functions/_lib/push.js && node --check agendador/index.js && node --check agendador/horarios.js && node --check scripts/configurar-agendador.mjs && node --check public/app/js/rascunhos.js",
     "test:e2e": "playwright test",
     "dev": "wrangler pages dev public",
     "test:api": "node --test tests/painel-sql.test.js tests/palavras.test.js tests/api.test.js tests/api-orcamento.test.js tests/api-agenda.test.js",

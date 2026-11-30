@@ -1,3 +1,4 @@
+import { ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
 import { PROPOSITO } from './proposito-config.js';
 import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
@@ -9,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v27';
+const VERSAO_APP = 'carol-v28';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -205,9 +206,11 @@ async function chamarApi(metodo, caminho, corpo, sinal) {
 // Abrir uma folha cria UM passo no histórico (folhas seguintes reaproveitam o mesmo passo). Fechar pelo
 // app não mexe no histórico; se a folha já foi fechada, o "voltar" segue direto para a tela anterior.
 let passoDaFolha = false;
+let rascunhoDaFolha;
 let telaDaFolha = ''; // tela (hash) em que a folha foi aberta
 function abrirSheet(html, aoMontar) {
   const root = $('#sheet-root');
+  guardarRascunhoDaFolha();
   root.innerHTML = `<div class="fundo-sheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="alca"></div>`
     + `<button class="fechar-sheet" type="button" aria-label="Cancelar" data-fechar>${ic('fechar')}</button>${html}</div>`;
   travarFundo();
@@ -218,7 +221,25 @@ function abrirSheet(html, aoMontar) {
   }
   aoMontar?.($('.sheet', root));
 }
-function fecharSheet() { $('#sheet-root').innerHTML = ''; soltarFundo(); }
+function rascunhoFormulario(form, tipo, id = 'novo') {
+  const chave = (MODO_DEMO ? 'demo-' : '') + tipo + ':' + id;
+  rascunhoDaFolha = ligarRascunho(form, chave);
+  return rascunhoDaFolha;
+}
+function guardarRascunhoDaFolha() {
+  if (rascunhoDaFolha?.fechar()) toast('Rascunho guardado');
+  rascunhoDaFolha = undefined;
+}
+function fecharSheet() {
+  guardarRascunhoDaFolha();
+  $('#sheet-root').innerHTML = '';
+  soltarFundo();
+}
+addEventListener('pagehide', () => rascunhoDaFolha?.gravar());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) rascunhoDaFolha?.gravar();
+  else limparRascunhosVencidos();
+});
 // Com a folha aberta, a tela de trás não rola junto (no iPhone, overflow:hidden não basta: fixa o corpo
 // na posição atual e devolve a rolagem ao fechar).
 let rolagemGuardada = null;
@@ -730,13 +751,14 @@ async function formEvento(e = {}) {
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar evento</button>'}
     </form>`, (s) => {
     const f = $('#f-ev', s);
+    const rascunho = rascunhoFormulario(f, novo && AREA ? 'evento-' + AREA : 'evento', e.id);
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const d = dadosForm(f);
       const dados = { ...d, valor: Number(String(d.valor || 0).replace(',', '.')) || 0, vagas: d.vagas ? Number(d.vagas) : null,
         local_id: d.local_id ? Number(d.local_id) : null, publicado: d.publicado ? 1 : 0 };
       try {
-        const salvo = novo ? await api('POST', 'admin/eventos', dados) : await api('PUT', `admin/eventos/${e.id}`, dados);
+        const salvo = await rascunho.enviar(() => novo ? api('POST', 'admin/eventos', dados) : api('PUT', `admin/eventos/${e.id}`, dados));
         fecharSheet(); toast(novo ? 'Evento criado!' : 'Evento salvo');
         await rotear();
         if (novo) gerarLink({ ...salvo, ...dados, slug: salvo.slug, local_nome: locais.find((l) => l.id == dados.local_id)?.nome });
@@ -860,12 +882,13 @@ function formInscricao(e, i = {}) {
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Remover</button>'}
     </form>`, (s) => {
     const f = $('#f-i', s);
+    const rascunho = rascunhoFormulario(f, i.id ? 'inscricao' : 'inscricao-evento-' + e.id, i.id);
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const d = dadosForm(f);
       const dados = { ...d, evento_id: e.id, valor: Number(String(d.valor).replace(',', '.')) || 0 };
       try {
-        if (novo) await api('POST', 'admin/inscricoes', dados); else await api('PUT', `admin/inscricoes/${i.id}`, dados);
+        await rascunho.enviar(() => novo ? api('POST', 'admin/inscricoes', dados) : api('PUT', `admin/inscricoes/${i.id}`, dados));
         fecharSheet(); toast('Salvo'); rotear();
       } catch (err) { toast(err.message); }
     };
@@ -1103,11 +1126,12 @@ function formContato(c = {}) {
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar contato</button>'}
     </form>`, (s) => {
     const f = $('#f-ct', s);
+    const rascunho = rascunhoFormulario(f, 'contato', c.id);
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       try {
-        if (novo) await api('POST', 'admin/contatos', { ...dadosForm(f), origem: 'manual' });
-        else await api('PUT', `admin/contatos/${c.id}`, dadosForm(f));
+        await rascunho.enviar(() => novo ? api('POST', 'admin/contatos', { ...dadosForm(f), origem: 'manual' })
+          : api('PUT', `admin/contatos/${c.id}`, dadosForm(f)));
         fecharSheet(); toast('Contato salvo'); rotear();
       } catch (err) { toast(err.message); }
     };
@@ -1153,11 +1177,12 @@ function formLocal(l = {}) {
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar local</button>'}
     </form>`, (s) => {
     const f = $('#f-lc', s);
+    const rascunho = rascunhoFormulario(f, 'local', l.id);
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const d = dadosForm(f); d.capacidade = d.capacidade ? Number(d.capacidade) : null;
       try {
-        if (novo) await api('POST', 'admin/locais', d); else await api('PUT', `admin/locais/${l.id}`, d);
+        await rascunho.enviar(() => novo ? api('POST', 'admin/locais', d) : api('PUT', `admin/locais/${l.id}`, d));
         fecharSheet(); toast('Local salvo'); rotear();
       } catch (err) { toast(err.message); }
     };
@@ -1285,12 +1310,13 @@ function formLancamento(l = {}, eventos = []) {
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar</button>'}
     </form>`, (s) => {
     const f = $('#f-l', s);
+    const rascunho = rascunhoFormulario(f, novo && l.evento_id ? 'lancamento-evento-' + l.evento_id : 'lancamento', l.id);
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const d = dadosForm(f);
       const dados = { ...d, valor: Number(String(d.valor).replace(',', '.')) || 0, evento_id: d.evento_id ? Number(d.evento_id) : null };
       try {
-        if (novo) await api('POST', 'admin/lancamentos', dados); else await api('PUT', `admin/lancamentos/${l.id}`, dados);
+        await rascunho.enviar(() => novo ? api('POST', 'admin/lancamentos', dados) : api('PUT', `admin/lancamentos/${l.id}`, dados));
         fecharSheet(); toast('Lançado!'); rotear();
       } catch (err) { toast(err.message); }
     };
@@ -1523,6 +1549,7 @@ function formAnotacao(data, anotacao = {}) {
       ${anotacao.id ? '<button class="btn perigo bloco" type="button" id="apagar-anotacao">Apagar anotação</button>' : ''}
     </form>`, (s) => {
     const form = $('#form-anotacao', s);
+    const rascunho = rascunhoFormulario(form, anotacao.id ? 'anotacao' : 'anotacao-' + data, anotacao.id);
     const rota = anotacao.id ? `admin/anotacoes/${anotacao.id}` : 'admin/anotacoes';
     const apagar = $('#apagar-anotacao', s);
     form.onsubmit = async (ev) => {
@@ -1535,8 +1562,8 @@ function formAnotacao(data, anotacao = {}) {
       botao.disabled = true;
       if (apagar) apagar.disabled = true;
       try {
-        await api(anotacao.id ? 'PUT' : 'POST', rota, { data, titulo, hora: dados.hora || null,
-          texto: dados.texto || null, lembrete_minutos: dados.lembrete_minutos === '' ? null : Number(dados.lembrete_minutos) });
+        await rascunho.enviar(() => api(anotacao.id ? 'PUT' : 'POST', rota, { data, titulo, hora: dados.hora || null,
+          texto: dados.texto || null, lembrete_minutos: dados.lembrete_minutos === '' ? null : Number(dados.lembrete_minutos) }));
         if (s.isConnected) { fecharSheet(); rotear(); }
       } catch (err) {
         if (s.isConnected) toast(err.message);
@@ -1784,13 +1811,16 @@ async function painelProposito() {
       <button class="btn bloco">Salvar</button>
     </form>`, (s) => {
     const f = $('#f-link', s);
+    const rascunho = rascunhoFormulario(f, 'link-proposito');
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const link = dadosForm(f).link;
       try {
-        await garantirSegunda(proximas[0], d);
-        const futuras = d.linhas.filter((e) => e.data >= proximas[0]);
-        await Promise.all(futuras.map((e) => api('PUT', `admin/eventos/${e.id}`, { link_online: link })));
+        await rascunho.enviar(async () => {
+          await garantirSegunda(proximas[0], d);
+          const futuras = d.linhas.filter((e) => e.data >= proximas[0]);
+          await Promise.all(futuras.map((e) => api('PUT', `admin/eventos/${e.id}`, { link_online: link })));
+        });
         fecharSheet(); toast('Link salvo'); rotear();
       } catch (err) { toast(err.message); }
     };
@@ -1863,10 +1893,11 @@ async function painelPropositoDia(data) {
       <button class="btn bloco">Salvar e marcar presença</button>
     </form>`, (s) => {
     const fp = $('#f-np', s);
+    const rascunho = rascunhoFormulario(fp, 'presenca-proposito-' + data);
     fp.onsubmit = async (ev) => {
       ev.preventDefault();
       try {
-        const c = await api('POST', 'admin/contatos', { ...dadosForm(fp), origem: 'proposito' });
+        const c = await rascunho.enviar(() => api('POST', 'admin/contatos', { ...dadosForm(fp), origem: 'proposito' }));
         d.contatos.push(c); await alternar(c);
       } catch (err) { toast(err.message); }
     };
@@ -1908,11 +1939,12 @@ function formInteresse(i = {}) {
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar</button>'}
     </form>`, (s) => {
     const f = $('#f-int', s);
+    const rascunho = rascunhoFormulario(f, 'interesse', i.id);
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       try {
-        if (novo) await api('POST', 'admin/interesses', { ...dadosForm(f), produto: 'consultoria' });
-        else await api('PUT', `admin/interesses/${i.id}`, dadosForm(f));
+        await rascunho.enviar(() => novo ? api('POST', 'admin/interesses', { ...dadosForm(f), produto: 'consultoria' })
+          : api('PUT', `admin/interesses/${i.id}`, dadosForm(f)));
         fecharSheet(); toast('Salvo'); rotear();
       } catch (err) { toast(err.message); }
     };
@@ -2017,6 +2049,7 @@ async function acompanharAtualizacao() {
 }
 
 addEventListener('hashchange', rotear);
+limparRascunhosVencidos();
 await detectarBackend();
 rotear();
 if (isSecureContext && 'serviceWorker' in navigator) acompanharAtualizacao().catch(() => {});
