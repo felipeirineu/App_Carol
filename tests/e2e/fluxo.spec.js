@@ -453,3 +453,26 @@ test('cards de pagamentos do início da área abrem a lista por evento', async (
   await page.getByRole('button', { name: /Pagamentos recebidos/ }).click();
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Pagamentos recebidos' })).toBeVisible();
 });
+
+test('marcar item do checklist não rola a tela e vale para qualquer item', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await entrar(page);
+  await page.goto('/app/#/admin/evento/2');
+  const titulo = page.getByRole('heading', { name: /^Checklist · / });
+  await expect(titulo).toBeVisible();
+  const itens = page.locator('[data-tarefa]');
+  const total = await itens.count();
+  expect(total).toBeGreaterThan(10);
+  for (const n of [0, total - 1]) {
+    const item = itens.nth(n);
+    await item.scrollIntoViewIfNeeded();
+    const antes = await page.evaluate(() => scrollY);
+    await item.click();
+    await expect(item).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => scrollY)).toBe(antes);
+  }
+  await expect(titulo).toHaveText(`Checklist · 2/${total}`);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: `Checklist · 2/${total}` })).toBeVisible();
+  await expect(page.locator('[data-tarefa]').first()).toHaveAttribute('aria-pressed', 'true');
+});

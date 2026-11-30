@@ -7,7 +7,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v19';
+const VERSAO_APP = 'carol-v20';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -762,11 +762,19 @@ function ligarChecklist(e, tarefas) {
   $('#editar-checklist').onclick = () => { editandoChecklist = !editandoChecklist; rotear(); };
   app.querySelectorAll('[data-tarefa]').forEach((b) => {
     b.onclick = async () => {
+      // Marca na hora e no lugar, sem redesenhar a tela (assim ela não pula para o topo).
       const t = tarefas.find((x) => x.id == b.dataset.tarefa);
-      const feito = Number(t.feito) === 1 ? 0 : 1;
-      b.closest('.tarefa').classList.toggle('feita', feito === 1); // resposta imediata no toque
-      try { await api('PUT', `admin/evento_tarefas/${t.id}`, { feito }); } catch (err) { toast(err.message); }
-      rotear();
+      const mostrar = (feito) => {
+        t.feito = feito;
+        b.closest('.tarefa').classList.toggle('feita', feito === 1);
+        b.setAttribute('aria-pressed', String(feito === 1));
+        $('.bolinha', b).innerHTML = feito === 1 ? ic('check', 'p') : '';
+        const feitas = tarefas.filter((x) => Number(x.feito) === 1).length;
+        b.closest('.secao').querySelector('h2').textContent = `Checklist · ${feitas}/${tarefas.length}`;
+      };
+      const antes = Number(t.feito) === 1 ? 1 : 0;
+      mostrar(1 - antes);
+      try { await api('PUT', `admin/evento_tarefas/${t.id}`, { feito: 1 - antes }); } catch (err) { mostrar(antes); toast(err.message); }
     };
   });
   app.querySelectorAll('[data-apagar-tarefa]').forEach((b) => {
@@ -1883,8 +1891,12 @@ function formInteresse(i = {}) {
 }
 
 // ================= roteador =================
+let telaDesenhada = null; // redesenhar a mesma tela (depois de salvar algo) mantém a rolagem
 async function rotear() {
   fecharSheet();
+  const mesmaTela = location.hash === telaDesenhada;
+  const rolagem = scrollY;
+  telaDesenhada = location.hash;
 
   app.classList.remove('com-abas');
   const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -1922,7 +1934,7 @@ async function rotear() {
     app.innerHTML = `<div class="card vazio"><h3>Não foi possível carregar</h3><p>${esc(err.message)}</p>
       <button class="btn secao" onclick="location.reload()">Tentar de novo</button></div>`;
   }
-  scrollTo(0, 0);
+  scrollTo(0, mesmaTela ? rolagem : 0);
 }
 
 async function acompanharAtualizacao() {
