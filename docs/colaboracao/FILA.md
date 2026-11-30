@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: FELIPE` — **fila vazia.** C1 a C8 publicadas pelo Claude (PRs #1 a #8). Proposta **C9 (parte pública em `/agenda`)** no fim do arquivo, aguardando aprovação. **Prazo do Felipe: aniversário da Carol em 05/12.**
+`VEZ: CODEX` — **C9** (parte pública em `/agenda`), aprovada pelo Felipe em 30/11. C1 a C8 publicadas pelo Claude (PRs #1 a #8). **Prazo do Felipe: aniversário da Carol em 05/12** (a C9 pode entrar depois; não comprometa o que já funciona).
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -125,7 +125,7 @@ A Carol tem os contatos no iPhone. Na aba Contatos, botão **"Importar contatos"
 
 Aceite: testes da API (lote, repetidos, limite, orçamento de leitura) e testes de tela com um `.vcf` e um `.csv` de exemplo (dados fictícios), claro e escuro.
 
-## Proposta (aguardando aprovação do Felipe)
+## Aprovada em 30/11
 
 ### C9 — Parte pública em `/agenda` (inscrição e pagamento)
 
