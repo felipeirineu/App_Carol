@@ -35,6 +35,7 @@ Carol acrescenta ou apaga itens daquele evento. O cartão da agenda mostra o and
 **Área da Carol** (`#/admin`, protegida por senha)
 - Início: resumo e próximos encontros
 - Calendário: visão mensal de todas as áreas, anotações por dia e configuração de lembrete
+- Notificações no app instalado: lembretes do calendário, eventos e Mulheres de Propósito. O Web Push vem desligado. [Ativar e publicar o agendador](docs/PUBLICAR.md#ativar-as-notificações-do-app-instalado)
 - Agenda: criar e editar eventos (custo ou especial, valor, vagas, Pix, Hotmart) e **gerar o link** para WhatsApp e Instagram
 - Inscritas por evento: marcar como pago, forma de pagamento, chamar no WhatsApp
 - Contatos: cadastro, busca, WhatsApp, importação vCard ou CSV, exportação CSV e lista de espera da consultoria
@@ -114,11 +115,12 @@ Use Node.js 22.12 ou mais recente.
 npm install
 npm run check                      # sintaxe dos arquivos JS
 npm run test:api                   # API com Wrangler e D1 local temporário + orçamento de leitura
+npm run test:push                  # seleção, cifragem e entrega simulada com D1 local
 npx playwright install chromium webkit
 npm run test:e2e                   # telas no iPhone (WebKit) e Android (Chromium), modo demonstração
 ```
 
-As duas suítes da API aplicam as migrações em bancos D1 temporários e removem os bancos ao encerrar.
+Os testes que usam D1 aplicam as migrações em bancos temporários e removem os bancos ao encerrar.
 
 O GitHub Actions ("Validação do app") roda os mesmos testes em todo push e pull request.
 

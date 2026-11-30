@@ -19,3 +19,6 @@ migrations_dir = "database/migrations"
 [vars]
 AGENDA_PUBLICA = "false"
 TURNSTILE_SITEKEY = ""
+
+# Web Push do app instalado. Ative só após a autorização e a configuração do agendador.
+PUSH_ATIVO = "false"

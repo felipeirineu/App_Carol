@@ -183,6 +183,69 @@ A inscrição exige consentimento e Turnstile. Cada hora UTC permite até 10 ten
 por IP e 3 por telefone, em toda a agenda. Pix e Hotmart aparecem depois da inscrição, quando
 configurados em um evento com valor. A confirmação de pagamentos continua no painel da Carol.
 
+## Ativar as notificações do app instalado
+
+Use este fluxo quando o Felipe autorizar o Web Push. O app exige iOS 16.4 ou posterior no iPhone,
+instalado em **Compartilhar → Adicionar à Tela de Início**. No Android, use o Chrome e instale o app.
+A permissão só é pedida ao tocar em **Ativar notificações**, na tela das áreas.
+
+### Preparar as chaves e o ambiente
+
+1. Confirme que o `database_id` de `wrangler.toml` no `main` aponta para o D1 `app-carol` e aplique
+   `0002_notificacoes.sql` pelo fluxo **Migrações D1** acima.
+2. No seu computador, com Node.js 22, gere um único par VAPID no terminal. O comando grava
+   `carol-vapid.json` na pasta pessoal, com acesso restrito em macOS/Linux. Ele para caso o arquivo já exista.
+
+   ```bash
+   node --input-type=module -e '
+     import { createECDH } from "node:crypto";
+     import { writeFileSync } from "node:fs";
+     import { homedir } from "node:os";
+     import { join } from "node:path";
+     const curva = createECDH("prime256v1");
+     curva.generateKeys();
+     const publica = curva.getPublicKey("base64url");
+     const privada = Buffer.from(curva.getPrivateKey().toString("hex").padStart(64, "0"), "hex").toString("base64url");
+     writeFileSync(join(homedir(), "carol-vapid.json"),
+       JSON.stringify({ VAPID_PUBLICA: publica, VAPID_PRIVADA: privada }, null, 2),
+       { flag: "wx", mode: 0o600 });
+   '
+   ```
+
+3. Na Cloudflare, crie um token de API com permissão **Workers Scripts: Edit** para a conta
+   que contém o Pages e o D1. No GitHub, em **Settings → Environments**, crie `push-producao`,
+   limite o deploy à branch `main` e exija aprovação em **Required reviewers** antes de usar o workflow.
+4. No ambiente `push-producao`, cadastre `PUSH_API_TOKEN`, `VAPID_PUBLICA` e `VAPID_PRIVADA` em
+   **Environment secrets**. Em **Environment variables**, cadastre:
+
+   | Variável | Valor |
+   | --- | --- |
+   | `CLOUDFLARE_ACCOUNT_ID` | ID da conta da Cloudflare |
+   | `D1_DATABASE_ID` | ID do D1 `app-carol`, igual ao configurado no `main` |
+   | `PUSH_ORIGEM` | Origem HTTPS do site, por exemplo `https://carolinevessani.com.br`, sem barra final |
+
+   Guarde o par em um gerenciador de senhas. Mantenha a chave privada e o token apenas nos segredos
+   do ambiente, fora de commits, mensagens e logs. Se trocar o par, cadastre os aparelhos novamente.
+5. No Pages **app-carol → Settings → Variables and Secrets → Production**, adicione
+   `VAPID_PUBLICA` com o mesmo valor, como **Secret**. O Pages precisa somente da chave pública.
+
+### Publicar e conferir
+
+1. Abra **Actions → Publicar agendador de notificações → Run workflow**, selecione **main**,
+   digite **PUBLICAR AGENDADOR** e aprove o uso de `push-producao`.
+2. Depois de confirmar o Cron Trigger `*/15 * * * *` do Worker `app-carol-notificacoes`,
+   mude `PUSH_ATIVO` para `"true"` no `wrangler.toml` do Pages e publique pelo fluxo normal.
+3. Abra o app instalado, entre e toque em **Ativar notificações**. Coloque um lembrete próximo no
+   calendário e confirme que o toque no aviso abre o dia. Confira também **Desativar notificações**.
+4. Para suspender os envios, desligue o Cron Trigger do Worker e publique o Pages com
+   `PUSH_ATIVO = "false"`. O Worker só volta a ser publicado quando o workflow manual for executado.
+
+Os avisos usam o horário de São Paulo. Uma anotação sem hora usa 9h e o aviso mostra apenas um texto
+genérico. A rodada pode atrasar a entrega em até 14 minutos em operação normal. O piloto aceita até
+quatro aparelhos ativos e oito avisos por rodada. Avisos além do limite e janelas perdidas não são
+reprocessados. O cadastro vale até o vencimento da sessão e é removido ao sair do app quando há
+conexão. Para voltar a receber, ative novamente após entrar.
+
 ## Se algo der errado
 
 | O que aconteceu | O que fazer |
