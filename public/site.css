@@ -9,6 +9,7 @@
   --vinho: #8b2c43;
   --vinho-txt: #ffffff;
   --rosa: #f3dfe2;
+  --ouro: #b38a46;
   --sombra: 0 1px 2px rgba(40, 10, 20, .05), 0 10px 30px rgba(40, 10, 20, .06);
   --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
   --serif: 'Cormorant Garamond', 'New York', Georgia, serif;
@@ -17,13 +18,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --fundo: #120d0f; --papel: #1e1719; --texto: #f6eef0; --suave: rgba(246, 238, 240, .66);
-    --linha: rgba(255, 255, 255, .1); --vinho: #f07a93; --vinho-txt: #2a0710; --rosa: rgba(240, 122, 147, .16);
+    --linha: rgba(255, 255, 255, .1); --vinho: #f07a93; --vinho-txt: #2a0710; --rosa: rgba(240, 122, 147, .16); --ouro: #d9b46e;
     --sombra: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --fundo: #120d0f; --papel: #1e1719; --texto: #f6eef0; --suave: rgba(246, 238, 240, .66);
-  --linha: rgba(255, 255, 255, .1); --vinho: #f07a93; --vinho-txt: #2a0710; --rosa: rgba(240, 122, 147, .16);
+  --linha: rgba(255, 255, 255, .1); --vinho: #f07a93; --vinho-txt: #2a0710; --rosa: rgba(240, 122, 147, .16); --ouro: #d9b46e;
   --sombra: none; color-scheme: dark;
 }
 
@@ -42,7 +43,7 @@ a { color: var(--vinho); }
 
 /* ---------- topo ---------- */
 .topo { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; padding: 24px 0 8px; }
-.foto { width: 148px; height: 148px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 6px var(--papel), 0 0 0 7px var(--linha); }
+.foto { width: 148px; height: 148px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px var(--fundo), 0 0 0 5.5px var(--ouro); }
 .topo h1 { font: 600 clamp(40px, 7vw, 64px)/1.02 var(--serif); margin: 0; letter-spacing: -.01em; text-wrap: balance; }
 .topo .lema { margin: 10px 0 0; font: italic 500 clamp(20px, 3vw, 24px)/1.35 var(--serif); color: var(--suave); max-width: 36ch; }
 .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
@@ -95,4 +96,21 @@ a { color: var(--vinho); }
 @media (prefers-reduced-motion: no-preference) {
   .projeto, .btn { transition: transform .15s ease; }
   .btn:active, .projeto:active { transform: scale(.98); }
+}
+
+/* Seletor discreto de claro e escuro (canto superior direito) */
+.tema {
+  position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(12px, env(safe-area-inset-right, 0px));
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--linha); background: var(--papel);
+  color: var(--suave); display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.tema:hover { color: var(--texto); }
+.tema:focus-visible { outline: 2px solid var(--vinho); outline-offset: 2px; }
+.tema svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tema .lua { display: none; }
+:root[data-theme="dark"] .tema .sol { display: none; }
+:root[data-theme="dark"] .tema .lua { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tema .sol { display: none; }
+  :root:not([data-theme="light"]) .tema .lua { display: block; }
 }
