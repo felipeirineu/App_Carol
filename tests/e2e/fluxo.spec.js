@@ -1,6 +1,7 @@
 // Fluxo principal da área da Carol, no modo demonstração.
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
+import { CHECKLIST_PADRAO } from '../../public/app/js/checklist.js';
 
 test.beforeEach(async ({ page }) => {
   const erros = [];
@@ -279,21 +280,22 @@ test('limita a prévia e oferece o seletor nativo quando disponível', async ({ 
 });
 
 test('checklist do evento: marcar, acrescentar e apagar itens', async ({ page }) => {
+  const N = CHECKLIST_PADRAO.length;
   await entrar(page);
   await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
   await page.locator('.abas a', { hasText: 'Agenda' }).click();
   const cartao = page.locator('.card', { hasText: 'Café Mais perto de Deus' });
-  await expect(cartao.locator('.tag', { hasText: 'Checklist' })).toHaveText('Checklist 3/7');
+  await expect(cartao.locator('.tag', { hasText: 'Checklist' })).toHaveText(`Checklist 3/${N}`);
   await cartao.getByRole('link', { name: 'Detalhes' }).click();
-  await expect(page.getByRole('heading', { name: 'Checklist · 3/7' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Checklist · 3/${N}` })).toBeVisible();
   await page.getByRole('button', { name: 'Brindes e lembrancinhas' }).click();
-  await expect(page.getByRole('heading', { name: 'Checklist · 4/7' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Checklist · 4/${N}` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Brindes e lembrancinhas' })).toHaveAttribute('aria-pressed', 'true');
 
   await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
   await page.getByLabel('Novo item do checklist').fill('Comprar flores');
   await page.getByRole('button', { name: 'Acrescentar' }).click();
-  await expect(page.getByRole('heading', { name: 'Checklist · 4/8' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Checklist · 4/${N + 1}` })).toBeVisible();
   await page.getByRole('button', { name: 'Apagar Comprar flores' }).click();
-  await expect(page.getByRole('heading', { name: 'Checklist · 4/7' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Checklist · 4/${N}` })).toBeVisible();
 });

@@ -173,3 +173,22 @@ Notificações do app instalado para compromissos e proximidade de eventos. **De
 
 Aceite: testes da cifragem do payload, da escolha dos avisos com relógio fixo (incluindo virada de dia e horário de verão inexistente), da idempotência e do orçamento; teste de tela do botão (aparece só quando suportado); guia passo a passo em `docs/PUBLICAR.md` para o Felipe gerar as chaves e publicar o agendador.
 
+## Aprovada em 30/11 (3)
+
+### C12 — Área da participante: "Minha inscrição" (depois da C11)
+
+Para quem se inscreve pela agenda pública (C9). **Só funciona com a agenda ligada; nada muda para a Carol se ela estiver desligada.**
+
+- **Link pessoal, sem senha:** ao se inscrever, a participante recebe um link `/agenda/minha/?t=<token>` (token aleatório de 128 bits; no banco, só o **hash**). O link fica guardado no aparelho (`localStorage`) e a página "Minhas inscrições" lista as inscrições daquele aparelho. Em **Detalhes** do evento, a Carol tem, para cada inscrita, "Enviar link da inscrição" (WhatsApp `wa.me` com o link) e **"Desativar link"**.
+- **Página da inscrição:** nome do evento, data, hora, local (com mapa), situação do pagamento (pendente/confirmado; Pix/Hotmart de novo se pendente). **Nunca mostra o telefone.** Mostra o primeiro nome da participante.
+- **Fotos "como vai ser" e "como foi":** até 2 de cada por evento. **Antes** do evento aparecem as de "como vai ser"; **depois**, as de "como foi". Tocar leva ao **link do post** no Instagram (campo do evento) ou, sem ele, ao perfil `@maispertodedeus.mulheres`.
+  - A Carol envia as fotos em **Detalhes** do evento; o aparelho reduz para ~1080 px em JPEG (~150 KB) antes de enviar.
+  - **Guardadas no D1** (decisão do Felipe, 30/11): tabela `evento_fotos (id, evento_id, momento 'antes'|'depois', ordem, tipo, dados BLOB, criado_em)`, no máximo 2 por momento, ~300 KB por foto no servidor.
+  - Servidas em `/api/public/fotos/<id>` com `Cache-Control: public, max-age=31536000, immutable` (id muda se a foto mudar), para quase não ler o D1.
+- **Agenda dos próximos encontros** no fim da página (reaproveitar a lista da C9).
+- **Notificações para a participante** (usa a estrutura da C11): convite "Instale na tela inicial para receber lembretes" (no iPhone só funciona instalado, iOS 16.4+; no Android funciona no Chrome). Avisos: no dia anterior às 9h, 2 horas antes e, no dia seguinte ao evento, "Veja como foi" (abre a página da inscrição), **só se houver fotos de "como foi"**. Inscrição de push ligada ao token (apagar o link apaga o push). PWA própria para `/agenda/` (manifest e service worker com escopo `/agenda/`), separada do `/app/`.
+- **LGPD:** atualizar `/privacidade/` (link pessoal, fotos do evento, notificações e como desativar).
+- **Banco:** migração nova (tokens com hash, `evento_fotos`, campo `link_instagram` em `eventos`, push das participantes). Orçamento de leitura de `docs/DESEMPENHO.md` para todas as rotas novas.
+
+Aceite: testes da API (token válido/inválido/desativado, nada de telefone na resposta, fotos com limite e cache, orçamento), de tela (inscrever → link → página antes e depois do evento, fotos levando ao Instagram, agenda no fim), claro e escuro, iPhone e Android.
+

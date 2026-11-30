@@ -1,3 +1,4 @@
+import { CHECKLIST_PADRAO } from '../public/app/js/checklist.js';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
@@ -310,14 +311,13 @@ test('importa até 200 contatos por lote com repetidos indexados e reenvio segur
 test('evento novo nasce com o checklist padrão; Mulheres de Propósito não', async () => {
   const evento = await admin('POST', 'eventos', 201, { titulo: 'Café com checklist', comunidade: 'mais-perto-de-deus', data: '2099-03-01' });
   const tarefas = await admin('GET', `evento_tarefas?evento_id=${evento.id}`, 200);
-  assert.deepEqual(tarefas.map((t) => t.titulo), ['Agendar local', 'Decoração', 'Confirmar horário', 'Definir roteiro',
-    'Brindes e lembrancinhas', 'Enviar lembrete', 'Postar no Instagram']);
+  assert.deepEqual(tarefas.map((t) => t.titulo), CHECKLIST_PADRAO);
   assert.ok(tarefas.every((t) => t.feito === 0));
 
   await admin('PUT', `evento_tarefas/${tarefas[0].id}`, 200, { feito: 1 });
-  const extra = await admin('POST', 'evento_tarefas', 201, { evento_id: evento.id, titulo: 'Comprar flores', ordem: 8 });
+  const extra = await admin('POST', 'evento_tarefas', 201, { evento_id: evento.id, titulo: 'Comprar flores', ordem: CHECKLIST_PADRAO.length + 1 });
   const comContagem = await admin('GET', `eventos/${evento.id}`, 200);
-  assert.equal(comContagem.tarefas_total, 8);
+  assert.equal(comContagem.tarefas_total, CHECKLIST_PADRAO.length + 1);
   assert.equal(comContagem.tarefas_feitas, 1);
   await admin('DELETE', `evento_tarefas/${extra.id}`, 200);
 
