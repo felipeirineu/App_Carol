@@ -34,7 +34,9 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **3/3** (C10, C11, C13) → revisão geral 4 pendente (Claude faz antes de passar a C12 adiante).
+Contador de entregas desde a última revisão: **0/3**.
+
+**Revisão geral 4 (30/11, depois de C10, C11 e C13):** testes completos (38 da API, 6 de notificações, migrações, 63 de tela em Android; iPhone/WebKit no CI); capturas de Áreas, Agenda, Detalhes do evento, Conexão, Financeiro e Calendário no iPhone simulado, claro e escuro, sem erro de JavaScript; `VERSAO_APP` = `VERSAO` (carol-v28); nenhuma consulta de estrutura do banco; nenhum `wa.me`; nenhum emoji em botões ou abas; `/api/admin/*` e `/api/dev/*` exigem sessão validada no servidor. Ajustes do Claude no período: X nas folhas e fundo travado, voltar do Android, tema claro/escuro, anel dourado, cards e checklist, links do WhatsApp por `api.whatsapp.com`, foto sem piscar CV, atalho Agenda→Calendário, seletor de contatos só fora de moldura, sair apaga rascunhos. Publicação real: D1 `app-carol` criado e Pages ligado ao `main` em 30/11; domínio `carolinevessani.com.br` ativo na Cloudflare.
 
 **Ajustes pequenos anotados na revisão da C11 (Claude faz quando for ligar o push):** renovar a validade do aparelho ao entrar de novo (hoje o cadastro vence com a sessão de 60 dias e a Carol teria de tocar em "Ativar" outra vez); apagar de `notificacoes_enviadas` o que tiver mais de 30 dias.
 
