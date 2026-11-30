@@ -9,7 +9,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v24';
+const VERSAO_APP = 'carol-v25';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -625,6 +625,7 @@ function ligarCartoes(eventos) {
 }
 
 let verAntigos = false;
+let antigosAntes = null; // quantos "já aconteceram" havia antes de tocar em "Ver eventos mais antigos"
 async function painelAgenda() {
   const eventos = (await api('GET', verAntigos ? 'admin/eventos?desde=2000-01-01' : 'admin/eventos')).filter(daArea);
   const futuros = eventos.filter((e) => e.data >= hojeISO());
@@ -633,11 +634,16 @@ async function painelAgenda() {
     <div class="pilha">${futuros.length ? futuros.map(cartaoEventoAdmin).join('') : '<div class="card vazio">Nenhum evento marcado. Que tal criar o próximo café? ☕</div>'}</div>
     ${passados.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
       <div class="pilha">${passados.map(cartaoEventoAdmin).join('')}</div></section>` : ''}
-    ${verAntigos ? '' : '<button class="btn sec bloco secao" id="ver-antigos">Ver eventos mais antigos</button>'}`,
+    ${verAntigos ? (() => {
+      // Em vez de o botão só sumir, diz o que aconteceu.
+      const novos = antigosAntes === null ? null : passados.length - antigosAntes;
+      return `<p class="pequeno suave secao" id="aviso-antigos" style="text-align:center">${novos === 0 ? 'Não há eventos mais antigos.'
+        : novos > 0 ? `Mais ${novos} evento${novos > 1 ? 's' : ''} antigo${novos > 1 ? 's' : ''} em "Já aconteceram".` : 'Mostrando todos os eventos.'}</p>`;
+    })() : '<button class="btn sec bloco secao" id="ver-antigos">Ver eventos mais antigos</button>'}`,
   `<button class="btn mini" id="novo-ev">${ic('mais')}Novo</button>`);
   ligarCartoes(eventos);
   $('#novo-ev').onclick = () => formEvento();
-  $('#ver-antigos')?.addEventListener('click', () => { verAntigos = true; rotear(); });
+  $('#ver-antigos')?.addEventListener('click', () => { verAntigos = true; antigosAntes = passados.length; rotear(); });
 }
 
 function textoConvite(e) {

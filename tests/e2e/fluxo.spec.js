@@ -529,3 +529,12 @@ test.describe('sem a foto', () => {
     await expect(page.locator('.avatar').first().locator('.iniciais')).toBeVisible();
   });
 });
+
+test('ver eventos mais antigos troca o botão por um aviso do resultado', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+  await page.locator('.abas a', { hasText: 'Agenda' }).click();
+  await page.getByRole('button', { name: 'Ver eventos mais antigos' }).click();
+  await expect(page.getByRole('button', { name: 'Ver eventos mais antigos' })).toHaveCount(0);
+  await expect(page.locator('#aviso-antigos')).toHaveText(/Não há eventos mais antigos\.|Mais \d+ eventos? antigos? em "Já aconteceram"\./);
+});
