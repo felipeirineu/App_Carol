@@ -41,7 +41,8 @@ CREATE TABLE IF NOT EXISTS contatos (
   comunidade  TEXT,
   origem      TEXT,                      -- 'manual' | 'inscricao' | 'conexao' | 'consultoria'
   observacoes TEXT,
-  criado_em   TEXT DEFAULT (datetime('now'))
+  criado_em   TEXT DEFAULT (datetime('now')),
+  importacao_id TEXT                     -- identifica reenvios de um mesmo lote de importação
 );
 
 CREATE TABLE IF NOT EXISTS inscricoes (
@@ -82,3 +83,14 @@ CREATE INDEX IF NOT EXISTS idx_contatos_nome ON contatos(nome COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_lancamentos_evento ON lancamentos(evento_id);
 CREATE INDEX IF NOT EXISTS idx_lancamentos_data ON lancamentos(data);
 CREATE INDEX IF NOT EXISTS idx_interesses_criado ON interesses(criado_em);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_contatos_importacao_id ON contatos(importacao_id) WHERE importacao_id IS NOT NULL;
+
+-- Importação de contatos: espelha telefoneImportacao da API (functions/api/[[route]].js).
+CREATE INDEX IF NOT EXISTS idx_contatos_importacao_telefone ON contatos (
+  CASE
+    WHEN substr(ltrim(telefone, ' ' || char(9, 160, 8239)), 1, 2) = '00' THEN substr(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(telefone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), '/', ''), '+', ''), char(9), ''), char(160), ''), char(8239), ''), 3)
+    WHEN substr(ltrim(telefone, ' ' || char(9, 160, 8239)), 1, 1) <> '+'
+      AND length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(telefone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), '/', ''), '+', ''), char(9), ''), char(160), ''), char(8239), '')) IN (10, 11) THEN '55' || replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(telefone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), '/', ''), '+', ''), char(9), ''), char(160), ''), char(8239), '')
+    ELSE replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(telefone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), '/', ''), '+', ''), char(9), ''), char(160), ''), char(8239), '')
+  END
+);

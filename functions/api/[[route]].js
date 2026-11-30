@@ -208,7 +208,7 @@ async function publico(env, metodo, [rec, id], corpo) {
   return erro('Rota não encontrada.', 404);
 }
 
-// A expressão do telefone precisa corresponder ao índice de 0002_importacao_contatos.sql.
+// A expressão do telefone precisa corresponder ao índice idx_contatos_importacao_telefone (0001_inicial.sql).
 const digitosImportacao = ["' '", "'-'", "'('", "')'", "'.'", "'/'", "'+'", 'char(9)', 'char(160)', 'char(8239)']
   .reduce((sql, separador) => `replace(${sql}, ${separador}, '')`, 'telefone');
 const telefoneImportacao = `CASE

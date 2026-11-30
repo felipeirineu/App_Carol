@@ -100,7 +100,7 @@ escolhidos ao confirmar. O limite é de 2.000 por importação. A opção **Esco
 em navegadores com suporte ao seletor nativo.
 
 O app guarda um telefone e um e-mail por contato. O CSV deve ter cabeçalhos para nome, telefone
-ou e-mail. Em D1, o fluxo de importação usa a migração `0002_importacao_contatos.sql`.
+ou e-mail. Em D1, a coluna e os índices da importação estão na migração `0001_inicial.sql`.
 
 ## Testes
 
