@@ -114,3 +114,8 @@ a { color: var(--vinho); }
   :root:not([data-theme="light"]) .tema .sol { display: none; }
   :root:not([data-theme="light"]) .tema .lua { display: block; }
 }
+
+/* Botão "Projetos": rola até o título encostar no topo (abaixo da barra de status do iPhone). */
+#projetos-titulo { scroll-margin-top: env(safe-area-inset-top, 0px); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (max-width: 420px) { .acoes { gap: 8px; } .acoes .btn { padding: 0 16px; font-size: 15px; } }
