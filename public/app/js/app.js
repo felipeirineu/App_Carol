@@ -7,7 +7,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v22';
+const VERSAO_APP = 'carol-v23';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -282,7 +282,9 @@ function seloArea(id, grande = false) {
   return `<div class="selo-area ${a.estilo}${grande ? ' grande' : ''}">${a.icone ? ic(a.icone) : a.letra}${a.img ? `<img src="${a.img}" alt="" onerror="this.remove()">` : ''}</div>`;
 }
 function avatarCarol() {
-  return `<div class="avatar">CV<img src="${CAROL.foto}" alt="${esc(CAROL.nome)}" onerror="this.remove()"></div>`;
+  // As iniciais só aparecem se a foto não carregar (antes piscavam "CV" enquanto a foto chegava).
+  return `<div class="avatar"><span class="iniciais" aria-hidden="true">CV</span><img src="${CAROL.foto}" alt="${esc(CAROL.nome)}" decoding="async"
+    onload="this.classList.add('pronta')" onerror="this.parentNode.classList.add('sem-foto');this.remove()"></div>`;
 }
 function ehIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 function estaInstalado() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }

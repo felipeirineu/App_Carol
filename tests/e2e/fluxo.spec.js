@@ -513,3 +513,19 @@ test('voltar de dentro de uma área (depois de abrir e fechar folhas) volta para
   await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
   await expect(page).toHaveURL(/#\/admin$/);
 });
+
+test('foto da Carol aparece sem piscar as iniciais; sem foto, mostra CV', async ({ page }) => {
+  await entrar(page);
+  const avatar = page.locator('.avatar').first();
+  await expect(avatar.locator('img')).toHaveClass(/pronta/);
+  await expect(avatar.locator('.iniciais')).toBeHidden();
+});
+
+test.describe('sem a foto', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('mostra as iniciais CV quando a foto não carrega', async ({ page }) => {
+    await page.route('**/assets/carol.jpg', (r) => r.abort());
+    await entrar(page);
+    await expect(page.locator('.avatar').first().locator('.iniciais')).toBeVisible();
+  });
+});
