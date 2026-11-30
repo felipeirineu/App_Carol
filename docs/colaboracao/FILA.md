@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C9** (parte pública em `/agenda`), aprovada pelo Felipe em 30/11. C1 a C8 publicadas pelo Claude (PRs #1 a #8). **Prazo do Felipe: aniversário da Carol em 05/12** (a C9 pode entrar depois; não comprometa o que já funciona).
+`VEZ: FELIPE` — **fila vazia.** C1 a C9 publicadas pelo Claude (PRs #1 a #9). Agenda pública pronta, **desligada** (`AGENDA_PUBLICA = "false"` no `wrangler.toml`) até o Felipe autorizar. **Prazo: aniversário da Carol em 05/12.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -32,7 +32,9 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **2/3** (C7, C8).
+Contador de entregas desde a última revisão: **0/3**.
+
+**Revisão geral 3 (30/11, depois de C7, C8 e C9):** testes completos (33 da API, migrações, 28 de tela); com o servidor real local, a agenda nasce desligada (`/api/public/agenda` → `ativa: false`; eventos e inscrição → 503) e landing, `/app` e `/privacidade/` respondem; capturas da agenda e da privacidade no iPhone, claro e escuro; nenhum erro de JavaScript; sem consulta de estrutura no app; `VERSAO_APP` = `VERSAO`. Ajustes do Claude: fonte da página de privacidade (faltava o link da Cormorant) e respiro entre blocos; `AGENDA_PUBLICA` e `TURNSTILE_SITEKEY` foram para `[vars]` do `wrangler.toml` (com esse arquivo, a Cloudflare não usa as variáveis comuns do painel); a `0002` da C9 foi incorporada à `0001` (banco real ainda não existe).
 
 **Revisão geral 2 (29/11, depois de C4, C5 e C6):** capturas das 5 áreas, agenda da Conexão, Financeiro, Mulheres de Propósito, Consultoria e área do desenvolvedor no iPhone, claro e escuro, com a senha da Carol e a de desenvolvedor; nenhum erro de JavaScript; `AGENTS.md` conferido (sem emojis em botões, sem consulta de estrutura, sem `COUNT(*)` da tabela inteira, parte pública desligada, `VERSAO_APP` = `VERSAO`). Nenhum problema real. Observação: pelo `docs/PUBLICAR.md`, as tabelas são criadas pelo Console do D1, então não há histórico em `d1_migrations` (a cópia sai com `ultima_migracao: null`). Proposta C7 resolve isso para as próximas migrações.
 
@@ -127,7 +129,7 @@ Aceite: testes da API (lote, repetidos, limite, orçamento de leitura) e testes 
 
 ## Aprovada em 30/11
 
-### C9 — Parte pública em `/agenda` (inscrição e pagamento)
+### ✅ C9 — Parte pública em `/agenda` (inscrição e pagamento) (publicada em 30/11)
 
 Hoje `/agenda/` é uma página "em breve" (`public/agenda/index.html`). A parte pública que existe em `public/app/js/app.js` (atrás de `PARTE_PUBLICA`) passa a viver **separada**, em `/agenda/`, com JS próprio: visitantes não baixam o código da área da Carol.
 

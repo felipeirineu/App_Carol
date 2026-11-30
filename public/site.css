@@ -141,3 +141,7 @@ a { color: var(--vinho); }
 .agenda-cartao button.btn:disabled { opacity: .55; cursor: default; }
 .agenda-pix { overflow-wrap: anywhere; user-select: all; }
 .acoes[hidden] { display: none; }
+
+/* Política de privacidade: respiro entre os blocos do texto */
+.agenda-cartao h2 + p { margin-top: 6px; }
+.agenda-cartao p + h2 { margin-top: 22px; }

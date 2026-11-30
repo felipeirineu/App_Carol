@@ -94,3 +94,14 @@ CREATE INDEX IF NOT EXISTS idx_contatos_importacao_telefone ON contatos (
     ELSE replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(telefone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), '/', ''), '+', ''), char(9), ''), char(160), ''), char(8239), '')
   END
 );
+
+-- Agenda pública (/agenda): lista de eventos publicados por data.
+CREATE INDEX IF NOT EXISTS idx_eventos_agenda_publica ON eventos(publicado, data, hora);
+
+-- Agenda pública: contadores de tentativas por hora. A chave contém apenas um HMAC (sem IP ou telefone).
+CREATE TABLE IF NOT EXISTS agenda_limites (
+  janela INTEGER NOT NULL,
+  chave TEXT NOT NULL,
+  tentativas INTEGER NOT NULL,
+  PRIMARY KEY (janela, chave)
+) WITHOUT ROWID;

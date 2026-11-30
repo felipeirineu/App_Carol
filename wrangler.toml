@@ -12,3 +12,10 @@ migrations_dir = "database/migrations"
 # Segredos (não ficam no código):
 #   npx wrangler pages secret put ADMIN_SENHA   -> senha do painel da Carol
 #   npx wrangler pages secret put TOKEN_SEGREDO -> texto aleatório longo para assinar o login
+
+# Agenda pública (/agenda). Desligada até o Felipe autorizar.
+# Para ligar: AGENDA_PUBLICA = "true" e a site key do Turnstile (é pública) abaixo; o segredo
+# TURNSTILE_SEGREDO fica no painel da Cloudflare (Settings → Variables and Secrets → Secret).
+[vars]
+AGENDA_PUBLICA = "false"
+TURNSTILE_SITEKEY = ""

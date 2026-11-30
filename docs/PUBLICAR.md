@@ -166,15 +166,18 @@ seguem o fluxo normal do app.
 
 ## Ativar a agenda pública
 
-A ativação em produção depende da autorização explícita de Felipe. O site mostra “Em breve” enquanto
-`AGENDA_PUBLICA` não for `true`. O app em `/app/` continua sendo a área de gestão.
+A ativação em produção depende da autorização explícita do Felipe. Enquanto isso, `/agenda/` mostra "Em breve"
+e o servidor recusa inscrições. O app em `/app/` não é afetado.
 
-1. Aplique a migração `0002_agenda_publica.sql` pelo fluxo de **Migrações D1** autorizado.
-2. No Cloudflare Turnstile, crie um widget **Managed** para os domínios reais usados pela agenda.
-3. Nas configurações do Pages, cadastre `TURNSTILE_SITEKEY` como variável e `TURNSTILE_SEGREDO` como
-   segredo. A agenda pode listar eventos quando ativa, mas só aceita inscrição com ambos configurados.
-4. Após autorizar a publicação, defina `AGENDA_PUBLICA=true` para a produção e refaça o deploy.
-   Confira os eventos publicados e a política em `/privacidade/`.
+1. As tabelas da agenda já estão na migração inicial (`0001_inicial.sql`); não há nada a aplicar no banco.
+2. No painel da Cloudflare, abra **Turnstile → Add widget** (Adicionar), modo **Managed**, com os domínios
+   `carolinevessani.com.br` e `app-carol.pages.dev`. Ele mostra uma **Site Key** (pública) e uma **Secret Key** (segredo).
+3. No projeto **app-carol** → **Settings → Variables and Secrets**, em **Production**, adicione um **Secret**
+   chamado `TURNSTILE_SEGREDO` com a **Secret Key**. Não mande essa chave no chat.
+4. Mande a **Site Key** para o Claude (ela é pública). Ele coloca no `wrangler.toml`, muda `AGENDA_PUBLICA` para
+   `"true"` e publica. As variáveis comuns ficam no `wrangler.toml` porque, com esse arquivo no projeto,
+   a Cloudflare não usa as variáveis comuns do painel (os segredos continuam no painel).
+5. Confira um evento publicado em `/agenda/`, faça uma inscrição de teste e veja a política em `/privacidade/`.
 
 A inscrição exige consentimento e Turnstile. Cada hora UTC permite até 10 tentativas verificadas
 por IP e 3 por telefone, em toda a agenda. Pix e Hotmart aparecem depois da inscrição, quando
