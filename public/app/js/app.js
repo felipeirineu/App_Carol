@@ -1,4 +1,4 @@
-import { ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
+import { apagarTodosRascunhos, ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
 import { PROPOSITO } from './proposito-config.js';
 import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
@@ -1386,6 +1386,7 @@ async function painelAreas() {
   sair.onclick = async () => {
     sair.disabled = true;
     await desligar?.();
+    apagarTodosRascunhos();
     token.set(null); memoria.clear(); rotear();
   };
   $('#abrir-palavra').onclick = mostrarPalavra;

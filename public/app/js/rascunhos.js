@@ -23,6 +23,13 @@ export function limparRascunhosVencidos() {
   } catch { /* o app funciona sem armazenamento local */ }
 }
 
+// Ao sair da conta, nenhum rascunho (nomes, telefones) fica no aparelho.
+export function apagarTodosRascunhos() {
+  try {
+    Object.keys(localStorage).filter((chave) => chave.startsWith(PREFIXO)).forEach((chave) => localStorage.removeItem(chave));
+  } catch { /* sem armazenamento, nada a apagar */ }
+}
+
 function idade(guardadoEm) {
   const minutos = Math.max(0, Math.floor((Date.now() - guardadoEm) / 60_000));
   if (minutos < 1) return 'agora há pouco';

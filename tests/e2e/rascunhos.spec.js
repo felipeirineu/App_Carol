@@ -159,3 +159,14 @@ test('guarda um rascunho ao tocar fora da folha', async ({ page }) => {
   await expect(page.locator('#toast')).toHaveText('Rascunho guardado');
   expect(await ler(page, chaveEvento)).not.toBeNull();
 });
+
+test('sair da conta apaga os rascunhos do aparelho', async ({ page }) => {
+  await page.goto('/app/#/admin');
+  await page.getByLabel('Senha').fill('demo');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Amém' }).click();
+  await page.evaluate(() => localStorage.setItem('carol-rascunho:demo-contato:novo', JSON.stringify({ guardadoEm: Date.now(), campos: [['nome', null, 'Teste (exemplo)']] })));
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByLabel('Senha')).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('carol-rascunho:')).length)).toBe(0);
+});

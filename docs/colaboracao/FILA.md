@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C13** (rascunho automático). Depois, **C12** (área da participante) e **C14** (agenda pública mais convidativa). Aprovadas pelo Felipe em 30/11; a C13 passou na frente da C12 por decisão do Felipe (30/11), porque ajuda a Carol desde o primeiro dia e não mexe no banco. C1 a C11 publicadas (PRs #1 a #11; as `0002` da C10 e da C11 foram incorporadas à `0001`). Notificações (C11) ficam **desligadas** (`PUSH_ATIVO=false`) até o Felipe autorizar e configurar as chaves. **Banco real criado em 30/11 (D1 `app-carol`, com a `0001` aplicada pelo Console):** daqui em diante toda mudança no banco é um arquivo novo `0002_...` em `database/migrations/` e **não** será mais incorporado à `0001`; a aplicação no banco real é feita pelo Felipe no workflow "Migrações D1". **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
+`VEZ: CODEX` — **C12** (área da participante). Depois, **C14** (agenda pública mais convidativa). C13 (rascunho automático) publicada em 30/11 (PR #12). Aprovadas pelo Felipe em 30/11; a C13 passou na frente da C12 por decisão do Felipe (30/11), porque ajuda a Carol desde o primeiro dia e não mexe no banco. C1 a C11 publicadas (PRs #1 a #11; as `0002` da C10 e da C11 foram incorporadas à `0001`). Notificações (C11) ficam **desligadas** (`PUSH_ATIVO=false`) até o Felipe autorizar e configurar as chaves. **Banco real criado em 30/11 (D1 `app-carol`, com a `0001` aplicada pelo Console):** daqui em diante toda mudança no banco é um arquivo novo `0002_...` em `database/migrations/` e **não** será mais incorporado à `0001`; a aplicação no banco real é feita pelo Felipe no workflow "Migrações D1". **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -34,7 +34,7 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **2/3** (C10, C11).
+Contador de entregas desde a última revisão: **3/3** (C10, C11, C13) → revisão geral 4 pendente (Claude faz antes de passar a C12 adiante).
 
 **Ajustes pequenos anotados na revisão da C11 (Claude faz quando for ligar o push):** renovar a validade do aparelho ao entrar de novo (hoje o cadastro vence com a sessão de 60 dias e a Carol teria de tocar em "Ativar" outra vez); apagar de `notificacoes_enviadas` o que tiver mais de 30 dias.
 
@@ -179,7 +179,7 @@ Aceite: testes da cifragem do payload, da escolha dos avisos com relógio fixo (
 
 ## Aprovada em 30/11 (3)
 
-### C12 — Área da participante: "Minha inscrição" (depois da C13)
+### C12 — Área da participante: "Minha inscrição" (VEZ atual)
 
 Para quem se inscreve pela agenda pública (C9). **Só funciona com a agenda ligada; nada muda para a Carol se ela estiver desligada.**
 
@@ -197,7 +197,7 @@ Para quem se inscreve pela agenda pública (C9). **Só funciona com a agenda lig
 Aceite: testes da API (token válido/inválido/desativado, nada de telefone na resposta, fotos com limite e cache, orçamento), de tela (inscrever → link → página antes e depois do evento, fotos levando ao Instagram, agenda no fim), claro e escuro, iPhone e Android.
 
 
-### C13 — Rascunho automático dos formulários (VEZ atual, antes da C12)
+### C13 — Rascunho automático dos formulários (publicada em 30/11)
 
 Aprovada pelo Felipe em 30/11. Hoje, se a Carol fechar uma janela (X, toque fora, voltar) ou sair do app no meio de um formulário, perde o que preencheu.
 
