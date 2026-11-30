@@ -120,6 +120,10 @@ Agora cadastre as três no projeto:
   2. No registro.br (o Henrique, como titular, ou você como contato técnico): **DNS → Alterar servidores DNS** → colar os dois da Cloudflare.
   3. A troca pode levar algumas horas. Quando a Cloudflare disser que o domínio está **Active**, abra o projeto **app-carol** → **Custom domains** → **Set up a custom domain** → `carolinevessani.com.br` (e, se quiser, `www.carolinevessani.com.br`).
   4. Pronto: `carolinevessani.com.br` abre a landing e `carolinevessani.com.br/app` abre o app.
+  5. **`www` → endereço sem `www`** (para o app ser instalado sempre no mesmo endereço): no domínio, **Rules → Overview →
+     Create rule → Redirect Rule**, modelo **Redirect from WWW to root**. Confira: quando o hostname for
+     `www.carolinevessani.com.br`, redirecionar (301) para `https://carolinevessani.com.br` mantendo o caminho e a query string.
+     Gratuito e sem custo de cota (acontece antes de chegar ao Pages).
 
 ## Migrações D1 pelo GitHub
 
