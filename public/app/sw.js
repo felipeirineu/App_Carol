@@ -1,8 +1,8 @@
 // Service worker: deixa o app abrir mesmo sem internet (o conteúdo da API não é guardado).
-const VERSAO = 'carol-v30';
+const VERSAO = 'carol-v31';
 const ARQUIVOS = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'js/contatos-importacao.js', 'js/palavras.js', 'js/checklist.js', 'js/proposito-config.js', 'js/notificacoes.js', 'js/rascunhos.js', 'manifest.webmanifest',
-  'assets/mais-perto-de-deus.jpg', 'assets/prosperas.jpg', 'assets/conexao.jpg', 'assets/proposito.jpg', 'assets/consultoria.jpg', 'assets/carol.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+  'assets/mais-perto-de-deus.jpg', 'assets/prosperas.jpg', 'assets/conexao.jpg', 'assets/proposito.jpg', 'assets/consultoria.jpg', 'assets/carol.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png',
 ];
 
 self.addEventListener('install', (e) => {
@@ -41,6 +41,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.registration.showNotification(aviso?.titulo || 'App da Carol', {
     body: aviso?.texto,
     icon: '/app/icons/icon-192.png',
+    badge: '/app/icons/badge-96.png', // Android: ícone pequeno da barra de status (só a forma conta)
     tag: aviso?.chave,
     data: { caminho: destinoPush(aviso?.caminho) },
   }));

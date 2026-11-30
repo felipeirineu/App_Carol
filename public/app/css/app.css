@@ -527,3 +527,10 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
 .tour-cartao p { margin: 0; }
 .tour-cartao .btn[hidden] { display: none; }
 .tour-cartao.no-alto { bottom: auto; top: calc(var(--topo, env(safe-area-inset-top, 0px)) + 12px); }
+
+/* Abertura (splash): foto com o anel dourado e o carregando embaixo. */
+.splash { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 28px; background: var(--fundo); }
+.splash .avatar { width: 132px; height: 132px; margin: 0; }
+.girando { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--linha); border-top-color: var(--destaque); animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .girando { animation-duration: 2.4s; } }

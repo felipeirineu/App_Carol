@@ -612,7 +612,7 @@ test('tela de presente e login ensinam a instalar quando o app não está instal
   await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Parabéns, Carol!' })).toBeVisible();
   await expect(page.getByText('Primeiro, coloque o app na tela de início')).toBeVisible();
-  await expect(page.getByText('Adicionar à tela inicial')).toBeVisible();
+  await expect(page.getByText(/Adicionar à (tela inicial|Tela de Início)/).first()).toBeVisible(); // texto muda entre Android e iPhone
   await page.getByRole('link', { name: 'Abrir aqui mesmo' }).click();
   await expect(page.getByText('Instale o app no seu celular')).toBeVisible();
 });

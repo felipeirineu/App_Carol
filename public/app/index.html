@@ -24,10 +24,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Tema escolhido pela Carol já na abertura (antes de o app carregar).
+    try { const t = localStorage.getItem('carol-tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* ok */ }
+  </script>
   <link rel="preload" as="image" href="assets/carol.jpg">
 </head>
 <body>
-  <div id="app" aria-live="polite"></div>
+  <div id="app" aria-live="polite">
+    <!-- Abertura: aparece enquanto o app carrega e some quando a primeira tela é desenhada. -->
+    <div class="splash" role="status" aria-label="Carregando">
+      <div class="avatar"><img src="assets/carol.jpg" alt="" onload="this.classList.add('pronta')"></div>
+      <div class="girando" aria-hidden="true"></div>
+    </div>
+  </div>
   <div id="sheet-root"></div>
   <div id="toast" role="status"></div>
   <noscript>Ative o JavaScript para usar o app.</noscript>
