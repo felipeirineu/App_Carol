@@ -52,3 +52,13 @@
 - iOS atual: fonte do sistema, listas agrupadas, botões em cápsula, barra de abas flutuante de vidro, folhas arredondadas, modo escuro automático.
 - Cores só pelos tokens de `app.css`. Ícones só do objeto `ICONES` (traço no estilo SF Symbols). Sem emojis em botões e abas.
 - Telas testadas na largura do iPhone (390 px), claro e escuro.
+
+## Mudanças do Claude em 01/12 (PR #13): leia antes da C12
+
+- `moldura(ativa, titulo, conteudo, acao, voltar)`: o 5º parâmetro opcional define o link de voltar (`{ href, rotulo }`); o padrão é "‹ Início" para `#/admin`.
+- Na área, a aba `inicio` se chama **"Resumo"**; o link de volta para a tela inicial se chama **"Início"** (antes "Áreas").
+- Botão de criar: use `botaoNovo(id, rotulo)` (o "+" redondo com o nome no `aria-label`), não `btn mini` com texto "Novo".
+- Tela do evento: participantes vêm antes do checklist, que fica recolhido (`#abrir-checklist`, `aria-expanded`).
+- `confirmar(msg, rotuloSim)` aceita o texto do botão de confirmação; `contarRascunhos()` existe em `rascunhos.js`.
+- Cores de números: `.stat.alerta` (âmbar) para pendências; zero fica sem cor.
+- Landing (`site.css`): fundo claro agora é `#f8f1f2`; a Palavra do dia usa os tokens `--faixa*`.
