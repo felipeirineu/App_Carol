@@ -201,7 +201,7 @@ Aceite: testes da cifragem do payload, da escolha dos avisos com relógio fixo (
 
 Para quem se inscreve pela agenda pública (C9). **Só funciona com a agenda ligada; nada muda para a Carol se ela estiver desligada.**
 
-- **Link pessoal, sem senha:** ao se inscrever, a participante recebe um link `/agenda/minha/?t=<token>` (token aleatório de 128 bits; no banco, só o **hash**). O link fica guardado no aparelho (`localStorage`) e a página "Minhas inscrições" lista as inscrições daquele aparelho. Em **Detalhes** do evento, a Carol tem, para cada inscrita, "Enviar link da inscrição" (WhatsApp `wa.me` com o link) e **"Desativar link"**.
+- **Link pessoal, sem senha:** ao se inscrever, a participante recebe um link `/agenda/minha/?t=<token>` (token aleatório de 128 bits; no banco, só o **hash**). O link fica guardado no aparelho (`localStorage`) e a página "Minhas inscrições" lista as inscrições daquele aparelho. Em **Detalhes** do evento, a Carol tem, para cada inscrita, "Enviar link da inscrição" (conversa no WhatsApp com o link pré-preenchido, pelo `linkZap`, que usa `api.whatsapp.com/send`; nunca `wa.me`, que troca emojis por "?") e **"Desativar link"**.
 - **Página da inscrição:** nome do evento, data, hora, local (com mapa), situação do pagamento (pendente/confirmado; Pix/Hotmart de novo se pendente). **Nunca mostra o telefone.** Mostra o primeiro nome da participante.
 - **Fotos "como vai ser" e "como foi":** até 2 de cada por evento. **Antes** do evento aparecem as de "como vai ser"; **depois**, as de "como foi". Tocar leva ao **link do post** no Instagram (campo do evento) ou, sem ele, ao perfil `@maispertodedeus.mulheres`.
   - A Carol envia as fotos em **Detalhes** do evento; o aparelho reduz para ~1080 px em JPEG (~150 KB) antes de enviar.
