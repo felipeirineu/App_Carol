@@ -359,3 +359,19 @@ test('cria, lista por janela, edita e apaga anotações com lembrete opcional', 
   assert.deepEqual(await admin('DELETE', alvo, 200), { ok: true });
   assert.deepEqual(await admin('GET', janela62, 200), []);
 });
+
+test('resumo do ano conta as inscrições pendentes de cada evento (a receber do Financeiro)', async () => {
+  const evento = await admin('POST', 'eventos', 201, {
+    titulo: 'Evento antigo (teste)', comunidade: 'prosperas', data: '2001-03-10', valor: 50,
+  });
+  await admin('POST', 'inscricoes', 201, { evento_id: evento.id, nome: 'Pendente (teste)', status: 'pendente', valor: 50 });
+  await admin('POST', 'inscricoes', 201, { evento_id: evento.id, nome: 'Paga (teste)', status: 'pago', valor: 50 });
+  await admin('POST', 'inscricoes', 201, { evento_id: evento.id, nome: 'Confirmada (teste)', status: 'confirmado', valor: 0 });
+  const { eventos } = await admin('GET', 'resumo?ano=2001', 200);
+  const linha = eventos.find(({ id }) => id === evento.id);
+  assert.equal(linha.pendentes, 1);
+  assert.equal(linha.pagas, 1);
+  // A lista padrão de eventos (últimos 60 dias em diante) não traz um evento de 2001.
+  assert.equal((await admin('GET', 'eventos', 200)).some(({ id }) => id === evento.id), false);
+  await admin('DELETE', `eventos/${evento.id}`, 200);
+});

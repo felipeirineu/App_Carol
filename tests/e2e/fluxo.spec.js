@@ -119,7 +119,7 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
-test('Financeiro: abre no ano do próximo evento e o "a receber" bate com o Resumo', async ({ page }) => {
+test('Financeiro: abre no ano do próximo evento e o "a receber" é do ano escolhido', async ({ page }) => {
   // Em 1º de dezembro, o encontro Prósperas (hoje + 33 dias) cai no ano seguinte.
   await page.clock.setFixedTime(new Date(2026, 11, 1, 12));
   await entrar(page);
@@ -131,11 +131,12 @@ test('Financeiro: abre no ano do próximo evento e o "a receber" bate com o Resu
   const aReceber = page.locator('#ver-pendentes');
   await expect(aReceber).toContainText('R$ 180,00');
   await expect(aReceber).toContainText('1 inscrição');
+  await expect(aReceber).toContainText('A receber em 2027');
   // Voltando para 2026: sem evento nesse ano, o app aponta o próximo em vez de mandar criar um.
   await page.getByRole('button', { name: 'Ano anterior' }).click();
   await expect(page.locator('.seletor-ano strong')).toHaveText('2026');
   await expect(page.getByText('Nenhum evento em 2026.')).toBeVisible();
-  await expect(aReceber).toContainText('R$ 180,00');
+  await expect(aReceber).toContainText('R$ 0,00');
   await page.getByRole('button', { name: /Ver 2027/ }).click();
   await expect(page.locator('.seletor-ano strong')).toHaveText('2027');
 });

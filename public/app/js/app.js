@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v40';
+const VERSAO_APP = 'carol-v41';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -1319,8 +1319,9 @@ async function painelFinanceiro() {
   const somaGeral = (t) => gerais.filter((l) => l.tipo === t).reduce((s, l) => s + Number(l.valor), 0);
   const totRec = ev.reduce((s, e) => s + e.receitas, 0) + somaGeral('receita');
   const totDesp = ev.reduce((s, e) => s + Number(e.despesas), 0) + somaGeral('despesa');
-  // A receber: inscrições pendentes de todos os eventos da área, de qualquer ano (igual ao Resumo).
-  const comPendentes = todos.filter((e) => Number(e.pendentes || 0) > 0);
+  // A receber: inscrições pendentes dos eventos do ano escolhido (contagem feita no servidor, com índice).
+  // A lista padrão de eventos só traz os últimos 60 dias em diante, então não serve para somar anos.
+  const comPendentes = r.eventos.filter((e) => Number(e.pendentes || 0) > 0);
   const nPendentes = comPendentes.reduce((t, e) => t + Number(e.pendentes), 0);
   const aReceber = comPendentes.reduce((t, e) => t + Number(e.pendentes) * Number(e.valor || 0), 0);
   const outroAno = !ev.length && todos.filter((e) => e.data >= hojeISO()).sort((a, b) => a.data.localeCompare(b.data))[0];
@@ -1334,7 +1335,7 @@ async function painelFinanceiro() {
       <div class="stat ${totRec ? 'ok' : ''}"><b>${brl(totRec)}</b><span>Entradas</span></div>
       <div class="stat ${totDesp ? 'perigo' : ''}"><b>${brl(totDesp)}</b><span>Saídas</span></div>
       <div class="stat"><b class="${totRec - totDesp > 0 ? 'pos' : totRec - totDesp < 0 ? 'neg' : ''}">${brl(totRec - totDesp)}</b><span>Saldo</span></div>
-      <button class="stat" type="button" id="ver-pendentes"><b>${brl(aReceber)}</b><span>A receber${nPendentes ? ` · ${nPendentes} inscriç${nPendentes === 1 ? 'ão' : 'ões'}` : ''}</span></button>
+      <button class="stat" type="button" id="ver-pendentes"><b>${brl(aReceber)}</b><span>A receber em ${ano}${nPendentes ? ` · ${nPendentes} inscriç${nPendentes === 1 ? 'ão' : 'ões'}` : ''}</span></button>
     </div>
     <div class="linha-btns secao"><button class="btn sec" id="csv-financeiro">${ic('baixar')}Exportar planilha</button></div>
     <section class="secao"><div class="secao-titulo"><h2>Por evento</h2></div>
@@ -1357,7 +1358,7 @@ async function painelFinanceiro() {
   $('#csv-financeiro').onclick = () => exportarFinanceiro(ano, area, ev, gerais);
   $('#ano-ant').onclick = () => { anoFin -= 1; anoFinEscolhido = true; rotear(); };
   $('#ano-prox').onclick = () => { anoFin += 1; anoFinEscolhido = true; rotear(); };
-  $('#ver-pendentes').onclick = () => pagamentosPorEvento(todos, 'pendentes');
+  $('#ver-pendentes').onclick = () => pagamentosPorEvento(r.eventos, 'pendentes');
   const irAno = $('#ir-ano');
   if (irAno) irAno.onclick = () => { anoFin = Number(irAno.dataset.ano); anoFinEscolhido = true; rotear(); };
   $('#add-lanc').onclick = () => formLancamento({}, r.eventos);
