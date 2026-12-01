@@ -1,7 +1,7 @@
 /* Site público (landing e agenda): mesma identidade do app, em formato de página.
    Tokens próprios, claro e escuro. */
 :root {
-  --fundo: #faf6f2;
+  --fundo: #f8f1f2;            /* rosé bem claro, da paleta da Carol (antes: creme) */
   --papel: #ffffff;
   --texto: #2a1f22;
   --suave: #6f6266;
@@ -13,6 +13,7 @@
   --sombra: 0 1px 2px rgba(40, 10, 20, .05), 0 10px 30px rgba(40, 10, 20, .06);
   --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
   --serif: 'Cormorant Garamond', 'New York', Georgia, serif;
+  --faixa: #7a2439; --faixa-txt: #fff6f7; --faixa-suave: rgba(255, 246, 247, .78); --faixa-ouro: #e9c98c;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -20,12 +21,14 @@
     --fundo: #120d0f; --papel: #1e1719; --texto: #f6eef0; --suave: rgba(246, 238, 240, .66);
     --linha: rgba(255, 255, 255, .1); --vinho: #f07a93; --vinho-txt: #2a0710; --rosa: rgba(240, 122, 147, .16); --ouro: #d9b46e;
     --sombra: none; color-scheme: dark;
+    --faixa: #3d1520; --faixa-txt: #fbeef1; --faixa-suave: rgba(251, 238, 241, .74); --faixa-ouro: #e2c07e;
   }
 }
 :root[data-theme="dark"] {
   --fundo: #120d0f; --papel: #1e1719; --texto: #f6eef0; --suave: rgba(246, 238, 240, .66);
   --linha: rgba(255, 255, 255, .1); --vinho: #f07a93; --vinho-txt: #2a0710; --rosa: rgba(240, 122, 147, .16); --ouro: #d9b46e;
   --sombra: none; color-scheme: dark;
+  --faixa: #3d1520; --faixa-txt: #fbeef1; --faixa-suave: rgba(251, 238, 241, .74); --faixa-ouro: #e2c07e;
 }
 
 * { box-sizing: border-box; }
@@ -64,24 +67,26 @@ a { color: var(--vinho); }
 
 /* ---------- palavra do dia ---------- */
 .palavra {
-  margin-top: 40px; padding: 28px clamp(20px, 4vw, 40px); border-radius: 28px; background: var(--papel); box-shadow: var(--sombra);
+  margin-top: 40px; padding: clamp(28px, 6vw, 56px) clamp(22px, 6vw, 64px); border-radius: 28px;
+  background: var(--faixa); color: var(--faixa-txt);
 }
-.rotulo { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--vinho); }
-.palavra .frase { font: 600 clamp(26px, 4vw, 34px)/1.2 var(--serif); margin: 10px 0 0; text-wrap: balance; max-width: 30ch; }
-.palavra blockquote { max-width: 65ch; }
-.palavra blockquote { margin: 14px 0 0; color: var(--suave); }
-.palavra cite { display: block; margin-top: 6px; font-style: normal; font-weight: 600; font-size: 15px; color: var(--texto); }
+.rotulo { font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--vinho); }
+.palavra .rotulo { color: var(--faixa-ouro); }
+.palavra .frase { font: 600 clamp(32px, 6vw, 52px)/1.12 var(--serif); margin: 14px 0 0; text-wrap: balance; max-width: 22ch; }
+.palavra blockquote { max-width: 60ch; margin: 22px 0 0; color: var(--faixa-suave); font-size: 17px; line-height: 1.6; }
+.palavra cite { display: block; margin-top: 10px; font-style: normal; font-weight: 600; font-size: 15px; color: var(--faixa-ouro); }
 
 /* ---------- projetos ---------- */
 .secao { margin-top: 56px; }
 .secao h2 { font: 600 clamp(30px, 5vw, 40px)/1.1 var(--serif); margin: 0 0 18px; }
-.projetos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.projetos { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--papel); border-radius: 24px; overflow: hidden; }
 .projeto {
-  display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: start;
-  padding: 18px; border-radius: 22px; background: var(--papel); box-shadow: var(--sombra);
+  display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: start;
+  padding: 20px; position: relative;
 }
-.projeto img { width: 84px; height: 84px; border-radius: 22.5%; object-fit: cover; }
-.projeto h3 { margin: 2px 0 4px; font-size: 19px; }
+.projeto + .projeto::before { content: ""; position: absolute; top: 0; left: 108px; right: 0; border-top: 1px solid var(--linha); }
+.projeto img { width: 72px; height: 72px; border-radius: 22.5%; object-fit: cover; }
+.projeto h3 { margin: 2px 0 4px; font: 600 22px/1.15 var(--serif); }
 .projeto p { margin: 0; font-size: 15px; color: var(--suave); }
 .selo { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: 999px; background: var(--rosa); color: var(--vinho); font-size: 12px; font-weight: 600; }
 
@@ -95,7 +100,7 @@ a { color: var(--vinho); }
 
 .rodape { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--linha); color: var(--suave); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .rodape a { color: var(--suave); }
-.atribuicao { font-size: 12px; line-height: 1.5; color: var(--suave); margin-top: 10px; overflow-wrap: anywhere; flex-basis: 100%; padding-right: max(0px, calc(100% - 72ch)); }
+.atribuicao { font-size: 12px; line-height: 1.5; color: var(--suave); margin-top: 10px; overflow-wrap: anywhere; flex-basis: 100%; padding-right: max(0px, calc(100% - 58ch)); }
 
 @media (max-width: 640px) {
   .topo { grid-template-columns: 1fr; text-align: center; justify-items: center; gap: 18px; }
@@ -166,7 +171,10 @@ a { color: var(--vinho); }
 /* Notebook: 3 colunas com "Mais perto de Deus" (o projeto principal) ocupando duas,
    para a grade de 5 projetos fechar em 2 linhas sem buraco no fim. */
 @media (min-width: 900px) {
-  .projetos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .projetos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; background: none; border-radius: 0; overflow: visible; }
+  .projetos .projeto { background: var(--papel); border-radius: 22px; }
+  .projetos .projeto::before { display: none; }
+  .projetos .projeto:first-child { background: var(--rosa); }
   .projetos .projeto:first-child { grid-column: span 2; grid-template-columns: 120px minmax(0, 1fr); align-items: center; }
   .projetos .projeto:first-child img { width: 120px; height: 120px; }
   .projetos .projeto:first-child h3 { font-size: 22px; }

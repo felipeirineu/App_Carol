@@ -10,7 +10,7 @@
   <meta property="og:title" content="Caroline Vessani">
   <meta property="og:description" content="Palavras, direção e fé para sua caminhada.">
   <meta property="og:image" content="/app/assets/carol.jpg">
-  <meta name="theme-color" content="#faf6f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f8f1f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#120d0f" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="/app/icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +34,7 @@
       const novo = escuroAgora ? 'light' : 'dark';
       raiz.dataset.theme = novo;
       try { localStorage.setItem('site-tema', novo); } catch (e) { /* ok */ }
-      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = novo === 'dark' ? '#120d0f' : '#faf6f2'; m.removeAttribute('media'); });
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = novo === 'dark' ? '#120d0f' : '#f8f1f2'; m.removeAttribute('media'); });
     };
   </script>
   <main class="pagina">
@@ -124,7 +124,7 @@
     const bloco = document.getElementById('palavra-texto');
     bloco.textContent = `“${p.texto}”`;
     const cite = document.createElement('cite');
-    cite.textContent = `${p.ref} · ${TRADUCAO}`;
+    cite.textContent = `${p.ref} (${TRADUCAO})`;
     bloco.append(cite);
     document.getElementById('atribuicao').textContent = ATRIBUICAO;
     document.getElementById('ano').textContent = new Date().getFullYear();

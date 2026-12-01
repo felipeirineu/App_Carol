@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Agenda · Caroline Vessani</title>
   <meta name="description" content="Agenda de encontros de Caroline Vessani.">
-  <meta name="theme-color" content="#faf6f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f8f1f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#120d0f" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="/app/icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +30,7 @@
       const novo = escuroAgora ? 'light' : 'dark';
       raiz.dataset.theme = novo;
       try { localStorage.setItem('site-tema', novo); } catch (e) { /* ok */ }
-      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = novo === 'dark' ? '#120d0f' : '#faf6f2'; m.removeAttribute('media'); });
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = novo === 'dark' ? '#120d0f' : '#f8f1f2'; m.removeAttribute('media'); });
     };
   </script>
   <main class="pagina">

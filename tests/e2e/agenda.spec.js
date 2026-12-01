@@ -43,7 +43,7 @@ for (const colorScheme of ['light', 'dark']) {
 
     await page.goto('/agenda/');
     await expect(page.getByRole('heading', { name: 'Próximos encontros' })).toBeVisible();
-    await expect(page.locator('body')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(18, 13, 15)' : 'rgb(250, 246, 242)');
+    await expect(page.locator('body')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(18, 13, 15)' : 'rgb(248, 241, 242)');
     await page.getByRole('link', { name: evento.titulo }).click();
     await expect(page.getByRole('heading', { name: evento.titulo })).toBeVisible();
     await expect(page.getByText(evento.local_nome)).toBeVisible();
@@ -65,7 +65,7 @@ for (const colorScheme of ['light', 'dark']) {
     expect(await page.evaluate(() => window.chaveCopiada)).toBe('pix@example.invalid');
     await page.getByRole('button', { name: 'Alternar modo claro e escuro' }).click();
     await page.goto('/privacidade/');
-    await expect(page.locator('body')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(250, 246, 242)' : 'rgb(18, 13, 15)');
+    await expect(page.locator('body')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(248, 241, 242)' : 'rgb(18, 13, 15)');
     await expect(page.getByRole('heading', { name: 'Política de privacidade' })).toBeVisible();
     await expect(page.getByRole('link', { name: /perfil Mais perto de Deus/ })).toBeVisible();
     expect(modulosApp).toEqual([]);
