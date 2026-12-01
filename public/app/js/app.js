@@ -1,3 +1,4 @@
+import { prepararFotoEvento } from './fotos-evento.js';
 import { apagarTodosRascunhos, contarRascunhos, ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
 import { PROPOSITO } from './proposito-config.js';
 import { ligarNotificacoes } from './notificacoes.js';
@@ -10,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v41';
+const VERSAO_APP = 'carol-v42';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -904,8 +905,10 @@ function ligarChecklist(e, tarefas) {
 }
 async function painelInscritas(id) {
   if (!/^\d+$/.test(id || '')) return telaNaoEncontrada();
-  const [e, insc, tarefas] = await Promise.all([api('GET', `admin/eventos/${id}`).catch(() => null), api('GET', `admin/inscricoes?evento_id=${id}`),
-    api('GET', `admin/evento_tarefas?evento_id=${id}`)]);
+  const [e, insc, tarefas, agendaAtiva] = await Promise.all([api('GET', `admin/eventos/${id}`).catch(() => null), api('GET', `admin/inscricoes?evento_id=${id}`),
+    api('GET', `admin/evento_tarefas?evento_id=${id}`),
+    !MODO_DEMO && fetch('/api/public/agenda', { signal: AbortSignal.timeout?.(3000) })
+      .then((resposta) => resposta.json()).then((agenda) => agenda.ativa, () => false)]);
   if (!e) return telaNaoEncontrada();
   const comChecklist = tarefas.length || !SEM_CHECKLIST.includes(e.comunidade);
   const pagas = insc.filter((i) => i.status === 'pago');
@@ -930,6 +933,7 @@ async function painelInscritas(id) {
           ${ic('seta', 'seta')}
         </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o convite!</div>'}</div>
     </section>
+    ${agendaAtiva ? '<section class="secao"><button class="btn sec bloco" id="fotos-inscricao">Fotos da inscrição</button></section>' : ''}
     ${comChecklist ? blocoChecklist(tarefas, e.id) : ''}`,
   `<button class="btn mini" id="link-ev">${PARTE_PUBLICA ? `${ic('link')}Link` : `${ic('mensagem')}Convite`}</button>`,
   { href: '#/admin/agenda', rotulo: 'Agenda' });
@@ -939,12 +943,13 @@ async function painelInscritas(id) {
     $('#participantes-titulo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   };
   $('#link-ev').onclick = () => gerarLink(e);
+  if (agendaAtiva) $('#fotos-inscricao').onclick = () => fotosDaInscricao(e).catch((err) => toast(err.message));
   if (comChecklist) ligarChecklist(e, tarefas);
   $('#add-insc').onclick = () => formInscricao(e);
-  app.querySelectorAll('[data-insc]').forEach((d) => { d.onclick = () => formInscricao(e, insc.find((i) => i.id == d.dataset.insc)); });
+  app.querySelectorAll('[data-insc]').forEach((d) => { d.onclick = () => formInscricao(e, insc.find((i) => i.id == d.dataset.insc), agendaAtiva); });
 }
 
-function formInscricao(e, i = {}) {
+function formInscricao(e, i = {}, agendaAtiva = false) {
   const novo = !i.id;
   abrirSheet(`
     <h2>${novo ? 'Adicionar participante' : esc(i.nome)}</h2>
@@ -962,7 +967,11 @@ function formInscricao(e, i = {}) {
       <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(i.valor ?? e.valor ?? 0)}"></label>
       <button class="btn bloco">Salvar</button>
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Remover</button>'}
-    </form>`, (s) => {
+    </form>
+    ${agendaAtiva && e.publicado && !novo && i.status !== 'cancelado' ? `<div class="pilha secao">
+      ${i.telefone ? '<button class="btn sec bloco" type="button" id="enviar-link-inscricao">Enviar link da inscrição</button>' : ''}
+      <button class="btn sec bloco" type="button" id="desativar-link-inscricao">Desativar link</button>
+    </div>` : ''}`, (s) => {
     const f = $('#f-i', s);
     const rascunho = rascunhoFormulario(f, i.id ? 'inscricao' : 'inscricao-evento-' + e.id, i.id);
     f.onsubmit = async (ev) => {
@@ -974,9 +983,75 @@ function formInscricao(e, i = {}) {
         fecharSheet(); toast('Salvo'); rotear();
       } catch (err) { toast(err.message); }
     };
+    $('#enviar-link-inscricao', s)?.addEventListener('click', () => enviarLinkDaInscricao(i).catch((err) => toast(err.message)));
+    $('#desativar-link-inscricao', s)?.addEventListener('click', async () => {
+      if (!(await confirmar('Desativar o link pessoal e os lembretes desta inscrição?', 'Desativar link'))) return;
+      fecharSheet();
+      try { await api('DELETE', 'admin/links/' + i.id); toast('Link desativado'); }
+      catch (err) { toast(err.message); }
+    });
     $('#apagar', s)?.addEventListener('click', async () => {
       if (!(await confirmar('Remover esta participante?'))) return;
       await api('DELETE', `admin/inscricoes/${i.id}`); fecharSheet(); rotear();
+    });
+  });
+}
+
+async function enviarLinkDaInscricao(i) {
+  if (!(await confirmar('Gerar um novo link desativa o link e os lembretes anteriores desta inscrição.', 'Gerar novo link'))) return;
+  fecharSheet();
+  const { caminho } = await api('POST', 'admin/links/' + i.id, {});
+  const link = new URL(caminho, location.origin).href;
+  const whatsapp = linkZap(i.telefone, `Oi ${i.nome.trim().split(/\s+/)[0]}! Aqui é a Carol. Veja sua inscrição: ${link}`);
+  abrirSheet(`<h2>Link da inscrição</h2><div class="pilha">
+    <a class="btn bloco" href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+    <button class="btn sec bloco" type="button" id="copiar-link-inscricao">Copiar link</button>
+  </div>`, (s) => { $('#copiar-link-inscricao', s).onclick = () => copiar(link, 'Link copiado!'); });
+}
+
+async function fotosDaInscricao(e) {
+  const rota = 'admin/fotos/' + e.id;
+  const fotos = await api('GET', rota);
+  abrirSheet(`<h2>Fotos da inscrição</h2>
+    <form id="instagram-evento" class="pilha">
+      <label class="campo"><span>Link do post no Instagram</span><input name="link_instagram" type="url" value="${esc(e.link_instagram)}"></label>
+      <button class="btn sec bloco">Salvar link</button>
+    </form>
+    ${[['antes', 'Como vai ser'], ['depois', 'Como foi']].map(([momento, titulo]) => `
+      <section class="secao pilha"><h3>${titulo}</h3>${[1, 2].map((ordem) => {
+        const ocupada = fotos.some((foto) => foto.momento === momento && foto.ordem === ordem);
+        return `<label class="campo"><span>${ocupada ? 'Substituir' : 'Enviar'} foto ${ordem}</span>
+          <input type="file" accept="image/*" data-foto="${momento}/${ordem}"></label>
+          ${ocupada ? `<button class="btn sec bloco" type="button" data-remover-foto="${momento}/${ordem}">Remover foto ${ordem}</button>` : ''}`;
+      }).join('')}</section>`).join('')}`, (s) => {
+    const form = $('#instagram-evento', s);
+    form.onsubmit = async (evento) => {
+      evento.preventDefault();
+      const dados = dadosForm(form);
+      try {
+        const salvo = await api('PUT', 'admin/eventos/' + e.id, dados);
+        e.link_instagram = salvo?.link_instagram ?? dados.link_instagram;
+        toast('Link salvo');
+      } catch (err) { toast(err.message); }
+    };
+    async function atualizar(campo, acao) {
+      campo.disabled = true;
+      try {
+        await acao();
+        if (s.isConnected) await fotosDaInscricao(e);
+      } catch (err) { toast(err.message); }
+      finally { campo.disabled = false; }
+    }
+    s.querySelectorAll('[data-foto]').forEach((campo) => {
+      campo.onchange = () => {
+        if (campo.files.length) atualizar(campo, async () => {
+          const jpeg = await prepararFotoEvento(campo.files[0]);
+          await api('POST', rota + '/' + campo.dataset.foto, { jpeg });
+        });
+      };
+    });
+    s.querySelectorAll('[data-remover-foto]').forEach((campo) => {
+      campo.onclick = () => atualizar(campo, () => api('DELETE', rota + '/' + campo.dataset.removerFoto));
     });
   });
 }

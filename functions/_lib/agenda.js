@@ -1,9 +1,10 @@
+import { hojeAgenda as hoje, novoLink, participantePublico } from './participante.js';
 import { normalizarTelefone } from '../../public/app/js/contatos-importacao.js';
 import { telefoneImportacao } from './telefone.js';
 
 const ACAO = 'agenda_inscricao';
 const HORA_MS = 3_600_000;
-const hoje = "date('now','-3 hours')";
+
 const json = (corpo, status = 200, cache = 'no-store') => Response.json(corpo, {
   status, headers: { 'Cache-Control': cache },
 });
@@ -15,6 +16,10 @@ export async function agendaPublica(env, request, [recurso, slug, ...resto], cor
   const sitekey = ativa && env.TURNSTILE_SEGREDO && env.TURNSTILE_SITEKEY ? env.TURNSTILE_SITEKEY : null;
   if (request.method === 'GET' && recurso === 'agenda' && !slug) return json({ ativa, sitekey });
   if (!ativa) return erro('A agenda ainda está em breve.', 503);
+  if (['minha', 'fotos'].includes(recurso)) {
+    const dados = request.method === 'DELETE' ? await request.json().catch(() => ({})) : corpo;
+    return participantePublico(env, request, [recurso, slug, ...resto], dados);
+  }
   if (resto.length) return erro('Rota não encontrada.', 404);
 
   const db = env.DB;
@@ -113,18 +118,21 @@ async function inscrever(env, request, corpo) {
   if (!evento) return eventoAusente();
 
   const digitos = telefone.slice(1);
-  const [, inscricao, pagamento] = await db.batch([
+  const link = await novoLink();
+  const [, inscricao, , pagamento] = await db.batch([
     db.prepare(`INSERT INTO contatos (nome, telefone, comunidade, origem)
       SELECT ?, ?, e.comunidade, 'inscricao' FROM eventos e
       WHERE ${eventoDisponivel} AND NOT EXISTS (${buscarContato})`).bind(nome, telefone, evento.id, digitos),
     db.prepare(`INSERT INTO inscricoes (evento_id, contato_id, nome, telefone, status, valor)
       SELECT e.id, (${buscarContato}), ?, ?, CASE WHEN e.valor > 0 THEN 'pendente' ELSE 'confirmado' END,
         COALESCE(e.valor, 0) FROM eventos e WHERE ${eventoDisponivel}`).bind(digitos, nome, telefone, evento.id),
+    db.prepare(`INSERT INTO inscricao_links(inscricao_id, token_hash)
+      SELECT last_insert_rowid(), ? WHERE changes() = 1`).bind(link.hash),
     db.prepare(`SELECT CASE WHEN valor > 0 THEN pix_chave END AS pix_chave,
       CASE WHEN valor > 0 THEN link_hotmart END AS link_hotmart, COALESCE(valor, 0) AS valor
       FROM eventos WHERE id = ? AND publicado = 1 AND data >= ${hoje}`).bind(evento.id),
   ]);
   if (!pagamento.results.length) return eventoAusente();
   if (!inscricao.meta.changes) return erro('As vagas deste evento esgotaram.', 409);
-  return json({ pagamento: pagamento.results[0] }, 201);
+  return json({ pagamento: pagamento.results[0], caminho: link.caminho }, 201);
 }
