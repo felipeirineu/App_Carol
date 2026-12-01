@@ -5,6 +5,12 @@
 
 ## Histórico
 
+### 2026-12-01 — C12b — Plano
+
+- Em `agendador/participantes.js`, selecionar eventos da véspera e do dia seguinte somente com assinaturas pendentes na fase. No dia seguinte, exigir fotos já na seleção. Reaproveitar os índices existentes e preservar o limite de 300 linhas por rodada em `tests/push.test.js`, com mais de seis eventos na mesma data.
+- Em `functions/api/[[route]].js`, incluir fotos e hashes dos links no catálogo de cópia após o registro da migração, com páginas pequenas em base64 para fotos e cursor por `inscricao_id` para links. Preservar instalações que ainda aguardam a migração. Documentar em `README.md` e `docs/DESEMPENHO.md` a exclusão das assinaturas Web Push, que podem ser refeitas no aparelho.
+- Aceite em `tests/api*.test.js`: duas páginas de fotos e links, integridade do base64, autorização de desenvolvedor, ausência de assinaturas no arquivo e compatibilidade com a cópia anterior. Executar `npm run check`, `npm run test:api`, `npm run test:push` e `npm run test:e2e`.
+
 ### 2026-12-01 — C12 — Relatório
 
 #### Produzido
