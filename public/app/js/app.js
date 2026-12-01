@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v39';
+const VERSAO_APP = 'carol-v40';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -238,8 +238,10 @@ function guardarRascunhoDaFolha() {
 let depoisDaFolha = null; // ação única ao fechar a folha atual (ex.: tour depois da Palavra do dia)
 function fecharSheet() {
   guardarRascunhoDaFolha();
-  const tinhaFolha = $('#sheet-root').childElementCount > 0;
-  $('#sheet-root').innerHTML = '';
+  const raiz = $('#sheet-root');
+  if (!raiz) return; // a página foi trocada (ex.: app dentro de outra página): não há folha a fechar
+  const tinhaFolha = raiz.childElementCount > 0;
+  raiz.innerHTML = '';
   soltarFundo();
   if (tinhaFolha && depoisDaFolha) { const acao = depoisDaFolha; depoisDaFolha = null; acao(); }
 }
