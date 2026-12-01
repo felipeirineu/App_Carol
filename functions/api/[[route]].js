@@ -155,21 +155,40 @@ async function desenvolvedor(db, metodo, [recurso, ...resto], busca) {
   return erro('Rota não encontrada.', 404);
 }
 
+const MIGRACAO_PARTICIPANTE = '0002_area_participante.sql';
+const TABELAS_PARTICIPANTE = {
+  evento_fotos: { chave: 'id', maximo: 3 },
+  inscricao_links: { chave: 'inscricao_id', maximo: 500 },
+};
+
+function codificarFoto(foto) {
+  const dados = new Uint8Array(foto.dados);
+  let binario = '';
+  for (let inicio = 0; inicio < dados.length; inicio += 8192) {
+    binario += String.fromCharCode(...dados.subarray(inicio, inicio + 8192));
+  }
+  return { ...foto, dados: btoa(binario) };
+}
+
 async function copiaSeguranca(db, busca) {
   if (busca.size === 0) {
-    let ultima_migracao = null;
+    let registro = null;
     try {
-      const registro = await db.prepare('SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 1').first();
-      ultima_migracao = registro?.name ?? null;
+      registro = await db.prepare(`SELECT name, EXISTS (
+        SELECT 1 FROM d1_migrations WHERE name = ?
+      ) AS tem_participante FROM d1_migrations ORDER BY id DESC LIMIT 1`).bind(MIGRACAO_PARTICIPANTE).first();
     } catch (err) {
       // Instalações anteriores ao Wrangler Migrations podem ainda não ter histórico.
       if (!/no such table: d1_migrations\b/i.test(err.message)) throw err;
     }
-    return json({ tabelas: Object.keys(CAMPOS), ultima_migracao });
+    const tabelas = Object.keys(CAMPOS);
+    if (registro?.tem_participante) tabelas.push(...Object.keys(TABELAS_PARTICIPANTE));
+    return json({ tabelas, ultima_migracao: registro?.name ?? null });
   }
 
   const tabela = busca.get('tabela');
-  if (!Object.hasOwn(CAMPOS, tabela)) return erro('Tabela da cópia não encontrada.', 404);
+  const participante = Object.hasOwn(TABELAS_PARTICIPANTE, tabela);
+  if (!participante && !Object.hasOwn(CAMPOS, tabela)) return erro('Tabela da cópia não encontrada.', 404);
   const cursor = busca.get('depois_de');
   if (cursor !== null && (!/^-?\d+$/.test(cursor) || !Number.isSafeInteger(Number(cursor)))) {
     return erro('Cursor da cópia inválido.');
@@ -178,11 +197,21 @@ async function copiaSeguranca(db, busca) {
   if (!/^\d+$/.test(limite) || Number(limite) < 1 || Number(limite) > 500) {
     return erro('Informe um limite entre 1 e 500.');
   }
-  const stmt = cursor === null
-    ? db.prepare(`SELECT * FROM ${tabela} ORDER BY id LIMIT ?`).bind(Number(limite))
-    : db.prepare(`SELECT * FROM ${tabela} WHERE id > ? ORDER BY id LIMIT ?`).bind(Number(cursor), Number(limite));
-  const { results: registros } = await stmt.all();
-  return json({ registros, proximo_cursor: registros.length === Number(limite) ? registros.at(-1).id : null });
+  const { chave, maximo } = participante ? TABELAS_PARTICIPANTE[tabela] : { chave: 'id', maximo: 500 };
+  const tamanho = Math.min(Number(limite), maximo);
+  try {
+    const stmt = cursor === null
+      ? db.prepare(`SELECT * FROM ${tabela} ORDER BY ${chave} LIMIT ?`).bind(tamanho)
+      : db.prepare(`SELECT * FROM ${tabela} WHERE ${chave} > ? ORDER BY ${chave} LIMIT ?`).bind(Number(cursor), tamanho);
+    const { results } = await stmt.all();
+    const registros = tabela === 'evento_fotos' ? results.map(codificarFoto) : results;
+    return json({ registros, proximo_cursor: registros.length === tamanho ? registros.at(-1)[chave] : null });
+  } catch (err) {
+    if (participante && /no such table: (?:main\.)?(?:evento_fotos|inscricao_links)\b/i.test(err.message)) {
+      return erro('Tabela da cópia não encontrada.', 404);
+    }
+    throw err;
+  }
 }
 
 // ---------- eventos do painel ----------

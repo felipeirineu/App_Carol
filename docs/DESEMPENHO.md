@@ -39,9 +39,12 @@ Medido em D1 local com dados de **5 anos de uso** (300 eventos, incluindo 260 se
 
 As rotas de diagnóstico `GET dev/estado` e `GET dev/tabelas` têm orçamentos de 0 e 20 linhas, respectivamente.
 
-A cópia de segurança é restrita ao desenvolvedor. `GET dev/copia` lê até 1 linha para identificar a última
-migração. Cada página de registros de `GET dev/copia?tabela=&depois_de=&limite=500` lê até 500 linhas pela chave
-primária e é solicitada sequencialmente.
+A cópia de segurança é restrita ao desenvolvedor. `GET dev/copia` lê até 2 linhas do histórico para
+identificar a última migração e verificar se a área da participante está registrada. Cada página de
+`GET dev/copia?tabela=&depois_de=&limite=500` lê até 500 linhas pela chave primária. Links pessoais
+usam `inscricao_id` como cursor e exportam apenas o hash. Fotos são exportadas em `dados` em base64,
+até 3 por página (cerca de 1,2 MB com fotos no tamanho máximo). As assinaturas Web Push ficam fora
+da cópia porque contêm material de entrega e podem ser refeitas no aparelho.
 
 A importação usa `POST admin/contatos/importar`, com até 200 contatos por chamada e orçamento de
 410 linhas lidas. A prévia usa os contatos já carregados na tela. Cada gravação usa uma instrução
@@ -103,4 +106,6 @@ como JPEG com um ano de cache imutável. Substituir a foto cria um ID novo.
 A rodada da participante roda um minuto depois da rodada do painel, a cada 15 minutos. Ela usa
 índices parciais por fase e marca as inscrições no D1 antes da entrega. Envia até 16 avisos em
 uma rodada, consulta até seis eventos por fase e tem uma janela de até uma hora para as próximas
-levas. Uma recusa ou falha de rede após a marcação consome aquela tentativa.
+levas. Na véspera e no dia seguinte, a rodada aplica o limite aos eventos com assinaturas
+pendentes na fase. No dia seguinte, também exige fotos. As duas seleções usam os índices
+parciais das assinaturas. Uma recusa ou falha de rede após a marcação consome aquela tentativa.

@@ -24,7 +24,7 @@ before(async () => {
     persist: { path: join(pasta, 'v3') } });
   env = { DB: plataforma.env.DB, AGENDA_PUBLICA: 'true',
     TURNSTILE_SITEKEY: 'sitekey-de-teste', TURNSTILE_SEGREDO: 'segredo-de-teste',
-    ADMIN_SENHA: 'local-teste', TOKEN_SEGREDO: 'assinatura-local-teste', PUSH_ATIVO: 'true', VAPID_PUBLICA: 'B' + 'A'.repeat(86) };
+    ADMIN_SENHA: 'local-teste', DEV_SENHA: 'dev-local-teste', TOKEN_SEGREDO: 'assinatura-local-teste', PUSH_ATIVO: 'true', VAPID_PUBLICA: 'B' + 'A'.repeat(86) };
 });
 
 after(async () => {
@@ -47,7 +47,7 @@ function chamar(rota, { dados, ip = '192.0.2.1', config = env, token, metodo = d
     headers: { 'CF-Connecting-IP': ip, ...(token ? { authorization: 'Bearer ' + token } : {}) },
     body: dados ? JSON.stringify(dados) : undefined,
   });
-  return onRequest({ request, env: config, params: { route: rota.split('/') } });
+  return onRequest({ request, env: config, params: { route: new URL(request.url).pathname.slice('/api/'.length).split('/') } });
 }
 
 const publica = (rota, opcoes) => chamar('public/' + rota, opcoes);
@@ -275,4 +275,74 @@ test('fotos têm dois espaços por fase e trocam de URL ao substituir', async (t
   await env.DB.prepare('UPDATE eventos SET publicado = 0 WHERE id = ?').bind(id).run();
   assert.equal((await publica('minha', { token })).status, 404);
   assert.equal((await publica('fotos/' + depois)).status, 404);
+});
+
+test('exporta fotos em base64 e links por inscricao_id, sem credenciais de push', async () => {
+  const { token: dev } = await (await chamar('login', { dados: { senha: env.DEV_SENHA } })).json();
+  const { token: carol } = await (await chamar('login', { dados: { senha: env.ADMIN_SENHA } })).json();
+  const { id } = await criarEvento('eventos-da-copia');
+  const jpg = await readFile('public/app/assets/conexao.jpg');
+  const { ultimo } = await env.DB.prepare('SELECT COALESCE(MAX(id), 0) AS ultimo FROM evento_fotos').first();
+  const { results: pessoas } = await env.DB.prepare(`INSERT INTO inscricoes(evento_id,nome)
+    VALUES (?, 'A (exemplo)'), (?, 'B (exemplo)'), (?, 'C (exemplo)') RETURNING id`).bind(id, id, id).all();
+  await env.DB.batch([
+    ...pessoas.map(({ id: pessoa }) => env.DB.prepare('INSERT INTO inscricao_links VALUES (?, ?)')
+      .bind(pessoa, 'hash-exemplo-' + pessoa)),
+    ...['antes', 'depois'].flatMap((momento) => [1, 2].map((ordem) => env.DB.prepare(`INSERT INTO evento_fotos
+      (evento_id,momento,ordem,tipo,dados) VALUES (?,?,?,'image/jpeg',?)`).bind(id, momento, ordem, Uint8Array.from(jpg).buffer))),
+  ]);
+
+  const copiar = (busca = '', token = dev) => chamar('dev/copia' + busca, {
+    token, config: { ...env, AGENDA_PUBLICA: 'false' },
+  });
+  const catalogo = await copiar();
+  dentroDoOrcamento(catalogo, 2);
+  const { tabelas } = await catalogo.json();
+  assert.deepEqual(tabelas.slice(-2), ['evento_fotos', 'inscricao_links']);
+  assert.ok(!tabelas.includes('push_participantes'));
+  assert.equal((await copiar('?tabela=push_participantes')).status, 404);
+  assert.equal((await copiar('?tabela=inscricao_links', carol)).status, 403);
+  assert.equal((await copiar('?tabela=evento_fotos', carol)).status, 403);
+  const fotos = await copiar('?tabela=evento_fotos&limite=500&depois_de=' + ultimo);
+  assert.equal(fotos.headers.get('cache-control'), 'no-store');
+  dentroDoOrcamento(fotos, 3);
+  const primeira = await fotos.json();
+  const fotos2 = await copiar('?tabela=evento_fotos&depois_de=' + primeira.proximo_cursor);
+  dentroDoOrcamento(fotos2, 3);
+  const segunda = await fotos2.json();
+  assert.ok(primeira.proximo_cursor > 0);
+  assert.equal(segunda.proximo_cursor, null);
+  assert.deepEqual([primeira.registros.length, segunda.registros.length], [3, 1]);
+  const registros = primeira.registros.concat(segunda.registros);
+  assert.equal(new Set(registros.map((f) => f.id)).size, registros.length);
+  assert.equal(registros.filter((f) => f.evento_id === id).length, 4);
+  for (const foto of registros.filter((f) => f.evento_id === id)) assert.deepEqual(Buffer.from(foto.dados, 'base64'), jpg);
+
+  const links = await copiar('?tabela=inscricao_links&limite=2&depois_de=' + (pessoas[0].id - 1));
+  dentroDoOrcamento(links, 2);
+  const pagina1 = await links.json();
+  assert.equal(pagina1.proximo_cursor, pessoas[1].id);
+  const links2 = await copiar('?tabela=inscricao_links&limite=2&depois_de=' + pagina1.proximo_cursor);
+  dentroDoOrcamento(links2, 2);
+  const pagina2 = await links2.json();
+  assert.equal(pagina2.proximo_cursor, null);
+  assert.deepEqual(pagina1.registros.concat(pagina2.registros),
+    pessoas.map(({ id: pessoa }) => ({ inscricao_id: pessoa, token_hash: 'hash-exemplo-' + pessoa })));
+});
+
+test('a cópia básica continua disponível antes de registrar a migração da participante', async () => {
+  const { token } = await (await chamar('login', { dados: { senha: env.DEV_SENHA } })).json();
+  // Este D1 descartável não será usado por outros testes depois desta simulação.
+  await env.DB.batch([
+    ...['push_participantes', 'evento_fotos', 'inscricao_links'].map((t) => env.DB.prepare('DROP TABLE ' + t)),
+    env.DB.prepare("DELETE FROM d1_migrations WHERE name = '0002_area_participante.sql'"),
+  ]);
+  const consultar = (sufixo = '') => chamar('dev/copia' + sufixo, { token });
+  const { ultima_migracao, tabelas } = await (await consultar()).json();
+  assert.equal(ultima_migracao, '0001_inicial.sql');
+  assert.ok(!tabelas.includes('evento_fotos') && !tabelas.includes('inscricao_links'));
+  assert.equal((await consultar('?tabela=evento_fotos')).status, 404);
+  assert.equal((await consultar('?tabela=eventos&limite=2')).status, 200);
+  await env.DB.prepare('DROP TABLE d1_migrations').run();
+  assert.deepEqual(await (await consultar()).json(), { ultima_migracao: null, tabelas });
 });

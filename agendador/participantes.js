@@ -19,6 +19,15 @@ export async function processarParticipantes(env, relogio, enviar = fetch) {
     return resultado.results;
   }
 
+  function eventosDoDia(data, campo) {
+    return ler(`SELECT e.id, e.titulo FROM eventos e
+      WHERE e.publicado = 1 AND e.data = ?
+      AND EXISTS (SELECT 1 FROM push_participantes p INDEXED BY idx_push_part_${campo}
+        WHERE p.evento_id = e.id AND p.${campo} = 0)
+      ${campo === 'depois' ? "AND EXISTS (SELECT 1 FROM evento_fotos WHERE evento_id = e.id AND momento = 'depois')" : ''}
+      LIMIT ?`, data, MAX_EVENTOS_POR_FASE);
+  }
+
   // Uma janela de até 60 minutos permite enviar a próxima leva sem reler assinaturas já processadas.
   const proximos = Array.from({ length: 60 }, (_, i) => horarioLocal(agora + (120 - i) * MINUTO));
   const eventosPorHora = await ler(`SELECT id, titulo FROM eventos INDEXED BY idx_eventos_publicos_horario
@@ -28,13 +37,11 @@ export async function processarParticipantes(env, relogio, enviar = fetch) {
   const fases = [{ campo: 'duas_horas', eventos: eventosPorHora }];
   if (hora.startsWith('09:')) {
     const data = deslocarDia(dia, 1);
-    fases.push({ campo: 'vespera', eventos: await ler(`SELECT id, titulo FROM eventos
-      WHERE publicado = 1 AND data = ? LIMIT ?`, data, MAX_EVENTOS_POR_FASE) });
+    fases.push({ campo: 'vespera', eventos: await eventosDoDia(data, 'vespera') });
   }
   if (hora.startsWith('10:')) {
     const data = deslocarDia(dia, -1);
-    fases.push({ campo: 'depois', eventos: await ler(`SELECT id, titulo FROM eventos
-      WHERE publicado = 1 AND data = ? LIMIT ?`, data, MAX_EVENTOS_POR_FASE) });
+    fases.push({ campo: 'depois', eventos: await eventosDoDia(data, 'depois') });
   }
 
   const entregas = [];
