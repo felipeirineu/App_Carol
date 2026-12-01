@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v31';
+const VERSAO_APP = 'carol-v32';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -2171,5 +2171,9 @@ async function acompanharAtualizacao() {
 addEventListener('hashchange', rotear);
 limparRascunhosVencidos();
 await detectarBackend();
+// A abertura (foto + carregando) fica pelo menos 2 segundos na tela ao abrir o app, para dar tempo de ver.
+// performance.now() conta desde o início do carregamento da página. Nos testes automáticos não espera.
+const ABERTURA_MS = 2000;
+if ($('.splash') && !navigator.webdriver) await new Promise((ok) => setTimeout(ok, Math.max(0, ABERTURA_MS - performance.now())));
 rotear();
 if (isSecureContext && 'serviceWorker' in navigator) acompanharAtualizacao().catch(() => {});
