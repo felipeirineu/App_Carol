@@ -1,19 +1,14 @@
-import { buildPushPayload } from '@block65/webcrypto-web-push';
-import { chavePublicaPush, endpointPush, MAX_APARELHOS } from '../functions/_lib/push.js';
+import { endpointPush, MAX_APARELHOS } from '../functions/_lib/push.js';
 import { escolherAvisos } from './horarios.js';
+import { configurarVapid, entregarPush } from './envio.js';
+import { processarParticipantes } from './participantes.js';
 
-export function criarPayload(assinatura, aviso, vapid) {
-  const mensagem = { titulo: aviso.titulo, texto: aviso.texto.slice(0, 200),
-    caminho: aviso.caminho, chave: aviso.chave };
-  return buildPushPayload({ data: JSON.stringify(mensagem), options: { ttl: 900 } }, assinatura, vapid);
-}
+export { criarPayload } from './envio.js';
 
 export async function processarRodada(env, relogio, enviar = fetch) {
   const resumo = { leituras: 0, enviados: 0, recusados: 0 };
-  if (env.PUSH_ATIVO !== 'true' || !env.DB || !chavePublicaPush(env.VAPID_PUBLICA)
-    || typeof env.VAPID_PRIVADA !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(env.VAPID_PRIVADA)
-    || !/^https:\/\/[a-z0-9.-]+$/i.test(env.PUSH_ORIGEM || '')) return resumo;
-  const vapid = { publicKey: env.VAPID_PUBLICA, privateKey: env.VAPID_PRIVADA, subject: env.PUSH_ORIGEM };
+  const vapid = configurarVapid(env);
+  if (!vapid) return resumo;
   const agora = relogio.getTime();
   async function ler(sql, ...args) {
     const resultado = await env.DB.prepare(sql).bind(...args).all();
@@ -43,9 +38,7 @@ export async function processarRodada(env, relogio, enviar = fetch) {
     await Promise.all(reservadas.slice(i, i + 4).map(async ({ chave }) => {
       const { aviso, inscrito } = tarefas.get(chave);
       try {
-        const assinatura = { endpoint: inscrito.endpoint, keys: { p256dh: inscrito.p256dh, auth: inscrito.auth } };
-        const payload = await criarPayload(assinatura, aviso, vapid);
-        const resposta = await enviar(inscrito.endpoint, { ...payload, redirect: 'error', signal: AbortSignal.timeout(5000) });
+        const resposta = await entregarPush(inscrito, aviso, vapid, enviar);
         if (resposta.ok) resumo.enviados++;
         else {
           resumo.recusados++;
@@ -65,7 +58,9 @@ export async function processarRodada(env, relogio, enviar = fetch) {
 
 export default {
   async scheduled(evento, env) {
-    const resumo = await processarRodada(env, new Date(evento.scheduledTime));
+    const relogio = new Date(evento.scheduledTime);
+    const resumo = await (evento.cron === '1,16,31,46 * * * *'
+      ? processarParticipantes(env, relogio) : processarRodada(env, relogio));
     console.log('Rodada de notificações', resumo);
   },
   fetch() { return new Response(null, { status: 404 }); },

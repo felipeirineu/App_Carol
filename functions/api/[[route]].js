@@ -1,3 +1,4 @@
+import { instagramPublico, participanteAdmin } from '../_lib/participante.js';
 import { pushAdmin } from '../_lib/push.js';
 import { agendaPublica } from '../_lib/agenda.js';
 import { CHECKLIST_PADRAO, SEM_CHECKLIST } from '../../public/app/js/checklist.js';
@@ -10,7 +11,7 @@ import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from '../../
 const CAMPOS = {
   locais: ['nome', 'endereco', 'cidade', 'maps_url', 'capacidade', 'observacoes'],
   eventos: ['slug', 'comunidade', 'titulo', 'descricao', 'data', 'hora', 'local_id', 'modalidade',
-    'valor', 'vagas', 'link_hotmart', 'pix_chave', 'link_online', 'publicado'],
+    'valor', 'vagas', 'link_hotmart', 'pix_chave', 'link_online', 'publicado', 'link_instagram'],
   contatos: ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'],
   inscricoes: ['evento_id', 'contato_id', 'nome', 'telefone', 'status', 'forma', 'valor'],
   lancamentos: ['evento_id', 'tipo', 'descricao', 'valor', 'data'],
@@ -96,6 +97,7 @@ async function rotear({ request, env, params }) {
         const dados = metodo === 'DELETE' ? await request.json().catch(() => ({})) : corpo;
         return await pushAdmin(env, request, papel, dados);
       }
+      if (['links', 'fotos'].includes(partes[1])) return await participanteAdmin(env, metodo, partes.slice(1), corpo);
       return await admin(env, metodo, partes.slice(1), corpo, busca);
     }
     return erro('Rota não encontrada.', 404);
@@ -309,6 +311,13 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
     }
     if (dados.texto != null && typeof dados.texto !== 'string') return erro('Informe um texto válido.');
     if (dados.lembrete_minutos != null && ![0, 60, 1440].includes(dados.lembrete_minutos)) return erro('Lembrete inválido.');
+  }
+  if (rec === 'eventos' && 'link_instagram' in dados && env.AGENDA_PUBLICA !== 'true') {
+    return erro('A agenda ainda está em breve.', 503);
+  }
+  if (rec === 'eventos' && dados.link_instagram != null) {
+    dados.link_instagram = instagramPublico(dados.link_instagram);
+    if (!dados.link_instagram) return erro('Informe o link HTTPS de um post ou Reel do Instagram.');
   }
   // Lançamento sem data entra com a data de hoje (a lista do financeiro é por ano).
   if (rec === 'lancamentos' && metodo === 'POST' && !dados.data) dados.data = new Date().toISOString().slice(0, 10);

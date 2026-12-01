@@ -5,6 +5,38 @@
 
 ## Histórico
 
+### 2026-12-01 — C12 — Relatório
+
+#### Produzido
+
+- Área **Minha inscrição** com primeiro nome, dados do evento, mapa e pagamento. **Minhas inscrições** guarda os links neste aparelho e lista as inscrições salvas. A inscrição pública gera um link aleatório e o D1 guarda somente o hash.
+- Em **Detalhes**, a Carol pode gerar um link para enviar pelo WhatsApp, revogá-lo e gerenciar duas fotos de cada fase. A substituição cria uma nova URL. A página privada carrega apenas a fase do dia e mostra a agenda no fim.
+- PWA separada para a agenda. Lembretes optativos na véspera, cerca de duas horas antes e no dia seguinte quando houver fotos. O Worker usa uma rodada separada da gestão e a revogação do link remove os lembretes vinculados.
+- Migração nova `0002_area_participante.sql` e documentação de privacidade, publicação e orçamento. O D1 real e as configurações de produção ficaram fora da execução.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- `npm run test:api` passou em 41 casos. A cobertura da C12 inclui link inválido ou revogado, ausência de telefone, limites e cache de fotos e desligamento pela configuração.
+- `npm run test:push` passou em 8 casos. Com 30 assinaturas e cinco anos de histórico, as duas rodadas leram 218 e 206 linhas, abaixo de 300. O Worker também empacotou com `wrangler deploy --dry-run`.
+- `npm run test:e2e` executado. 69 testes de Chromium passaram na suíte e os dois casos novos de gestão e lembretes passaram numa execução focada. O WebKit não está instalado localmente.
+
+#### Limitações
+
+- Gerar um novo link revoga o anterior e os lembretes vinculados. As fotos de **Como foi** abrem no dia seguinte, no fuso de São Paulo. Fotos já baixadas podem continuar no cache público durante a validade publicada.
+- O agendador envia até 16 avisos e consulta até seis eventos por fase a cada rodada. O lembrete de duas horas pode chegar mais perto do evento quando há uma próxima leva. O teste de push usa provedor simulado.
+
+#### Pendências
+
+- Confirmar os testes no WebKit pelo CI. A ativação depende de autorização, aplicação da migração e configuração conforme `docs/PUBLICAR.md`.
+
+### 2026-12-01 — C12 — Plano
+
+- Em `database/migrations/0002_area_participante.sql`, adicionar links com hash, fotos com limite por posição e inscrições de push vinculadas ao link. Em `functions/_lib/agenda.js`, `functions/_lib/participante.js` e `functions/api/[[route]].js`, emitir o link na inscrição, consultar uma visão sem telefone, gerenciar links e fotos sob sessão e manter as rotas atrás da configuração da agenda.
+- Em `public/agenda/`, implementar Minha inscrição, lista de links no aparelho, pagamentos, fotos por fase, agenda e PWA de escopo próprio. Em `public/app/`, adicionar gestão de links, fotos e endereço do Instagram aos detalhes do evento e sincronizar o cache.
+- Em `agendador/`, reaproveitar a entrega cifrada da C11 para lembretes da participante, com cron próprio no mesmo Worker, deduplicação e consultas limitadas. Em `public/privacidade/`, `docs/DESEMPENHO.md` e `docs/PUBLICAR.md`, documentar dados, orçamento e ativação quando autorizada.
+- Aceite em `tests/`: testar link válido, inválido e revogado, respostas sem telefone, fotos limitadas e com cache, revogação de push e horários com D1 local. Exercitar inscrição, recuperação do link, eventos antes/depois, fotos, agenda, claro e escuro em WebKit e Chromium. Executar `npm run check` e `npm run test:e2e`.
+
 ### 2026-11-30 — C13 — Relatório
 
 #### Produzido

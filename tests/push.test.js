@@ -8,6 +8,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { promisify } from 'node:util';
 import { criarPayload, processarRodada } from '../agendador/index.js';
 import { escolherAvisos } from '../agendador/horarios.js';
+import { processarParticipantes } from '../agendador/participantes.js';
 import { onRequest } from '../functions/api/[[route]].js';
 
 const executar = promisify(execFile);
@@ -189,4 +190,54 @@ test('a API exige sessão, rejeita provedor desconhecido e revoga sem a flag', a
   assert.deepEqual(await ler('SELECT papel, valido_ate FROM push_inscricoes'), [{ papel: 'carol', valido_ate: Number(token.split('.')[0]) }]);
   assert.equal((await api('admin/push', 'DELETE', assinatura, token, desativado)).status, 200);
   assert.deepEqual(await ler('SELECT endpoint FROM push_inscricoes'), []);
+});
+
+test('notifica participantes na véspera, duas horas antes e no dia seguinte só com fotos', async () => {
+  const { id: eventoId } = await stmt(`INSERT INTO eventos(slug, titulo, comunidade, data, hora, publicado)
+    VALUES ('notificar-participante', 'Evento (exemplo)', 'conexao', '2026-12-01', '11:00', 1) RETURNING id`).first();
+  const { id } = await stmt("INSERT INTO inscricoes(evento_id, nome) VALUES (?, 'Pessoa (exemplo)') RETURNING id", eventoId).first();
+  await stmt('INSERT INTO inscricao_links VALUES (?, ?)', id, 'hash-teste').run();
+  await stmt(`INSERT INTO push_participantes(inscricao_id, evento_id, endpoint, p256dh, auth, criado_em)
+    VALUES (?, ?, ?, ?, ?, ?)`, id, eventoId, assinatura.endpoint, assinatura.keys.p256dh, assinatura.keys.auth,
+  instante.getTime() - 86_400_000).run();
+  const config = { ...env, AGENDA_PUBLICA: 'true' };
+  const enviar = async (_url, opcoes) => {
+    assert.equal(opcoes.headers['content-encoding'], 'aes128gcm');
+    return new Response(null, { status: 201 });
+  };
+  const rodar = (data, cfg = config) => processarParticipantes(cfg, new Date(data), enviar);
+  assert.deepEqual(await rodar('2026-11-30T12:01:00Z', env), { leituras: 0, enviados: 0, recusados: 0 });
+  const concorrentes = await Promise.all([rodar('2026-11-30T12:01:00Z'), rodar('2026-11-30T12:01:00Z')]);
+  assert.equal(concorrentes.reduce((n, r) => n + r.enviados, 0), 1);
+  assert.equal((await rodar('2026-12-01T12:01:00Z')).enviados, 1);
+  assert.equal((await rodar('2026-12-02T13:01:00Z')).enviados, 0);
+  await stmt(`INSERT INTO evento_fotos (evento_id, momento, ordem, tipo, dados)
+    VALUES (?, 'depois', 1, 'image/jpeg', X'FFD8FFD9')`, eventoId).run();
+  assert.equal((await rodar('2026-12-02T13:16:00Z')).enviados, 1);
+  assert.equal((await rodar('2026-12-02T13:31:00Z')).enviados, 0);
+  assert.deepEqual(await ler('SELECT vespera, duas_horas, depois FROM push_participantes'),
+    [{ vespera: 1, duas_horas: 1, depois: 1 }]);
+});
+
+test('a rodada de participantes continua da última leva dentro do orçamento', async () => {
+  const { id: eventoId } = await stmt(`INSERT INTO eventos(slug, titulo, comunidade, data, hora, publicado)
+    VALUES ('lote-participante', 'Evento (exemplo)', 'conexao', '2026-12-01', '11:00', 1) RETURNING id`).first();
+  await env.DB.batch([
+    env.DB.prepare(`WITH RECURSIVE dias(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM dias WHERE n < 1825)
+      INSERT INTO eventos (slug, titulo, comunidade, data, hora, publicado)
+      SELECT 'historico-' || n, 'Histórico', 'conexao', date('2026-11-29', '-' || n || ' days'), '11:00', 1 FROM dias`),
+    stmt(`WITH RECURSIVE numeros(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM numeros WHERE n < 30)
+      INSERT INTO inscricoes(evento_id, nome) SELECT ?, 'Pessoa (exemplo)' FROM numeros`, eventoId),
+    stmt("INSERT INTO inscricao_links SELECT id, 'teste-' || id FROM inscricoes WHERE evento_id = ?", eventoId),
+    stmt(`INSERT INTO push_participantes(inscricao_id, evento_id, endpoint, p256dh, auth, criado_em)
+      SELECT id, evento_id, ? || id, ?, ?, ? FROM inscricoes WHERE evento_id = ?`, assinatura.endpoint,
+    assinatura.keys.p256dh, assinatura.keys.auth, instante.getTime() - 86_400_000, eventoId),
+  ]);
+  const config = { ...env, AGENDA_PUBLICA: 'true' };
+  const enviar = async () => new Response(null, { status: 201 });
+  const primeira = await processarParticipantes(config, new Date('2026-11-30T12:01:00Z'), enviar);
+  const segunda = await processarParticipantes(config, new Date('2026-11-30T12:16:00Z'), enviar);
+  assert.deepEqual([primeira.enviados, segunda.enviados], [16, 14]);
+  for (const rodada of [primeira, segunda]) assert.ok(rodada.leituras <= 300, 'Linhas lidas: ' + rodada.leituras);
+  console.log('D1 local, participantes: ' + primeira.leituras + ' e ' + segunda.leituras + ' linhas');
 });

@@ -186,7 +186,7 @@ seguem o fluxo normal do app.
 A ativação em produção depende da autorização explícita do Felipe. Enquanto isso, `/agenda/` mostra "Em breve"
 e o servidor recusa inscrições. O app em `/app/` não é afetado.
 
-1. As tabelas da agenda já estão na migração inicial (`0001_inicial.sql`); não há nada a aplicar no banco.
+1. A agenda usa a migração inicial (`0001_inicial.sql`). Antes de ligar o recurso, aplique também `0002_area_participante.sql` pelo fluxo **Migrações D1**, com autorização.
 2. No painel da Cloudflare, abra **Turnstile → Add widget** (Adicionar), modo **Managed**, com os domínios
    `carolinevessani.com.br` e `app-carol.pages.dev`. Ele mostra uma **Site Key** (pública) e uma **Secret Key** (segredo).
 3. No projeto **app-carol** → **Settings → Variables and Secrets**, em **Production**, adicione um **Secret**
@@ -209,7 +209,7 @@ A permissão só é pedida ao tocar em **Ativar notificações**, na tela das á
 ### Preparar as chaves e o ambiente
 
 1. Confirme que o `database_id` de `wrangler.toml` no `main` aponta para o D1 `app-carol` e aplique
-   `0002_notificacoes.sql` pelo fluxo **Migrações D1** acima.
+   `0002_area_participante.sql` pelo fluxo **Migrações D1** acima se for habilitar os lembretes da agenda. As tabelas de lembretes do painel já estão na `0001_inicial.sql`.
 2. No seu computador, com Node.js 22, gere um único par VAPID no terminal. O comando grava
    `carol-vapid.json` na pasta pessoal, com acesso restrito em macOS/Linux. Ele para caso o arquivo já exista.
 
@@ -239,6 +239,7 @@ A permissão só é pedida ao tocar em **Ativar notificações**, na tela das á
    | --- | --- |
    | `CLOUDFLARE_ACCOUNT_ID` | ID da conta da Cloudflare |
    | `D1_DATABASE_ID` | ID do D1 `app-carol`, igual ao configurado no `main` |
+   | `AGENDA_PUBLICA` | Use `true` somente após autorizar e ligar a agenda pública, para habilitar a rodada da participante |
    | `PUSH_ORIGEM` | Origem HTTPS do site, por exemplo `https://carolinevessani.com.br`, sem barra final |
 
    Guarde o par em um gerenciador de senhas. Mantenha a chave privada e o token apenas nos segredos
@@ -250,7 +251,7 @@ A permissão só é pedida ao tocar em **Ativar notificações**, na tela das á
 
 1. Abra **Actions → Publicar agendador de notificações → Run workflow**, selecione **main**,
    digite **PUBLICAR AGENDADOR** e aprove o uso de `push-producao`.
-2. Depois de confirmar o Cron Trigger `*/15 * * * *` do Worker `app-carol-notificacoes`,
+2. Depois de confirmar os Cron Triggers `*/15 * * * *` e `1,16,31,46 * * * *` do Worker `app-carol-notificacoes`,
    mude `PUSH_ATIVO` para `"true"` no `wrangler.toml` do Pages e publique pelo fluxo normal.
 3. Abra o app instalado, entre e toque em **Ativar notificações**. Coloque um lembrete próximo no
    calendário e confirme que o toque no aviso abre o dia. Confira também **Desativar notificações**.
@@ -262,6 +263,23 @@ genérico. A rodada pode atrasar a entrega em até 14 minutos em operação norm
 quatro aparelhos ativos e oito avisos por rodada. Avisos além do limite e janelas perdidas não são
 reprocessados. O cadastro vale até o vencimento da sessão e é removido ao sair do app quando há
 conexão. Para voltar a receber, ative novamente após entrar.
+
+## Conferir a área da participante
+
+Depois de ligar a agenda, faça uma inscrição de teste em um evento publicado. Abra **Ver minha
+inscrição** e confira o primeiro nome, os dados do encontro e o pagamento. Em outro aparelho, abra
+o link pessoal ou cole o endereço em **Minhas inscrições**. Ao enviar um novo link pelo painel, a
+versão anterior e os lembretes vinculados a ela são desativados.
+
+Em **Detalhes → Fotos da inscrição**, envie até duas fotos em cada seção. As imagens são públicas.
+O painel reduz a resolução e remove os metadados do arquivo ao salvar em JPEG. A seção **Como foi**
+fica disponível no dia seguinte, no horário de São Paulo. Fotos já descarregadas podem permanecer
+no cache do navegador durante o prazo publicado, mesmo após substituição ou remoção.
+
+Com os lembretes autorizados, instale a agenda na tela inicial, abra o link pessoal nesse app e
+toque em **Ativar lembretes**. O agendador envia na véspera a partir das 9h, cerca de duas horas
+antes e no dia seguinte a partir das 10h, quando há fotos de **Como foi**. A agenda tem um app
+instalável separado do painel da Carol.
 
 ## Se algo der errado
 
