@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v35';
+const VERSAO_APP = 'carol-v36';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -1241,6 +1241,14 @@ function formLocal(l = {}) {
 
 // ----- financeiro -----
 let anoFin = new Date().getFullYear();
+let anoFinEscolhido = false; // vira true quando a Carol troca o ano nas setas
+// Sem escolha dela, abre no ano atual se a área tiver evento nele; senão, no ano do próximo evento.
+function anoInicialFinanceiro(eventos) {
+  const atual = new Date().getFullYear();
+  if (eventos.some((e) => Number(e.data.slice(0, 4)) === atual)) return atual;
+  const prox = eventos.filter((e) => e.data >= hojeISO()).sort((a, b) => a.data.localeCompare(b.data))[0];
+  return prox ? Number(prox.data.slice(0, 4)) : atual;
+}
 function exportarFinanceiro(ano, area, eventos, gerais) {
   const moeda = (valor) => Number(valor).toFixed(2).replace('.', ',');
   const texto = textoCsv;
@@ -1259,6 +1267,9 @@ function exportarFinanceiro(ano, area, eventos, gerais) {
 }
 
 async function painelFinanceiro() {
+  // Os eventos (com a contagem de pendentes) já costumam estar na memória das consultas.
+  const todos = (await api('GET', 'admin/eventos')).filter(daArea);
+  if (!anoFinEscolhido) anoFin = anoInicialFinanceiro(todos);
   const ano = anoFin;
   const [r, lanc] = await Promise.all([api('GET', `admin/resumo?ano=${ano}`), api('GET', `admin/lancamentos?ano=${ano}`)]);
   const area = AREA;
@@ -1271,7 +1282,11 @@ async function painelFinanceiro() {
   const somaGeral = (t) => gerais.filter((l) => l.tipo === t).reduce((s, l) => s + Number(l.valor), 0);
   const totRec = ev.reduce((s, e) => s + e.receitas, 0) + somaGeral('receita');
   const totDesp = ev.reduce((s, e) => s + Number(e.despesas), 0) + somaGeral('despesa');
-  const aReceber = ev.reduce((s, e) => s + (e.inscritas - e.pagas) * Number(e.valor || 0), 0);
+  // A receber: inscrições pendentes de todos os eventos da área, de qualquer ano (igual ao Resumo).
+  const comPendentes = todos.filter((e) => Number(e.pendentes || 0) > 0);
+  const nPendentes = comPendentes.reduce((t, e) => t + Number(e.pendentes), 0);
+  const aReceber = comPendentes.reduce((t, e) => t + Number(e.pendentes) * Number(e.valor || 0), 0);
+  const outroAno = !ev.length && todos.filter((e) => e.data >= hojeISO()).sort((a, b) => a.data.localeCompare(b.data))[0];
   moldura('financeiro', 'Financeiro', `
     <div class="seletor-ano">
       <button class="btn-redondo" id="ano-ant" aria-label="Ano anterior">${ic('voltar')}</button>
@@ -1282,7 +1297,7 @@ async function painelFinanceiro() {
       <div class="stat ok"><b>${brl(totRec)}</b><span>Entradas</span></div>
       <div class="stat perigo"><b>${brl(totDesp)}</b><span>Saídas</span></div>
       <div class="stat"><b class="${totRec - totDesp >= 0 ? 'pos' : 'neg'}">${brl(totRec - totDesp)}</b><span>Saldo</span></div>
-      <div class="stat"><b>${brl(aReceber)}</b><span>A receber (pendentes)</span></div>
+      <button class="stat" type="button" id="ver-pendentes"><b>${brl(aReceber)}</b><span>A receber${nPendentes ? ` · ${nPendentes} inscriç${nPendentes === 1 ? 'ão' : 'ões'}` : ''}</span></button>
     </div>
     <div class="linha-btns secao"><button class="btn sec" id="csv-financeiro">${ic('baixar')}Exportar planilha</button></div>
     <section class="secao"><div class="secao-titulo"><h2>Por evento</h2></div>
@@ -1294,15 +1309,20 @@ async function painelFinanceiro() {
           ${Number(e.outras_receitas) ? `<div class="fin-linha"><span>Outras entradas</span><span class="pos">${brl(e.outras_receitas)}</span></div>` : ''}
           <div class="fin-linha"><span>Custos</span><span class="neg">− ${brl(e.despesas)}</span></div>
           <div class="fin-linha total"><span>Resultado</span><span class="${e.saldo >= 0 ? 'pos' : 'neg'}">${brl(e.saldo)}</span></div>
-        </div>`).join('') : '<div class="card vazio">Crie um evento para acompanhar o financeiro.</div>'}</div>
+        </div>`).join('') : outroAno ? `<div class="card vazio">Nenhum evento em ${ano}.
+          <button class="btn sec bloco" type="button" id="ir-ano" data-ano="${outroAno.data.slice(0, 4)}" style="margin-top:12px">Ver ${outroAno.data.slice(0, 4)} · ${esc(outroAno.titulo)}, ${dataCurta(outroAno.data)}</button></div>`
+          : `<div class="card vazio">${todos.length ? `Nenhum evento em ${ano}.` : 'Crie um evento para acompanhar o financeiro.'}</div>`}</div>
     </section>
     <section class="secao"><div class="secao-titulo"><h2>Lançamentos gerais</h2><span class="pequeno suave" style="flex:1">todas as áreas</span><button class="btn-redondo" id="add-geral" aria-label="Novo lançamento geral">${ic('mais')}</button></div>
       <div class="lista">${gerais.length ? gerais.map(linhaLanc).join('') : '<div class="vazio pequeno">Gastos e entradas que não são de um evento específico.</div>'}</div>
     </section>`,
   `<button class="btn mini" id="add-lanc">${ic('mais')}Lançar</button>`);
   $('#csv-financeiro').onclick = () => exportarFinanceiro(ano, area, ev, gerais);
-  $('#ano-ant').onclick = () => { anoFin -= 1; rotear(); };
-  $('#ano-prox').onclick = () => { anoFin += 1; rotear(); };
+  $('#ano-ant').onclick = () => { anoFin -= 1; anoFinEscolhido = true; rotear(); };
+  $('#ano-prox').onclick = () => { anoFin += 1; anoFinEscolhido = true; rotear(); };
+  $('#ver-pendentes').onclick = () => pagamentosPorEvento(todos, 'pendentes');
+  const irAno = $('#ir-ano');
+  if (irAno) irAno.onclick = () => { anoFin = Number(irAno.dataset.ano); anoFinEscolhido = true; rotear(); };
   $('#add-lanc').onclick = () => formLancamento({}, r.eventos);
   $('#add-geral').onclick = () => formLancamento({ evento_id: '' }, r.eventos);
   app.querySelectorAll('[data-fin]').forEach((c) => {

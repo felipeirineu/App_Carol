@@ -119,6 +119,27 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
+test('Financeiro: abre no ano do próximo evento e o "a receber" bate com o Resumo', async ({ page }) => {
+  // Em 1º de dezembro, o encontro Prósperas (hoje + 33 dias) cai no ano seguinte.
+  await page.clock.setFixedTime(new Date(2026, 11, 1, 12));
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await expect(page.locator('button.stat', { hasText: 'Pagamentos pendentes' }).locator('b')).toHaveText('1');
+  await page.getByRole('link', { name: 'Financeiro', exact: true }).click();
+  await expect(page.locator('.seletor-ano strong')).toHaveText('2027');
+  await expect(page.getByRole('heading', { name: 'Encontro Prósperas' })).toBeVisible();
+  const aReceber = page.locator('#ver-pendentes');
+  await expect(aReceber).toContainText('R$ 180,00');
+  await expect(aReceber).toContainText('1 inscrição');
+  // Voltando para 2026: sem evento nesse ano, o app aponta o próximo em vez de mandar criar um.
+  await page.getByRole('button', { name: 'Ano anterior' }).click();
+  await expect(page.locator('.seletor-ano strong')).toHaveText('2026');
+  await expect(page.getByText('Nenhum evento em 2026.')).toBeVisible();
+  await expect(aReceber).toContainText('R$ 180,00');
+  await page.getByRole('button', { name: /Ver 2027/ }).click();
+  await expect(page.locator('.seletor-ano strong')).toHaveText('2027');
+});
+
 test('Financeiro: valores em reais não quebram linha no iPhone', async ({ page }) => {
   await entrar(page);
   await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
