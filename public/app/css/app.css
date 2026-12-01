@@ -16,7 +16,7 @@
   --ouro: #f3e6cc; --ouro-txt: #7a5520; --ouro-forte: #a87a33;
   --noite: #2f2a4f; --noite-suave: #e7e4f4; --noite-txt: #3b3466;
   --verde: #34c759; --verde-txt: #1f7a3b; --verde-suave: rgba(52, 199, 89, .14);
-  --laranja-txt: #9a5b00; --laranja-suave: rgba(255, 149, 0, .16);
+  --laranja-txt: #8a5100; --laranja-suave: rgba(255, 149, 0, .16);
   --vermelho: #d70015; --vermelho-suave: rgba(255, 59, 48, .12);
   --vidro: rgba(255, 255, 255, .72);
   --vidro-borda: rgba(255, 255, 255, .7);
@@ -186,6 +186,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 .grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grade-2 > * { min-width: 0; }
 .check { display: flex; align-items: center; gap: 10px; }
+.check[hidden] { display: none; } /* o display:flex acima anulava o atributo hidden */
 .check input { width: 24px; height: 24px; accent-color: var(--destaque); -webkit-appearance: checkbox; appearance: auto; }
 .busca { margin-bottom: 12px; background: var(--preench) !important; padding: 10px 14px; }
 
@@ -219,7 +220,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 }
 .area:active { transform: scale(.97); }
 .area h3 { font-size: 17px; }
-.area p { font-size: 13px; color: var(--suave); line-height: 1.35; letter-spacing: 0; }
+.area p { font-size: 15px; color: var(--suave); line-height: 1.35; letter-spacing: 0; text-wrap: pretty; }
+.area p b { display: block; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
 .selo-area {
   position: relative; width: 64px; height: 64px; flex: 0 0 64px; border-radius: 22.5%; overflow: hidden;
   display: grid; place-items: center; font: italic 600 32px var(--serif);
@@ -287,7 +289,8 @@ a.stat:active, button.stat:active { transform: scale(.98); }
   background: var(--laranja-suave); color: var(--laranja-txt); font-size: 13px; padding: 9px 14px; border-radius: 14px;
   margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; align-items: center; letter-spacing: 0;
 }
-.aviso-demo button { background: none; border: 0; color: inherit; font: 600 13px var(--sans); cursor: pointer; white-space: nowrap; }
+.aviso-demo button { background: none; border: 0; color: inherit; font: 600 13px var(--sans); cursor: pointer; white-space: nowrap;
+  min-height: 44px; margin: -9px -8px; padding: 0 8px; }
 
 /* ---------- barra de abas flutuante (vidro) ---------- */
 .abas {
@@ -300,7 +303,7 @@ a.stat:active, button.stat:active { transform: scale(.98); }
 .abas nav { display: grid; grid-template-columns: repeat(5, 1fr); }
 .abas a {
   display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 0 6px; border-radius: 999px;
-  font-size: 10.5px; font-weight: 600; letter-spacing: 0; color: var(--texto); text-decoration: none;
+  font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--texto); text-decoration: none;
 }
 .abas a .ic { width: 24px; height: 24px; }
 .abas a.ativa { color: var(--destaque); background: var(--destaque-suave); }
@@ -476,7 +479,7 @@ html.folha-aberta body { position: fixed; left: 0; right: 0; overflow: hidden; }
 /* Botão discreto de claro/escuro na tela inicial (canto superior direito), igual ao da landing. */
 .tema {
   position: absolute; z-index: 5; top: 0; right: 0;
-  width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; background: var(--papel);
+  width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; background: var(--papel);
   color: var(--suave); display: grid; place-items: center; cursor: pointer; box-shadow: var(--sombra, none);
 }
 .tema .ic { width: 18px; height: 18px; }
@@ -534,3 +537,64 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
 .girando { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--linha); border-top-color: var(--destaque); animation: girar .8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .girando { animation-duration: 2.4s; } }
+
+/* Tela inicial: atalhos e "Sair" como linhas de lista, no padrão dos Ajustes do iOS. */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.lista button.item { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.atalhos .item { color: var(--texto); text-decoration: none; }
+.atalhos .item > .ic:first-child { color: var(--destaque); }
+.atalhos .item .corpo { font-size: 17px; }
+.lista .item:active { background: var(--preench); }
+.lista button.item-sair { justify-content: center; color: var(--vermelho); font-size: 17px; }
+
+/* Tela inicial: bloco "Esta semana". */
+.semana .item { color: inherit; text-decoration: none; }
+.semana .item .corpo strong { font-weight: 600; }
+.semana .item > .ic:first-child { color: var(--destaque); flex-basis: 44px; }
+.semana .tag { flex: none; }
+
+/* Tela do evento: quando e onde logo abaixo do título; participantes tocáveis; checklist recolhido. */
+.info-evento { display: grid; gap: 4px; margin: -6px 0 14px; color: var(--suave); font-size: 15px; }
+.info-evento p { display: flex; align-items: center; gap: 8px; margin: 0; }
+.info-evento .ic { color: var(--destaque); }
+.participantes button.corpo { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; min-height: 44px; }
+.participantes .item:has(button.corpo:active) { background: var(--preench); }
+.checklist > h2 { margin: 0; }
+.checklist > h2 .item { width: 100%; border: 0; background: none; font: 600 17px var(--sans); color: var(--texto); justify-content: space-between; cursor: pointer; text-align: left; }
+.checklist .seta.abre { transition: transform .2s ease; }
+.checklist.aberto .seta.abre { transform: rotate(90deg); }
+.checklist > h2 .item:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+.checklist-acoes { display: flex; justify-content: flex-end; margin: 10px 0 8px; }
+@media (prefers-reduced-motion: reduce) { .checklist .seta.abre { transition: none; } }
+
+/* Formulário de evento: campos em grupos, pagamento recolhido e botão de salvar sempre à vista. */
+.pilha.form-agrupado > * + * { margin-top: 28px; }
+.grupo { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+.grupo legend { padding: 0 4px 6px; font-size: 13px; font-weight: 500; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+.grupo-mais { display: grid; gap: 12px; }
+.grupo-mais > summary {
+  list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 16px;
+  border-radius: var(--raio); background: var(--papel); font-weight: 500; cursor: pointer;
+}
+.grupo-mais > summary::-webkit-details-marker { display: none; }
+.grupo-mais > summary .seta { color: var(--suave); opacity: .55; transition: transform .2s ease; }
+.grupo-mais[open] > summary .seta { transform: rotate(90deg); }
+.grupo-mais > summary:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+.grupo-mais > p { margin: 0 4px; }
+.btn-texto.perigo { color: var(--vermelho); }
+.acao-fixa {
+  position: sticky; bottom: -22px; z-index: 2; margin: 0 -18px -22px; padding: 12px 18px 22px;
+  background: linear-gradient(to bottom, transparent, var(--fundo) 14px);
+}
+@media (prefers-reduced-motion: reduce) { .grupo-mais > summary .seta { transition: none; } }
+
+/* Consistência entre as abas: "+" redondo igual em todas as listas, legenda do calendário, números neutros no zero. */
+.btn-novo { width: 44px; height: 44px; flex: none; }
+.btn-novo .ic { width: 22px; height: 22px; stroke-width: 2.2; }
+.stat.alerta b { color: var(--laranja-txt); }
+.calendario-legenda { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: .5px solid var(--linha);
+  display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--suave); }
+.calendario-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.calendario-legenda .calendario-ponto { width: 8px; height: 8px; }
+input::placeholder, textarea::placeholder { color: var(--suave); opacity: 1; }
+.busca::placeholder { color: color-mix(in srgb, var(--suave) 70%, var(--texto)); } /* fundo cinza da busca: um pouco mais escuro para manter 4,5:1 */

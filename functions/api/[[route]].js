@@ -349,6 +349,7 @@ async function resumo(db, ano) {
   const { results } = await db.prepare(`SELECT e.id, e.titulo, e.data, e.comunidade, e.vagas, e.valor,
     (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas,
     (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS pagas,
+    (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pendente') AS pendentes,
     (SELECT COALESCE(SUM(valor),0) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS receita_inscricoes,
     (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'receita') AS outras_receitas,
     (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'despesa') AS despesas

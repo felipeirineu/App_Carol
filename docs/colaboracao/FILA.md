@@ -38,6 +38,22 @@ Contador de entregas desde a última revisão: **0/3**.
 
 **Revisão geral 4 (30/11, depois de C10, C11 e C13):** testes completos (38 da API, 6 de notificações, migrações, 63 de tela em Android; iPhone/WebKit no CI); capturas de Áreas, Agenda, Detalhes do evento, Conexão, Financeiro e Calendário no iPhone simulado, claro e escuro, sem erro de JavaScript; `VERSAO_APP` = `VERSAO` (carol-v28); nenhuma consulta de estrutura do banco; nenhum `wa.me`; nenhum emoji em botões ou abas; `/api/admin/*` e `/api/dev/*` exigem sessão validada no servidor. Ajustes do Claude no período: X nas folhas e fundo travado, voltar do Android, tema claro/escuro, anel dourado, cards e checklist, links do WhatsApp por `api.whatsapp.com`, foto sem piscar CV, atalho Agenda→Calendário, seletor de contatos só fora de moldura, sair apaga rascunhos. Publicação real: D1 `app-carol` criado e Pages ligado ao `main` em 30/11; domínio `carolinevessani.com.br` ativo na Cloudflare.
 
+**Rodada de design do Claude (01/12, PR #13), pedida pelo Felipe:** crítica com o Impeccable (nota e detector automático) da tela inicial (24/40), das telas internas (23/40) e da landing (17/24), com antes e depois e prévia a cada etapa; landing revisada também com a skill `frontend-design` da Anthropic. Feito:
+- tela inicial com "Esta semana", atalhos em lista e "Sair" discreto, que confirma quando há rascunhos;
+- aba "Resumo" na área e volta "Início";
+- Financeiro com "a receber" correto e ano do próximo evento;
+- tela do evento com quando e onde, participantes primeiro e checklist recolhido;
+- formulário de evento em grupos, com salvar fixo;
+- "+" igual em todas as listas e legenda do calendário;
+- landing com a Palavra do dia em faixa vinho e fundo rosé.
+
+Nada no banco; parte pública continua desligada. Testes: 38 da API, 6 de notificações, migrações e **138 de tela (iPhone/WebKit e Android)**; detector sem achados nas telas internas e na landing. Versão carol-v40. Ficou para depois:
+- "Quem é a Carol" e informações nos cartões da landing (dependem de texto da Carol);
+- botão por projeto (depende de filtro na agenda);
+- "inscrições novas" no "Esta semana" (exige consulta nova);
+- barra de abas no Calendário;
+- conferir no iPhone real o acento de "você" na Cormorant.
+
 **Ajustes pequenos anotados na revisão da C11 (Claude faz quando for ligar o push):** renovar a validade do aparelho ao entrar de novo (hoje o cadastro vence com a sessão de 60 dias e a Carol teria de tocar em "Ativar" outra vez); apagar de `notificacoes_enviadas` o que tiver mais de 30 dias.
 
 **Revisão geral 3 (30/11, depois de C7, C8 e C9):** testes completos (33 da API, migrações, 28 de tela); com o servidor real local, a agenda nasce desligada (`/api/public/agenda` → `ativa: false`; eventos e inscrição → 503) e landing, `/app` e `/privacidade/` respondem; capturas da agenda e da privacidade no iPhone, claro e escuro; nenhum erro de JavaScript; sem consulta de estrutura no app; `VERSAO_APP` = `VERSAO`. Ajustes do Claude: fonte da página de privacidade (faltava o link da Cormorant) e respiro entre blocos; `AGENDA_PUBLICA` e `TURNSTILE_SITEKEY` foram para `[vars]` do `wrangler.toml` (com esse arquivo, a Cloudflare não usa as variáveis comuns do painel); a `0002` da C9 foi incorporada à `0001` (banco real ainda não existe).

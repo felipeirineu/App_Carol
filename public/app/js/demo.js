@@ -166,6 +166,7 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
           const lan = db.lancamentos.filter((l) => l.evento_id == e.id);
           return { id: e.id, titulo: e.titulo, data: e.data, comunidade: e.comunidade, vagas: e.vagas, valor: e.valor,
             inscritas: ins.filter((i) => i.status !== 'cancelado').length, pagas: ins.filter((i) => i.status === 'pago').length,
+            pendentes: ins.filter((i) => i.status === 'pendente').length,
             receita_inscricoes: soma(ins.filter((i) => i.status === 'pago')), outras_receitas: soma(lan.filter((l) => l.tipo === 'receita')),
             despesas: soma(lan.filter((l) => l.tipo === 'despesa')) };
         }),

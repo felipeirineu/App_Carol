@@ -119,6 +119,28 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
+test('Financeiro: abre no ano do próximo evento e o "a receber" é do ano escolhido', async ({ page }) => {
+  // Em 1º de dezembro, o encontro Prósperas (hoje + 33 dias) cai no ano seguinte.
+  await page.clock.setFixedTime(new Date(2026, 11, 1, 12));
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await expect(page.locator('button.stat', { hasText: 'Pagamentos pendentes' }).locator('b')).toHaveText('1');
+  await page.getByRole('link', { name: 'Financeiro', exact: true }).click();
+  await expect(page.locator('.seletor-ano strong')).toHaveText('2027');
+  await expect(page.getByRole('heading', { name: 'Encontro Prósperas' })).toBeVisible();
+  const aReceber = page.locator('#ver-pendentes');
+  await expect(aReceber).toContainText('R$ 180,00');
+  await expect(aReceber).toContainText('1 inscrição');
+  await expect(aReceber).toContainText('A receber em 2027');
+  // Voltando para 2026: sem evento nesse ano, o app aponta o próximo em vez de mandar criar um.
+  await page.getByRole('button', { name: 'Ano anterior' }).click();
+  await expect(page.locator('.seletor-ano strong')).toHaveText('2026');
+  await expect(page.getByText('Nenhum evento em 2026.')).toBeVisible();
+  await expect(aReceber).toContainText('R$ 0,00');
+  await page.getByRole('button', { name: /Ver 2027/ }).click();
+  await expect(page.locator('.seletor-ano strong')).toHaveText('2027');
+});
+
 test('Financeiro: valores em reais não quebram linha no iPhone', async ({ page }) => {
   await entrar(page);
   await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
@@ -169,7 +191,7 @@ for (const colorScheme of ['light', 'dark']) {
     await folha.getByRole('button', { name: 'Próxima' }).click();
     await expect(folha.getByText(/^Palavra 2 de \d+$/)).toBeVisible();
     await folha.getByRole('button', { name: 'Fechar' }).click();
-    await page.getByRole('link', { name: 'Áreas', exact: true }).click();
+    await page.getByRole('link', { name: 'Início', exact: true }).click();
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Desenvolvedor' })).toHaveCount(0);
@@ -292,6 +314,12 @@ test('checklist do evento: marcar, acrescentar e apagar itens', async ({ page })
   await expect(cartao.locator('.tag', { hasText: 'Checklist' })).toHaveText(`Checklist 3/${N}`);
   await cartao.getByRole('link', { name: 'Detalhes' }).click();
   await expect(page.getByRole('heading', { name: `Checklist · 3/${N}` })).toBeVisible();
+  // O checklist vem recolhido numa linha, abaixo das participantes.
+  const abrir = page.getByRole('button', { name: `Checklist · 3/${N}` });
+  await expect(abrir).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Brindes e lembrancinhas' })).toBeHidden();
+  await abrir.click();
+  await expect(abrir).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Brindes e lembrancinhas' }).click();
   await expect(page.getByRole('heading', { name: `Checklist · 4/${N}` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Brindes e lembrancinhas' })).toHaveAttribute('aria-pressed', 'true');
@@ -329,11 +357,11 @@ test('campos lado a lado não cortam o texto no iPhone', async ({ page }) => {
   await page.locator('.abas a', { hasText: 'Agenda' }).click();
   await page.locator('#novo-ev').click();
   const tipo = page.locator('select[name=modalidade]');
-  await expect(tipo.locator('option:checked')).toHaveText('Custo');
+  await expect(tipo.locator('option:checked')).toHaveText('Valor de custo');
   const cabe = await tipo.evaluate((el) => {
     const medida = document.createElement('span');
     medida.style.cssText = `font:${getComputedStyle(el).font};position:absolute;visibility:hidden;white-space:nowrap`;
-    medida.textContent = 'Especial';
+    medida.textContent = 'Experiência especial';
     document.body.append(medida);
     const largura = medida.offsetWidth; medida.remove();
     return largura + 52 <= el.clientWidth; // texto + recuo + seta
@@ -359,7 +387,7 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(itens.getByRole('link', { name: /Mulheres de Propósito/ })).toHaveAttribute('href', '#/admin/proposito/2026-06-15');
 
     await dia('2026-06-16').click();
-    await page.getByRole('button', { name: 'Anotação', exact: true }).click();
+    await page.getByRole('button', { name: 'Nova anotação', exact: true }).click();
     const folha = page.getByRole('dialog');
     await folha.getByRole('button', { name: 'Salvar' }).click();
     await expect(folha.getByLabel('Título')).toBeVisible();
@@ -459,12 +487,15 @@ test('marcar item do checklist não rola a tela e vale para qualquer item', asyn
   await page.goto('/app/#/admin/evento/2');
   const titulo = page.getByRole('heading', { name: /^Checklist · / });
   await expect(titulo).toBeVisible();
+  await page.locator('#abrir-checklist').click();
   const itens = page.locator('[data-tarefa]');
   const total = await itens.count();
   expect(total).toBeGreaterThan(10);
   for (const n of [0, total - 1]) {
     const item = itens.nth(n);
-    await item.scrollIntoViewIfNeeded();
+    // centraliza o item (inteiro na tela) para o clique não precisar rolar; espera a rolagem suave parar
+    await item.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForFunction(() => new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 150); }));
     const antes = await page.evaluate(() => scrollY);
     await item.click();
     await expect(item).toHaveAttribute('aria-pressed', 'true');
@@ -473,6 +504,7 @@ test('marcar item do checklist não rola a tela e vale para qualquer item', asyn
   await expect(titulo).toHaveText(`Checklist · 2/${total}`);
   await page.reload();
   await expect(page.getByRole('heading', { name: `Checklist · 2/${total}` })).toBeVisible();
+  await page.locator('#abrir-checklist').click();
   await expect(page.locator('[data-tarefa]').first()).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -488,6 +520,40 @@ test('links do WhatsApp usam o endereço direto e preservam emojis', async ({ pa
   expect(convite).toBe(true);
 });
 
+test('tela do evento: quando e onde no topo, participantes antes do checklist e um só voltar', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+  await page.goto('/app/#/admin/evento/1');
+  await expect(page.locator('.info-evento')).toContainText('09:00');
+  await expect(page.locator('.info-evento')).toContainText('Salão de Eventos (exemplo)');
+  const voltar = page.locator('a.voltar');
+  await expect(voltar).toHaveCount(1);
+  await expect(voltar).toHaveText('Agenda');
+  const ordem = await page.evaluate(() => {
+    const p = document.getElementById('participantes-titulo');
+    const c = document.getElementById('checklist');
+    return Boolean(p.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(ordem).toBe(true);
+  // Tocar na participante abre a ficha dela (agora é um botão de verdade).
+  await page.getByRole('button', { name: /Ana Paula \(exemplo\)/ }).click();
+  await expect(page.getByRole('heading', { name: 'Ana Paula (exemplo)' })).toBeVisible();
+});
+
+test('formulário de evento: salvar sempre à vista, pagamento recolhido e sem opção da parte pública', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.locator('#novo-ev').click();
+  const folha = page.getByRole('dialog');
+  await expect(folha.getByRole('button', { name: 'Criar evento' })).toBeInViewport();
+  await expect(folha.getByRole('group', { name: 'Quando e onde' })).toBeVisible();
+  await expect(folha.getByRole('option', { name: 'Experiência especial' })).toHaveCount(1);
+  await expect(folha.getByLabel('Chave Pix')).toBeHidden();
+  await folha.getByText('Pagamento por Pix ou Hotmart').click();
+  await expect(folha.getByLabel('Chave Pix')).toBeVisible();
+  await expect(folha.getByText('Aparecer no app para as visitantes')).toBeHidden();
+});
+
 test('card Inscritas rola até Participantes sem trocar de tela', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await entrar(page);
@@ -495,8 +561,7 @@ test('card Inscritas rola até Participantes sem trocar de tela', async ({ page 
   const titulo = page.getByRole('heading', { name: 'Participantes' });
   await expect(titulo).toBeVisible();
   await page.getByRole('link', { name: /Inscritas/ }).click();
-  // sobe até o topo ou até onde a página deixar (lista curta no fim da página)
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  // As participantes vêm logo abaixo dos números: o toque só traz a lista para a tela.
   await expect(titulo).toBeInViewport();
   await expect(page).toHaveURL(/#\/admin\/evento\/2$/);
 });
