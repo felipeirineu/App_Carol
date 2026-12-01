@@ -82,3 +82,25 @@ atômica, antes de enviar. Um erro de rede após a reserva não é reenviado.
 O teto de 300 linhas por rodada corresponde a 28.800 linhas em 96 rodadas por
 dia. `npm run test:push` mede as linhas do D1 local com cinco anos de histórico,
 quatro aparelhos e disputas pela chave única.
+
+## Área da participante
+
+Cada consulta ao link pessoal faz uma busca pelo hash único, consulta a inscrição e o evento por
+chave primária e lê até duas fotos pelo índice de evento/fase. A resposta privada usa `no-store`.
+A lista do aparelho carrega até dez links por vez. O arquivo da foto é consultado pelo ID e enviado
+como JPEG com um ano de cache imutável. Substituir a foto cria um ID novo.
+
+| Operação | Orçamento em linhas D1 |
+| --- | ---: |
+| Consultar inscrição pelo link | 15 |
+| Ver um arquivo de foto | 5 |
+| Listar os espaços de fotos do evento | 10 |
+| Enviar, substituir ou remover uma foto | 20 |
+| Gerar ou revogar um link | 25 |
+| Inscrever ou desativar um aparelho de uma participante | 25 |
+| Rodada do agendador da participante | 300 |
+
+A rodada da participante roda um minuto depois da rodada do painel, a cada 15 minutos. Ela usa
+índices parciais por fase e marca as inscrições no D1 antes da entrega. Envia até 16 avisos em
+uma rodada, consulta até seis eventos por fase e tem uma janela de até uma hora para as próximas
+levas. Uma recusa ou falha de rede após a marcação consome aquela tentativa.

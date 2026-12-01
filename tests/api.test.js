@@ -223,7 +223,7 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
   const { token: sessao } = await api('POST', '/login', 200, { senha: senhaDev });
   const metadados = await api('GET', rota, 200, undefined, sessao);
   assert.deepEqual(metadados, {
-    ultima_migracao: '0001_inicial.sql',
+    ultima_migracao: '0002_area_participante.sql',
     tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas', 'anotacoes'],
   });
   await api('POST', rota, 404, {}, sessao);

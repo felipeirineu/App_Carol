@@ -5,8 +5,8 @@ const fuso = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
-const horarioLocal = (instante) => fuso.format(instante).replace(' ', 'T');
-const diaSeguinte = (dia) => new Date(Date.parse(dia) + 86_400_000).toISOString().slice(0, 10);
+export const horarioLocal = (instante) => fuso.format(instante).replace(' ', 'T');
+export const deslocarDia = (dia, dias) => new Date(Date.parse(dia) + dias * 86_400_000).toISOString().slice(0, 10);
 const avisosEvento = "comunidade IN ('mais-perto-de-deus', 'prosperas', 'conexao')";
 const LEITURA_POR_TIPO = 12;
 
@@ -26,7 +26,7 @@ export async function escolherAvisos(ler, relogio) {
   const locais = alvos(0);
   const proximos = alvos(120);
   const amanha = new Map([...locais].filter(([h]) => h.endsWith('T09:00'))
-    .map(([h, em]) => [diaSeguinte(h.slice(0, 10)), em]));
+    .map(([h, em]) => [deslocarDia(h.slice(0, 10), 1), em]));
   const [eventos, vesp, ...anotadas] = await Promise.all([
     ler(`SELECT id, data, hora, titulo FROM eventos WHERE ${avisosEvento} AND hora IS NOT NULL
       AND data || 'T' || hora IN (SELECT value FROM json_each(?)) LIMIT ?`,

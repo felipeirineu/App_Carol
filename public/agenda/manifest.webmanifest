@@ -1,0 +1,15 @@
+{
+  "id": "/agenda/",
+  "name": "Agenda · Caroline Vessani",
+  "short_name": "Agenda da Carol",
+  "start_url": "/agenda/minha/",
+  "scope": "/agenda/",
+  "display": "standalone",
+  "lang": "pt-BR",
+  "background_color": "#f8f1f2",
+  "theme_color": "#f8f1f2",
+  "icons": [
+    { "src": "/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
