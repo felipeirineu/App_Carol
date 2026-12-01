@@ -1,4 +1,4 @@
-import { apagarTodosRascunhos, ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
+import { apagarTodosRascunhos, contarRascunhos, ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
 import { PROPOSITO } from './proposito-config.js';
 import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v32';
+const VERSAO_APP = 'carol-v33';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -67,6 +67,7 @@ const ICONES = {
   lua: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   olhoFechado: '<path d="M4 4l16 16"/><path d="M9.9 5.8A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 7.1C4 8.9 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  ajuda: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7"/><path d="M12 16.9v.1"/>',
   sair: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h9.5"/>',
 };
 const ic = (nome, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
@@ -276,9 +277,9 @@ addEventListener('popstate', (ev) => {
 });
 addEventListener('hashchange', () => { passoDaFolha = false; }); // trocar de tela deixa o passo da folha para trás
 
-function confirmar(msg) {
+function confirmar(msg, rotuloSim = 'Sim, apagar') {
   return new Promise((ok) => abrirSheet(`<h2>${esc(msg)}</h2>
-    <div class="pilha"><button class="btn perigo bloco" id="sim">Sim, apagar</button><button class="btn sec bloco" id="nao">Cancelar</button></div>`, (s) => {
+    <div class="pilha"><button class="btn perigo bloco" id="sim">${esc(rotuloSim)}</button><button class="btn sec bloco" id="nao">Cancelar</button></div>`, (s) => {
     $('#sim', s).onclick = () => ok(true);
     $('#nao', s).onclick = () => { fecharSheet(); ok(false); };
   }));
@@ -1382,14 +1383,14 @@ async function painelAreas() {
   const info = (id) => {
     if (id === 'proposito') {
       const prox = proximosEncontros(1)[0];
-      return { texto: `${frequenciaTexto()}, ${PROPOSITO.hora.replace(':00', 'h')} · online<br>Próximo: ${prox === hoje ? 'hoje' : dataCurta(prox)}`, tag: '' };
+      return { texto: `<b>${prox === hoje ? 'Hoje' : dataCurta(prox)} · ${PROPOSITO.hora.replace(':00', 'h')}</b>${frequenciaTexto()}, online`, tag: '' };
     }
     if (id === 'consultoria') return { texto: 'Espaço reservado para o que vem aí', tag: `<span class="tag ouro">Em breve</span>${interesses.length ? ` <span class="tag">${interesses.length} interessada${interesses.length > 1 ? 's' : ''}</span>` : ''}` };
     const evs = eventos.filter((e) => e.comunidade === id);
     const prox = evs.find((e) => e.data >= hoje);
     const pend = evs.reduce((t, e) => t + Number(e.pendentes || 0), 0);
     return {
-      texto: prox ? `Próximo: ${esc(prox.titulo)}<br>${dataCurta(prox.data)}${prox.hora ? ` às ${esc(prox.hora)}` : ''}` : 'Nenhum evento marcado',
+      texto: prox ? `<b>${prox.data === hoje ? 'Hoje' : dataCurta(prox.data)}${prox.hora ? ` · ${esc(prox.hora)}` : ''}</b>${esc(prox.titulo)}` : 'Nenhum evento marcado',
       tag: pend ? `<span class="tag alerta">${pend} a receber</span>` : '',
     };
   };
@@ -1406,6 +1407,7 @@ async function painelAreas() {
       <span class="frase-mini">${esc(palavraDoDia().frase)}</span>
       <span class="ref-mini">${esc(palavraDoDia().ref)}</span>
     </button>
+    <h2 class="so-leitor">Suas áreas</h2>
     <div class="areas secao">
       ${Object.entries(AREAS).map(([id, a]) => { const i = info(id); return `
         <a class="area" href="${a.href}">
@@ -1416,20 +1418,26 @@ async function painelAreas() {
         </a>`; }).join('')}
     </div>
     <section class="secao pilha">
-      <div class="linha-btns">
-        <a class="btn sec" href="#/admin/calendario">${ic('calendario')}Calendário</a>
-        <a class="btn sec" href="#/admin/locais">${ic('local')}Locais dos eventos</a>
+      <div class="lista atalhos">
+        <a class="item" href="#/admin/calendario">${ic('calendario')}<span class="corpo">Calendário</span>${ic('seta', 'seta')}</a>
+        <a class="item" href="#/admin/locais">${ic('local')}<span class="corpo">Locais dos eventos</span>${ic('seta', 'seta')}</a>
+        <button class="item" type="button" id="ver-tour">${ic('ajuda')}<span class="corpo">Como usar o app</span>${ic('seta', 'seta')}</button>
       </div>
       <div id="controles-push" hidden></div>
-      <button class="btn perigo bloco" id="sair">${ic('sair')}Sair</button>
-      <button class="link-discreto" type="button" id="ver-tour">Como usar o app</button>
       ${acessoDev ? `<div class="lista"><a class="item item-dev" href="#/dev">Desenvolvedor${ic('seta', 'p')}</a></div>` : ''}
+      <div class="lista"><button class="item item-sair" type="button" id="sair">Sair</button></div>
     </section>`;
   ligarDemo();
   definirArea(null);
   const sair = $('#sair');
   const desligar = MODO_DEMO ? null : ligarNotificacoes($('#controles-push'), sair, api, toast, token.get());
   sair.onclick = async () => {
+    const n = contarRascunhos();
+    if (n) {
+      const ok = await confirmar(`Sair apaga ${n === 1 ? 'o rascunho guardado' : `os ${n} rascunhos guardados`} neste aparelho. Sair mesmo assim?`, 'Sim, sair');
+      if (!ok) return;
+      fecharSheet();
+    }
     sair.disabled = true;
     await desligar?.();
     apagarTodosRascunhos();

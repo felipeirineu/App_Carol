@@ -16,7 +16,7 @@
   --ouro: #f3e6cc; --ouro-txt: #7a5520; --ouro-forte: #a87a33;
   --noite: #2f2a4f; --noite-suave: #e7e4f4; --noite-txt: #3b3466;
   --verde: #34c759; --verde-txt: #1f7a3b; --verde-suave: rgba(52, 199, 89, .14);
-  --laranja-txt: #9a5b00; --laranja-suave: rgba(255, 149, 0, .16);
+  --laranja-txt: #8a5100; --laranja-suave: rgba(255, 149, 0, .16);
   --vermelho: #d70015; --vermelho-suave: rgba(255, 59, 48, .12);
   --vidro: rgba(255, 255, 255, .72);
   --vidro-borda: rgba(255, 255, 255, .7);
@@ -219,7 +219,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 }
 .area:active { transform: scale(.97); }
 .area h3 { font-size: 17px; }
-.area p { font-size: 13px; color: var(--suave); line-height: 1.35; letter-spacing: 0; }
+.area p { font-size: 15px; color: var(--suave); line-height: 1.35; letter-spacing: 0; text-wrap: pretty; }
+.area p b { display: block; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
 .selo-area {
   position: relative; width: 64px; height: 64px; flex: 0 0 64px; border-radius: 22.5%; overflow: hidden;
   display: grid; place-items: center; font: italic 600 32px var(--serif);
@@ -287,7 +288,8 @@ a.stat:active, button.stat:active { transform: scale(.98); }
   background: var(--laranja-suave); color: var(--laranja-txt); font-size: 13px; padding: 9px 14px; border-radius: 14px;
   margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; align-items: center; letter-spacing: 0;
 }
-.aviso-demo button { background: none; border: 0; color: inherit; font: 600 13px var(--sans); cursor: pointer; white-space: nowrap; }
+.aviso-demo button { background: none; border: 0; color: inherit; font: 600 13px var(--sans); cursor: pointer; white-space: nowrap;
+  min-height: 44px; margin: -9px -8px; padding: 0 8px; }
 
 /* ---------- barra de abas flutuante (vidro) ---------- */
 .abas {
@@ -476,7 +478,7 @@ html.folha-aberta body { position: fixed; left: 0; right: 0; overflow: hidden; }
 /* Botão discreto de claro/escuro na tela inicial (canto superior direito), igual ao da landing. */
 .tema {
   position: absolute; z-index: 5; top: 0; right: 0;
-  width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; background: var(--papel);
+  width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; background: var(--papel);
   color: var(--suave); display: grid; place-items: center; cursor: pointer; box-shadow: var(--sombra, none);
 }
 .tema .ic { width: 18px; height: 18px; }
@@ -534,3 +536,12 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
 .girando { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--linha); border-top-color: var(--destaque); animation: girar .8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .girando { animation-duration: 2.4s; } }
+
+/* Tela inicial: atalhos e "Sair" como linhas de lista, no padrão dos Ajustes do iOS. */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.lista button.item { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.atalhos .item { color: var(--texto); text-decoration: none; }
+.atalhos .item > .ic:first-child { color: var(--destaque); }
+.atalhos .item .corpo { font-size: 17px; }
+.lista .item:active { background: var(--preench); }
+.lista button.item-sair { justify-content: center; color: var(--vermelho); font-size: 17px; }

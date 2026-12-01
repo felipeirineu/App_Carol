@@ -166,7 +166,14 @@ test('sair da conta apaga os rascunhos do aparelho', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.getByRole('button', { name: 'Amém' }).click();
   await page.evaluate(() => localStorage.setItem('carol-rascunho:demo-contato:novo', JSON.stringify({ guardadoEm: Date.now(), campos: [['nome', null, 'Teste (exemplo)']] })));
+  // Com rascunho guardado, sair pede confirmação; cancelar mantém a sessão e o rascunho.
   await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByRole('heading', { name: 'Sair apaga o rascunho guardado neste aparelho. Sair mesmo assim?' })).toBeVisible();
+  await page.locator('#nao').click();
+  await expect(page.getByRole('heading', { name: /Olá, Carol/ })).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('carol-rascunho:')).length)).toBe(1);
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('button', { name: 'Sim, sair' }).click();
   await expect(page.getByLabel('Senha', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('carol-rascunho:')).length)).toBe(0);
 });

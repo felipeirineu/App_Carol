@@ -23,6 +23,13 @@ export function limparRascunhosVencidos() {
   } catch { /* o app funciona sem armazenamento local */ }
 }
 
+// Quantos rascunhos válidos estão guardados (para avisar antes de sair da conta).
+export function contarRascunhos() {
+  try {
+    return Object.keys(localStorage).filter((chave) => chave.startsWith(PREFIXO) && ler(localStorage.getItem(chave))).length;
+  } catch { return 0; }
+}
+
 // Ao sair da conta, nenhum rascunho (nomes, telefones) fica no aparelho.
 export function apagarTodosRascunhos() {
   try {
