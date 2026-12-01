@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v34';
+const VERSAO_APP = 'carol-v35';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -1429,10 +1429,11 @@ async function painelAreas() {
   };
   app.innerHTML = `
     ${avisoDemo()}
-    <section class="hero hero-compacto">
-      ${avatarCarol()}
-      <div class="saudacao"><h1>Olá, Carol 💛</h1><p class="bio">Por onde vamos começar hoje?</p></div>
+    <section class="hero" style="padding-top:8px;position:relative">
       <button class="tema" type="button" id="tema" aria-label="Alternar modo claro e escuro">${ic('sol', 'sol')}${ic('lua', 'lua')}</button>
+      ${avatarCarol()}
+      <h1>Olá, Carol 💛</h1>
+      <p class="bio">Por onde vamos começar hoje?</p>
     </section>
     <button class="palavra-card secao" id="abrir-palavra">
       <span class="eyebrow">${ic('brilho', 'p')}Palavra de hoje</span>
