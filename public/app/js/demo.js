@@ -116,6 +116,8 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
   }
 
   if (area === 'public') {
+    // Na demonstração a agenda do site fica desligada (como em produção até o Felipe ligar).
+    if (rec === 'agenda' && !id) return { ativa: false, sitekey: null };
     if (rec === 'eventos' && !id) return db.eventos.filter((e) => e.publicado && e.data >= hoje(-1)).sort(porData).map((e) => comLocal(db, e));
     if (rec === 'eventos') { const e = db.eventos.find((x) => x.slug === id && x.publicado); return e ? comLocal(db, e) : falha('Evento não encontrado.'); }
     if (rec === 'inscricoes') {

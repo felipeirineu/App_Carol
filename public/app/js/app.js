@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v41';
+const VERSAO_APP = 'carol-v42';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -769,7 +769,10 @@ function gerarConvite(e) {
 }
 
 async function formEvento(e = {}) {
-  const locais = await api('GET', 'admin/locais');
+  // A agenda pública diz se está ligada sem ler o banco; sem resposta, conta como desligada.
+  const [locais, agenda] = await Promise.all([api('GET', 'admin/locais'),
+    api('GET', 'public/agenda').catch(() => ({ ativa: false }))]);
+  const mostrarPublicar = PARTE_PUBLICA || agenda?.ativa === true;
   const novo = !e.id;
   abrirSheet(`
     <h2>${novo ? 'Novo evento' : 'Editar evento'}</h2>
@@ -807,7 +810,7 @@ async function formEvento(e = {}) {
         <label class="campo"><span>Chave Pix</span><input name="pix_chave" value="${esc(e.pix_chave || '')}"></label>
         <label class="campo"><span>Link de pagamento Hotmart</span><input name="link_hotmart" type="url" value="${esc(e.link_hotmart || '')}" placeholder="https://pay.hotmart.com/..."></label>
       </details>
-      <label class="check" ${PARTE_PUBLICA ? '' : 'hidden'}><input type="checkbox" name="publicado" ${e.publicado === 0 ? '' : 'checked'}> Aparecer no app para as visitantes</label>
+      <label class="check" ${mostrarPublicar ? '' : 'hidden'}><input type="checkbox" name="publicado" ${e.publicado === 0 ? '' : 'checked'}> Aparecer na agenda do site</label>
       ${novo ? '' : '<button type="button" class="btn-texto perigo" id="apagar">Apagar evento</button>'}
       <div class="acao-fixa"><button class="btn bloco">${novo ? 'Criar evento' : 'Salvar'}</button></div>
     </form>`, (s) => {
