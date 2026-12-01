@@ -5,6 +5,13 @@
 
 ## Histórico
 
+### 2026-12-01 — C12 — Plano
+
+- Em `database/migrations/0002_area_participante.sql`, adicionar links com hash, fotos com limite por posição e inscrições de push vinculadas ao link. Em `functions/_lib/agenda.js`, `functions/_lib/participante.js` e `functions/api/[[route]].js`, emitir o link na inscrição, consultar uma visão sem telefone, gerenciar links e fotos sob sessão e manter as rotas atrás da configuração da agenda.
+- Em `public/agenda/`, implementar Minha inscrição, lista de links no aparelho, pagamentos, fotos por fase, agenda e PWA de escopo próprio. Em `public/app/`, adicionar gestão de links, fotos e endereço do Instagram aos detalhes do evento e sincronizar o cache.
+- Em `agendador/`, reaproveitar a entrega cifrada da C11 para lembretes da participante, com cron próprio no mesmo Worker, deduplicação e consultas limitadas. Em `public/privacidade/`, `docs/DESEMPENHO.md` e `docs/PUBLICAR.md`, documentar dados, orçamento e ativação quando autorizada.
+- Aceite em `tests/`: testar link válido, inválido e revogado, respostas sem telefone, fotos limitadas e com cache, revogação de push e horários com D1 local. Exercitar inscrição, recuperação do link, eventos antes/depois, fotos, agenda, claro e escuro em WebKit e Chromium. Executar `npm run check` e `npm run test:e2e`.
+
 ### 2026-11-30 — C13 — Relatório
 
 #### Produzido
