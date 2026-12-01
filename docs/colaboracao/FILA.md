@@ -5,7 +5,7 @@
 
 ## VEZ
 
-`VEZ: CODEX` — **C12** (área da participante). Depois, **C14** (agenda pública mais convidativa). C13 (rascunho automático) publicada em 30/11 (PR #12). Aprovadas pelo Felipe em 30/11; a C13 passou na frente da C12 por decisão do Felipe (30/11), porque ajuda a Carol desde o primeiro dia e não mexe no banco. C1 a C11 publicadas (PRs #1 a #11; as `0002` da C10 e da C11 foram incorporadas à `0001`). Notificações (C11) ficam **desligadas** (`PUSH_ATIVO=false`) até o Felipe autorizar e configurar as chaves. **Banco real criado em 30/11 (D1 `app-carol`, com a `0001` aplicada pelo Console):** daqui em diante toda mudança no banco é um arquivo novo `0002_...` em `database/migrations/` e **não** será mais incorporado à `0001`; a aplicação no banco real é feita pelo Felipe no workflow "Migrações D1". **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
+`VEZ: CODEX` — **C12b** (duas correções da C12, abaixo). Depois, **C14** (agenda pública mais convidativa). C12 (área da participante) publicada em 01/12 (PR #16), revisada pelo Claude: conflito com o `main` resolvido no branch do Codex, `site.css` versionado (`?v=carol-v43`), 41 testes da API, 8 de notificações e 142 de tela. Continua tudo **desligado** (`AGENDA_PUBLICA=false`, `PUSH_ATIVO=false`); a migração `0002_area_participante.sql` ainda **não** foi aplicada no banco real (o Felipe aplica pelo workflow "Migrações D1" quando for ligar a agenda). C1 a C11 e C13 publicadas. **A Carol recebe o app em 05/12: nada destas tarefas pode quebrar o que já funciona; se não ficar pronto até lá, entra depois.**
 
 **Regra do responsável (29/11):** o Claude publica no `main` sem pedir confirmação quando o CI ("Validação do app") passa no commit. Continuam exigindo aprovação explícita: banco real, ligar a parte pública e qualquer serviço pago. **O Codex não avança o `main`:** entrega no branch dele, e o Claude revisa e publica.
 
@@ -34,7 +34,7 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **0/3**.
+Contador de entregas desde a última revisão: **1/3** (C12).
 
 **Revisão geral 4 (30/11, depois de C10, C11 e C13):** testes completos (38 da API, 6 de notificações, migrações, 63 de tela em Android; iPhone/WebKit no CI); capturas de Áreas, Agenda, Detalhes do evento, Conexão, Financeiro e Calendário no iPhone simulado, claro e escuro, sem erro de JavaScript; `VERSAO_APP` = `VERSAO` (carol-v28); nenhuma consulta de estrutura do banco; nenhum `wa.me`; nenhum emoji em botões ou abas; `/api/admin/*` e `/api/dev/*` exigem sessão validada no servidor. Ajustes do Claude no período: X nas folhas e fundo travado, voltar do Android, tema claro/escuro, anel dourado, cards e checklist, links do WhatsApp por `api.whatsapp.com`, foto sem piscar CV, atalho Agenda→Calendário, seletor de contatos só fora de moldura, sair apaga rascunhos. Publicação real: D1 `app-carol` criado e Pages ligado ao `main` em 30/11; domínio `carolinevessani.com.br` ativo na Cloudflare.
 
@@ -197,7 +197,7 @@ Aceite: testes da cifragem do payload, da escolha dos avisos com relógio fixo (
 
 ## Aprovada em 30/11 (3)
 
-### C12 — Área da participante: "Minha inscrição" (VEZ atual)
+### ✅ C12 — Área da participante: "Minha inscrição" (publicada em 01/12, PR #16)
 
 Para quem se inscreve pela agenda pública (C9). **Só funciona com a agenda ligada; nada muda para a Carol se ela estiver desligada.**
 
@@ -228,6 +228,13 @@ Aprovada pelo Felipe em 30/11. Hoje, se a Carol fechar uma janela (X, toque fora
 - Funções genéricas (`ligarRascunho(form, chave)`), sem copiar código em cada tela.
 
 Aceite: testes de tela para evento novo (preencher → fechar pelo X → reabrir → Continuar restaura; Descartar limpa; salvar apaga o rascunho), anotação editada (rascunho por id) e recarregar a página no meio do preenchimento; claro e escuro, iPhone e Android.
+
+### C12b — Correções da C12 apontadas na revisão (VEZ atual; antes de ligar a agenda)
+
+As duas só têm efeito com a agenda e as notificações ligadas. Apontadas pela revisão automática do PR #16.
+
+1. **Lembretes com muitos eventos no mesmo dia** (`agendador/participantes.js`): as fases `vespera` e `depois` selecionam até `MAX_EVENTOS_POR_FASE` (6) eventos do dia com `LIMIT`, sem excluir os que já não têm assinaturas pendentes. Com mais de 6 eventos publicados na mesma data, as rodadas pegam sempre os mesmos 6 e os demais nunca recebem o aviso. Corrigir escolhendo só eventos com assinatura pendente na fase (por exemplo, `EXISTS` no índice parcial `idx_push_part_<fase>`), dentro do orçamento de leitura do `docs/DESEMPENHO.md`. Teste no `tests/push.test.js` com 7 ou mais eventos no mesmo dia.
+2. **Cópia de segurança sem as tabelas novas** (`copiaSeguranca()` em `functions/api/[[route]].js`): ela só lista as tabelas de `CAMPOS`, então `evento_fotos`, `inscricao_links` e `push_participantes` ficam de fora. Incluir com paginação (fotos em lotes pequenos, BLOB em base64) e tratar a chave `inscricao_id` de `inscricao_links`, que não se chama `id`. Avaliar se `push_participantes` deve entrar (são assinaturas renováveis; se ficar de fora, documentar o motivo). Teste na API.
 
 ### C14 — Agenda pública mais convidativa (depois da C12; só quando a agenda for ligada)
 

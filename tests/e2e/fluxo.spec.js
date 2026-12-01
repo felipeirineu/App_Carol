@@ -551,7 +551,7 @@ test('formulário de evento: salvar sempre à vista, pagamento recolhido e sem o
   await expect(folha.getByLabel('Chave Pix')).toBeHidden();
   await folha.getByText('Pagamento por Pix ou Hotmart').click();
   await expect(folha.getByLabel('Chave Pix')).toBeVisible();
-  await expect(folha.getByText('Aparecer no app para as visitantes')).toBeHidden();
+  await expect(folha.getByText('Aparecer na agenda do site')).toBeHidden(); // agenda do site desligada
 });
 
 test('card Inscritas rola até Participantes sem trocar de tela', async ({ page }) => {
