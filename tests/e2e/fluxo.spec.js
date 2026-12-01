@@ -356,11 +356,11 @@ test('campos lado a lado não cortam o texto no iPhone', async ({ page }) => {
   await page.locator('.abas a', { hasText: 'Agenda' }).click();
   await page.locator('#novo-ev').click();
   const tipo = page.locator('select[name=modalidade]');
-  await expect(tipo.locator('option:checked')).toHaveText('Custo');
+  await expect(tipo.locator('option:checked')).toHaveText('Valor de custo');
   const cabe = await tipo.evaluate((el) => {
     const medida = document.createElement('span');
     medida.style.cssText = `font:${getComputedStyle(el).font};position:absolute;visibility:hidden;white-space:nowrap`;
-    medida.textContent = 'Especial';
+    medida.textContent = 'Experiência especial';
     document.body.append(medida);
     const largura = medida.offsetWidth; medida.remove();
     return largura + 52 <= el.clientWidth; // texto + recuo + seta
@@ -537,6 +537,20 @@ test('tela do evento: quando e onde no topo, participantes antes do checklist e 
   // Tocar na participante abre a ficha dela (agora é um botão de verdade).
   await page.getByRole('button', { name: /Ana Paula \(exemplo\)/ }).click();
   await expect(page.getByRole('heading', { name: 'Ana Paula (exemplo)' })).toBeVisible();
+});
+
+test('formulário de evento: salvar sempre à vista, pagamento recolhido e sem opção da parte pública', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.locator('#novo-ev').click();
+  const folha = page.getByRole('dialog');
+  await expect(folha.getByRole('button', { name: 'Criar evento' })).toBeInViewport();
+  await expect(folha.getByRole('group', { name: 'Quando e onde' })).toBeVisible();
+  await expect(folha.getByRole('option', { name: 'Experiência especial' })).toHaveCount(1);
+  await expect(folha.getByLabel('Chave Pix')).toBeHidden();
+  await folha.getByText('Pagamento por Pix ou Hotmart').click();
+  await expect(folha.getByLabel('Chave Pix')).toBeVisible();
+  await expect(folha.getByText('Aparecer no app para as visitantes')).toBeHidden();
 });
 
 test('card Inscritas rola até Participantes sem trocar de tela', async ({ page }) => {

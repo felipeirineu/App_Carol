@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v37';
+const VERSAO_APP = 'carol-v38';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -768,33 +768,43 @@ async function formEvento(e = {}) {
   const novo = !e.id;
   abrirSheet(`
     <h2>${novo ? 'Novo evento' : 'Editar evento'}</h2>
-    <form id="f-ev" class="pilha">
-      <label class="campo"><span>Comunidade</span><select name="comunidade">
-        ${Object.entries(COMUNIDADES).map(([id, c]) => `<option value="${id}" ${(e.comunidade || AREA) === id ? 'selected' : ''}>${c.nome}</option>`).join('')}
-      </select></label>
-      <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || ({ prosperas: 'Encontro Prósperas', conexao: 'Encontro Conexão' }[e.comunidade || AREA] || 'Café Mais perto de Deus'))}"></label>
-      <div class="grade-2">
-        <label class="campo"><span>Data</span><input type="date" name="data" required value="${esc(e.data || '')}"></label>
-        <label class="campo"><span>Horário</span><input type="time" name="hora" value="${esc(e.hora || '09:00')}"></label>
-      </div>
-      <label class="campo"><span>Local</span><select name="local_id">
-        <option value="">A confirmar</option>
-        ${locais.map((l) => `<option value="${l.id}" ${e.local_id == l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
-      </select></label>
-      <div class="grade-2">
-        <label class="campo"><span>Tipo de valor</span><select name="modalidade">
-          <option value="custo" ${e.modalidade !== 'especial' ? 'selected' : ''}>Custo</option>
-          <option value="especial" ${e.modalidade === 'especial' ? 'selected' : ''}>Especial</option>
+    <form id="f-ev" class="pilha form-agrupado">
+      <fieldset class="grupo"><legend>O evento</legend>
+        <label class="campo"><span>Comunidade</span><select name="comunidade">
+          ${Object.entries(COMUNIDADES).map(([id, c]) => `<option value="${id}" ${(e.comunidade || AREA) === id ? 'selected' : ''}>${c.nome}</option>`).join('')}
         </select></label>
-        <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(e.valor ?? '')}" placeholder="0,00"></label>
-      </div>
-      <label class="campo"><span>Vagas (deixe vazio se não houver limite)</span><input name="vagas" inputmode="numeric" value="${esc(e.vagas ?? '')}"></label>
-      <label class="campo"><span>Descrição</span><textarea name="descricao">${esc(e.descricao || '')}</textarea></label>
-      <label class="campo"><span>Chave Pix (opcional)</span><input name="pix_chave" value="${esc(e.pix_chave || '')}"></label>
-      <label class="campo"><span>Link de pagamento Hotmart (opcional)</span><input name="link_hotmart" type="url" value="${esc(e.link_hotmart || '')}" placeholder="https://pay.hotmart.com/..."></label>
+        <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || ({ prosperas: 'Encontro Prósperas', conexao: 'Encontro Conexão' }[e.comunidade || AREA] || 'Café Mais perto de Deus'))}"></label>
+        <label class="campo"><span>Descrição</span><textarea name="descricao">${esc(e.descricao || '')}</textarea></label>
+      </fieldset>
+      <fieldset class="grupo"><legend>Quando e onde</legend>
+        <div class="grade-2">
+          <label class="campo"><span>Data</span><input type="date" name="data" required value="${esc(e.data || '')}"></label>
+          <label class="campo"><span>Horário</span><input type="time" name="hora" value="${esc(e.hora || '09:00')}"></label>
+        </div>
+        <label class="campo"><span>Local</span><select name="local_id">
+          <option value="">A confirmar</option>
+          ${locais.map((l) => `<option value="${l.id}" ${e.local_id == l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
+        </select></label>
+      </fieldset>
+      <fieldset class="grupo"><legend>Valor e vagas</legend>
+        <label class="campo"><span>Tipo de valor</span><select name="modalidade">
+          <option value="custo" ${e.modalidade !== 'especial' ? 'selected' : ''}>Valor de custo</option>
+          <option value="especial" ${e.modalidade === 'especial' ? 'selected' : ''}>Experiência especial</option>
+        </select></label>
+        <div class="grade-2">
+          <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(e.valor ?? '')}" placeholder="0,00"></label>
+          <label class="campo"><span>Vagas</span><input name="vagas" inputmode="numeric" value="${esc(e.vagas ?? '')}" placeholder="Sem limite"></label>
+        </div>
+      </fieldset>
+      <details class="grupo-mais"${e.pix_chave || e.link_hotmart ? ' open' : ''}>
+        <summary>Pagamento por Pix ou Hotmart${ic('seta', 'seta')}</summary>
+        <p class="pequeno suave">Opcional. Entra na mensagem de convite pelo WhatsApp.</p>
+        <label class="campo"><span>Chave Pix</span><input name="pix_chave" value="${esc(e.pix_chave || '')}"></label>
+        <label class="campo"><span>Link de pagamento Hotmart</span><input name="link_hotmart" type="url" value="${esc(e.link_hotmart || '')}" placeholder="https://pay.hotmart.com/..."></label>
+      </details>
       <label class="check" ${PARTE_PUBLICA ? '' : 'hidden'}><input type="checkbox" name="publicado" ${e.publicado === 0 ? '' : 'checked'}> Aparecer no app para as visitantes</label>
-      <button class="btn bloco">${novo ? 'Criar evento' : 'Salvar'}</button>
-      ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar evento</button>'}
+      ${novo ? '' : '<button type="button" class="btn-texto perigo" id="apagar">Apagar evento</button>'}
+      <div class="acao-fixa"><button class="btn bloco">${novo ? 'Criar evento' : 'Salvar'}</button></div>
     </form>`, (s) => {
     const f = $('#f-ev', s);
     const rascunho = rascunhoFormulario(f, novo && AREA ? 'evento-' + AREA : 'evento', e.id);

@@ -186,6 +186,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 .grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grade-2 > * { min-width: 0; }
 .check { display: flex; align-items: center; gap: 10px; }
+.check[hidden] { display: none; } /* o display:flex acima anulava o atributo hidden */
 .check input { width: 24px; height: 24px; accent-color: var(--destaque); -webkit-appearance: checkbox; appearance: auto; }
 .busca { margin-bottom: 12px; background: var(--preench) !important; padding: 10px 14px; }
 
@@ -565,3 +566,24 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
 .checklist > h2 .item:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
 .checklist-acoes { display: flex; justify-content: flex-end; margin: 10px 0 8px; }
 @media (prefers-reduced-motion: reduce) { .checklist .seta.abre { transition: none; } }
+
+/* Formulário de evento: campos em grupos, pagamento recolhido e botão de salvar sempre à vista. */
+.pilha.form-agrupado > * + * { margin-top: 28px; }
+.grupo { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+.grupo legend { padding: 0 4px 6px; font-size: 13px; font-weight: 500; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+.grupo-mais { display: grid; gap: 12px; }
+.grupo-mais > summary {
+  list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 16px;
+  border-radius: var(--raio); background: var(--papel); font-weight: 500; cursor: pointer;
+}
+.grupo-mais > summary::-webkit-details-marker { display: none; }
+.grupo-mais > summary .seta { color: var(--suave); opacity: .55; transition: transform .2s ease; }
+.grupo-mais[open] > summary .seta { transform: rotate(90deg); }
+.grupo-mais > summary:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+.grupo-mais > p { margin: 0 4px; }
+.btn-texto.perigo { color: var(--vermelho); }
+.acao-fixa {
+  position: sticky; bottom: -22px; z-index: 2; margin: 0 -18px -22px; padding: 12px 18px 22px;
+  background: linear-gradient(to bottom, transparent, var(--fundo) 14px);
+}
+@media (prefers-reduced-motion: reduce) { .grupo-mais > summary .seta { transition: none; } }
