@@ -386,7 +386,7 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(itens.getByRole('link', { name: /Mulheres de Propósito/ })).toHaveAttribute('href', '#/admin/proposito/2026-06-15');
 
     await dia('2026-06-16').click();
-    await page.getByRole('button', { name: 'Anotação', exact: true }).click();
+    await page.getByRole('button', { name: 'Nova anotação', exact: true }).click();
     const folha = page.getByRole('dialog');
     await folha.getByRole('button', { name: 'Salvar' }).click();
     await expect(folha.getByLabel('Título')).toBeVisible();

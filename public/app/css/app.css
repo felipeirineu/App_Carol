@@ -303,7 +303,7 @@ a.stat:active, button.stat:active { transform: scale(.98); }
 .abas nav { display: grid; grid-template-columns: repeat(5, 1fr); }
 .abas a {
   display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 0 6px; border-radius: 999px;
-  font-size: 10.5px; font-weight: 600; letter-spacing: 0; color: var(--texto); text-decoration: none;
+  font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--texto); text-decoration: none;
 }
 .abas a .ic { width: 24px; height: 24px; }
 .abas a.ativa { color: var(--destaque); background: var(--destaque-suave); }
@@ -587,3 +587,14 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
   background: linear-gradient(to bottom, transparent, var(--fundo) 14px);
 }
 @media (prefers-reduced-motion: reduce) { .grupo-mais > summary .seta { transition: none; } }
+
+/* Consistência entre as abas: "+" redondo igual em todas as listas, legenda do calendário, números neutros no zero. */
+.btn-novo { width: 44px; height: 44px; flex: none; }
+.btn-novo .ic { width: 22px; height: 22px; stroke-width: 2.2; }
+.stat.alerta b { color: var(--laranja-txt); }
+.calendario-legenda { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: .5px solid var(--linha);
+  display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--suave); }
+.calendario-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.calendario-legenda .calendario-ponto { width: 8px; height: 8px; }
+input::placeholder, textarea::placeholder { color: var(--suave); opacity: 1; }
+.busca::placeholder { color: color-mix(in srgb, var(--suave) 70%, var(--texto)); } /* fundo cinza da busca: um pouco mais escuro para manter 4,5:1 */

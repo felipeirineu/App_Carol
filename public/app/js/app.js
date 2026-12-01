@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v38';
+const VERSAO_APP = 'carol-v39';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -70,6 +70,8 @@ const ICONES = {
   ajuda: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7"/><path d="M12 16.9v.1"/>',
   sair: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h9.5"/>',
 };
+// Botão "+" redondo, igual em todas as listas (o nome completo fica para o leitor de tela).
+const botaoNovo = (id, rotulo) => `<button class="btn-redondo cheio btn-novo" type="button" id="${id}" aria-label="${rotulo}" title="${rotulo}">${ic('mais')}</button>`;
 const ic = (nome, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
 
 // ================= utilidades =================
@@ -635,9 +637,9 @@ async function painelInicio() {
     <div class="stats">
       <a class="stat" href="#/admin/agenda" style="text-decoration:none"><b>${futuros.length}</b><span>Próximos eventos</span></a>
       <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.contatos}</b><span>Contatos</span></a>
-      <button class="stat ${pendentes ? 'perigo' : ''}" type="button" data-pagamentos="pendentes"><b>${pendentes}</b><span>Pagamentos pendentes</span></button>
+      <button class="stat ${pendentes ? 'alerta' : ''}" type="button" data-pagamentos="pendentes"><b>${pendentes}</b><span>Pagamentos pendentes</span></button>
       ${PARTE_PUBLICA ? `<a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.interesses}</b><span>Na espera da consultoria</span></a>`
-        : `<button class="stat ok" type="button" data-pagamentos="pagas"><b>${soma('pagas')}</b><span>Pagamentos recebidos</span></button>`}
+        : `<button class="stat ${soma('pagas') ? 'ok' : ''}" type="button" data-pagamentos="pagas"><b>${soma('pagas')}</b><span>Pagamentos recebidos</span></button>`}
     </div>
     ${prox ? `<section class="secao"><div class="secao-titulo"><h2>Próximo encontro</h2></div>
       ${cartaoEventoAdmin(prox)}</section>` : ''}
@@ -699,6 +701,7 @@ async function painelAgenda() {
   const futuros = eventos.filter((e) => e.data >= hojeISO());
   const passados = eventos.filter((e) => e.data < hojeISO()).reverse();
   moldura('agenda', 'Agenda', `
+    <h2 class="so-leitor">Próximos</h2>
     <div class="pilha">${futuros.length ? futuros.map(cartaoEventoAdmin).join('') : '<div class="card vazio">Nenhum evento marcado. Que tal criar o próximo café? ☕</div>'}</div>
     ${passados.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
       <div class="pilha">${passados.map(cartaoEventoAdmin).join('')}</div></section>` : ''}
@@ -709,7 +712,7 @@ async function painelAgenda() {
         : novos > 0 ? `Mais ${novos} evento${novos > 1 ? 's' : ''} antigo${novos > 1 ? 's' : ''} em "Já aconteceram".` : 'Mostrando todos os eventos.'}</p>`;
     })() : '<button class="btn sec bloco secao" id="ver-antigos">Ver eventos mais antigos</button>'}`,
   `<div class="acoes-topo"><a class="btn mini sec" href="#/admin/calendario" id="ir-calendario">${ic('calendario')}Calendário</a>
-    <button class="btn mini" id="novo-ev">${ic('mais')}Novo</button></div>`);
+    ${botaoNovo('novo-ev', 'Novo evento')}</div>`);
   ligarCartoes(eventos);
   $('#novo-ev').onclick = () => formEvento();
   $('#ir-calendario').onclick = () => { calendarioVoltaParaAgenda = true; };
@@ -916,7 +919,7 @@ async function painelInscritas(id) {
       <div class="stat ok"><b>${pagas.length}</b><span>Pagas · ${brl(pagas.reduce((s, i) => s + Number(i.valor || 0), 0))}</span></div>
     </div>
     <section class="secao">
-      <div class="secao-titulo"><h2 id="participantes-titulo">Participantes</h2><button class="btn mini" id="add-insc">${ic('mais')}Adicionar</button></div>
+      <div class="secao-titulo"><h2 id="participantes-titulo">Participantes</h2>${botaoNovo('add-insc', 'Adicionar participante')}</div>
       <div class="lista participantes">${insc.length ? insc.map((i) => `
         <div class="item">
           <button class="corpo" type="button" data-insc="${i.id}"><strong>${esc(i.nome)}</strong>
@@ -1009,7 +1012,7 @@ async function painelContatos() {
         ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}</div>`).join('')
         : '<div class="vazio">Ninguém ainda. Quem se inscrever pela página "Consultoria" aparece aqui.</div>'}</div>
     </section>`,
-  `<button class="btn mini" id="novo-ct">${ic('mais')}Novo</button>`);
+  botaoNovo('novo-ct', 'Novo contato'));
   desenhar();
   $('#busca').oninput = (ev) => desenhar(ev.target.value);
   $('#novo-ct').onclick = () => formContato(AREA ? { comunidade: AREA } : {});
@@ -1223,6 +1226,7 @@ function formContato(c = {}) {
 async function painelLocais() {
   const locais = await api('GET', 'admin/locais');
   moldura('locais', 'Locais', `
+    <h2 class="so-leitor">Locais cadastrados</h2>
     <div class="pilha">${locais.length ? locais.map((l) => `
       <div class="card pilha">
         <div><h3>${esc(l.nome)}</h3><p class="suave pequeno">${esc([l.endereco, l.cidade].filter(Boolean).join(', ') || 'Sem endereço')}${l.capacidade ? ` · até ${l.capacidade} pessoas` : ''}</p>
@@ -1232,7 +1236,7 @@ async function painelLocais() {
           <button class="btn mini sec" data-local="${l.id}">Editar</button>
         </div>
       </div>`).join('') : '<div class="card vazio">Cadastre os lugares onde acontecem os encontros.</div>'}</div>`,
-  `<button class="btn mini" id="novo-lc">${ic('mais')}Novo</button>`);
+  botaoNovo('novo-lc', 'Novo local'));
   $('#novo-lc').onclick = () => formLocal();
   app.querySelectorAll('[data-local]').forEach((b) => { b.onclick = () => formLocal(locais.find((l) => l.id == b.dataset.local)); });
 }
@@ -1325,9 +1329,9 @@ async function painelFinanceiro() {
       <button class="btn-redondo" id="ano-prox" aria-label="Próximo ano" ${ano >= new Date().getFullYear() + 1 ? 'disabled' : ''}>${ic('seta')}</button>
     </div>
     <div class="stats dinheiro">
-      <div class="stat ok"><b>${brl(totRec)}</b><span>Entradas</span></div>
-      <div class="stat perigo"><b>${brl(totDesp)}</b><span>Saídas</span></div>
-      <div class="stat"><b class="${totRec - totDesp >= 0 ? 'pos' : 'neg'}">${brl(totRec - totDesp)}</b><span>Saldo</span></div>
+      <div class="stat ${totRec ? 'ok' : ''}"><b>${brl(totRec)}</b><span>Entradas</span></div>
+      <div class="stat ${totDesp ? 'perigo' : ''}"><b>${brl(totDesp)}</b><span>Saídas</span></div>
+      <div class="stat"><b class="${totRec - totDesp > 0 ? 'pos' : totRec - totDesp < 0 ? 'neg' : ''}">${brl(totRec - totDesp)}</b><span>Saldo</span></div>
       <button class="stat" type="button" id="ver-pendentes"><b>${brl(aReceber)}</b><span>A receber${nPendentes ? ` · ${nPendentes} inscriç${nPendentes === 1 ? 'ão' : 'ões'}` : ''}</span></button>
     </div>
     <div class="linha-btns secao"><button class="btn sec" id="csv-financeiro">${ic('baixar')}Exportar planilha</button></div>
@@ -1347,7 +1351,7 @@ async function painelFinanceiro() {
     <section class="secao"><div class="secao-titulo"><h2>Lançamentos gerais</h2><span class="pequeno suave" style="flex:1">todas as áreas</span><button class="btn-redondo" id="add-geral" aria-label="Novo lançamento geral">${ic('mais')}</button></div>
       <div class="lista">${gerais.length ? gerais.map(linhaLanc).join('') : '<div class="vazio pequeno">Gastos e entradas que não são de um evento específico.</div>'}</div>
     </section>`,
-  `<button class="btn mini" id="add-lanc">${ic('mais')}Lançar</button>`);
+  botaoNovo('add-lanc', 'Novo lançamento'));
   $('#csv-financeiro').onclick = () => exportarFinanceiro(ano, area, ev, gerais);
   $('#ano-ant').onclick = () => { anoFin -= 1; anoFinEscolhido = true; rotear(); };
   $('#ano-prox').onclick = () => { anoFin += 1; anoFinEscolhido = true; rotear(); };
@@ -1710,10 +1714,13 @@ async function painelCalendario() {
         ${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => `<span class="calendario-semana" aria-hidden="true">${d}</span>`).join('')}
         ${'<span aria-hidden="true"></span>'.repeat(primeiro.getDay())}${celulas}
       </div>
+      <ul class="calendario-legenda" aria-label="Legenda das cores">
+        ${Object.entries(TIPOS_CALENDARIO).map(([chave, [, nome]]) => `<li>${ponto(chave)}${esc(nome)}</li>`).join('')}
+      </ul>
     </section>
     <section class="secao" aria-labelledby="calendario-data">
       <div class="secao-titulo"><h2 id="calendario-data"></h2>
-        <button class="btn mini" id="nova-anotacao" type="button">${ic('mais')}Anotação</button></div>
+        ${botaoNovo('nova-anotacao', 'Nova anotação')}</div>
       <div class="lista" id="calendario-itens"></div>
     </section>`;
   ligarDemo();
