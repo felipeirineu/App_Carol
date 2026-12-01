@@ -169,7 +169,7 @@ for (const colorScheme of ['light', 'dark']) {
     await folha.getByRole('button', { name: 'Próxima' }).click();
     await expect(folha.getByText(/^Palavra 2 de \d+$/)).toBeVisible();
     await folha.getByRole('button', { name: 'Fechar' }).click();
-    await page.getByRole('link', { name: 'Áreas', exact: true }).click();
+    await page.getByRole('link', { name: 'Início', exact: true }).click();
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Desenvolvedor' })).toHaveCount(0);

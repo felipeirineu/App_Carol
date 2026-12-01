@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v33';
+const VERSAO_APP = 'carol-v34';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -556,7 +556,7 @@ function definirArea(id) { AREA = COMUNIDADES[id] ? id : null; try { sessionStor
 const daArea = (e) => e.comunidade !== 'proposito' && (!AREA || e.comunidade === AREA);
 
 const ABAS = [
-  ['inicio', 'casa', 'Início'], ['agenda', 'calendario', 'Agenda'], ['contatos', 'pessoas', 'Contatos'],
+  ['inicio', 'casa', 'Resumo'], ['agenda', 'calendario', 'Agenda'], ['contatos', 'pessoas', 'Contatos'],
   ['locais', 'local', 'Locais'], ['financeiro', 'dinheiro', 'Financeiro'],
 ];
 function avisoDemo() {
@@ -569,7 +569,7 @@ function moldura(ativa, titulo, conteudo, acao = '') {
   app.innerHTML = `
     ${avisoDemo()}
     <div class="barra-area">
-      <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
+      <a class="voltar" href="#/admin">${ic('voltar')}Início</a>
       ${AREA ? `<span class="chip-area ${AREAS[AREA].estilo}">${esc(AREAS[AREA].nome)}</span>` : ''}
     </div>
     <div class="topo-painel"><h1>${titulo}</h1>${acao}</div>
@@ -631,7 +631,7 @@ async function painelInicio() {
   const soma = (k) => eventos.reduce((t, e) => t + Number(e[k] || 0), 0);
   const pendentes = soma('pendentes');
   const prox = futuros[0];
-  moldura('inicio', esc(AREA ? AREAS[AREA].nome : 'Início'), `
+  moldura('inicio', esc(AREA ? AREAS[AREA].nome : 'Resumo'), `
     <div class="stats">
       <a class="stat" href="#/admin/agenda" style="text-decoration:none"><b>${futuros.length}</b><span>Próximos eventos</span></a>
       <a class="stat" href="#/admin/contatos" style="text-decoration:none"><b>${r.contatos}</b><span>Contatos</span></a>
@@ -1374,6 +1374,39 @@ function formLancamento(l = {}, eventos = []) {
 }
 
 // ================= as 5 áreas =================
+// "Esta semana" na tela inicial: encontros dos próximos 7 dias de todas as áreas e o total a receber.
+// Usa só os eventos que a tela já carregou: nenhuma leitura extra no banco.
+function diaSemanaCurto(d) {
+  const t = dataObj(d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function blocoSemana(eventos, hoje) {
+  const fim = new Date(dataObj(hoje)); fim.setDate(fim.getDate() + 6);
+  const ate = isoLocal(fim);
+  const itens = eventos.filter((e) => e.comunidade !== 'proposito' && e.data >= hoje && e.data <= ate)
+    .map((e) => ({ data: e.data, hora: e.hora || '', titulo: e.titulo, area: AREAS[e.comunidade]?.nome || '', comunidade: e.comunidade,
+      href: `#/admin/evento/${e.id}`, pend: Number(e.pendentes || 0) }));
+  proximosEncontros(2).filter((d) => d <= ate).forEach((d) => itens.push({ data: d, hora: PROPOSITO.hora.replace(':00', 'h'), titulo: PROPOSITO.nome, area: 'Online',
+    comunidade: 'proposito', href: `#/admin/proposito/${d}`, pend: 0 }));
+  itens.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  const proximo = !itens.length && eventos.filter((e) => e.comunidade !== 'proposito' && e.data > ate).sort((a, b) => a.data.localeCompare(b.data))[0];
+  const totalPend = eventos.reduce((t, e) => t + Number(e.pendentes || 0), 0);
+  const linha = (i) => `<a class="item" href="${i.href}">
+      ${seloData({ data: i.data, comunidade: i.comunidade })}
+      <span class="corpo"><strong>${esc(i.titulo)}</strong>
+        <small>${i.data === hoje ? 'Hoje' : diaSemanaCurto(i.data)}${i.hora ? ` · ${esc(i.hora)}` : ''}${i.area ? ` · ${esc(i.area)}` : ''}</small></span>
+      ${i.pend ? `<span class="tag alerta">${i.pend} a receber</span>` : ''}${ic('seta', 'seta')}</a>`;
+  return `<section class="secao semana">
+    <div class="secao-titulo"><h2>Esta semana</h2></div>
+    <div class="lista">
+      ${itens.length ? itens.slice(0, 4).map(linha).join('') : `<div class="item"><span class="corpo"><strong>Nenhum encontro nos próximos 7 dias</strong>
+        ${proximo ? `<small>Próximo: ${esc(proximo.titulo)}, ${dataCurta(proximo.data)}</small>` : ''}</span></div>`}
+      ${totalPend ? `<button class="item" type="button" id="semana-receber">${ic('dinheiro')}<span class="corpo"><strong>Pagamentos a receber</strong>
+        <small>Quem falta pagar</small></span><span class="tag alerta">${totalPend}</span>${ic('seta', 'seta')}</button>` : ''}
+    </div>
+  </section>`;
+}
+
 async function painelAreas() {
   const [eventos, interesses, acessoDev] = await Promise.all([
     api('GET', 'admin/eventos'), api('GET', 'admin/interesses'),
@@ -1396,17 +1429,17 @@ async function painelAreas() {
   };
   app.innerHTML = `
     ${avisoDemo()}
-    <section class="hero" style="padding-top:8px;position:relative">
-      <button class="tema" type="button" id="tema" aria-label="Alternar modo claro e escuro">${ic('sol', 'sol')}${ic('lua', 'lua')}</button>
+    <section class="hero hero-compacto">
       ${avatarCarol()}
-      <h1>Olá, Carol 💛</h1>
-      <p class="bio">Por onde vamos começar hoje?</p>
+      <div class="saudacao"><h1>Olá, Carol 💛</h1><p class="bio">Por onde vamos começar hoje?</p></div>
+      <button class="tema" type="button" id="tema" aria-label="Alternar modo claro e escuro">${ic('sol', 'sol')}${ic('lua', 'lua')}</button>
     </section>
     <button class="palavra-card secao" id="abrir-palavra">
       <span class="eyebrow">${ic('brilho', 'p')}Palavra de hoje</span>
       <span class="frase-mini">${esc(palavraDoDia().frase)}</span>
       <span class="ref-mini">${esc(palavraDoDia().ref)}</span>
     </button>
+    ${blocoSemana(eventos, hoje)}
     <h2 class="so-leitor">Suas áreas</h2>
     <div class="areas secao">
       ${Object.entries(AREAS).map(([id, a]) => { const i = info(id); return `
@@ -1444,6 +1477,8 @@ async function painelAreas() {
     token.set(null); memoria.clear(); rotear();
   };
   $('#abrir-palavra').onclick = mostrarPalavra;
+  const aReceber = $('#semana-receber');
+  if (aReceber) aReceber.onclick = () => pagamentosPorEvento(eventos, 'pendentes');
   $('#tema').onclick = alternarTema;
   $('#ver-tour').onclick = () => iniciarTour();
   // Primeira entrada neste aparelho: Palavra do dia (se for a primeira do dia) e depois o tour guiado.
@@ -1611,7 +1646,7 @@ async function painelCalendario() {
   }).join('');
   app.innerHTML = `
     ${avisoDemo()}
-    ${calendarioVoltaParaAgenda ? `<a class="voltar" href="#/admin/agenda">${ic('voltar')}Agenda</a>` : `<a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>`}
+    ${calendarioVoltaParaAgenda ? `<a class="voltar" href="#/admin/agenda">${ic('voltar')}Agenda</a>` : `<a class="voltar" href="#/admin">${ic('voltar')}Início</a>`}
     <div class="topo-painel"><h1>Calendário</h1></div>
     <section class="card calendario-mes" aria-labelledby="calendario-titulo">
       <div class="seletor-ano">
@@ -1731,7 +1766,7 @@ async function painelDesenvolvedor() {
   const hora = estado.hora_servidor ? new Date(estado.hora_servidor).toLocaleString('pt-BR') : 'Indisponível na demonstração';
   const numero = (n) => n.toLocaleString('pt-BR');
   app.innerHTML = `
-    <div class="barra-area"><a class="voltar" href="#/admin">${ic('voltar')}Áreas</a></div>
+    <div class="barra-area"><a class="voltar" href="#/admin">${ic('voltar')}Início</a></div>
     <h1>Desenvolvedor</h1>
     ${grupo('Estado', linha('Versão', VERSAO_APP) + linha('Banco', MODO_DEMO ? 'Modo demonstração' : 'D1')
       + linha('Hora do servidor', hora))}
@@ -1911,7 +1946,7 @@ async function painelProposito() {
   const passadas = d.linhas.filter((e) => e.data < hojeISO()).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
   app.innerHTML = `
     ${avisoDemo()}
-    <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
+    <a class="voltar" href="#/admin">${ic('voltar')}Início</a>
     <div class="banner-evento proposito">
       <span class="tag">Comunidade · online · gratuito</span>
       <h1 style="margin-top:10px">${PROPOSITO.nome}</h1>
@@ -2035,7 +2070,7 @@ async function painelConsultoria() {
   const lista = await api('GET', 'admin/interesses');
   app.innerHTML = `
     ${avisoDemo()}
-    <a class="voltar" href="#/admin">${ic('voltar')}Áreas</a>
+    <a class="voltar" href="#/admin">${ic('voltar')}Início</a>
     <section class="hero">
       <div style="display:flex;justify-content:center;margin-bottom:12px">${seloArea('consultoria', true)}</div>
       <span class="tag ouro">Em breve</span>

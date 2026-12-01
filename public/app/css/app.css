@@ -545,3 +545,14 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
 .atalhos .item .corpo { font-size: 17px; }
 .lista .item:active { background: var(--preench); }
 .lista button.item-sair { justify-content: center; color: var(--vermelho); font-size: 17px; }
+
+/* Tela inicial: topo compacto (foto pequena ao lado da saudação) e o bloco "Esta semana". */
+.hero.hero-compacto { display: grid; grid-template-columns: 64px minmax(0, 1fr) 44px; align-items: center; gap: 14px; text-align: left; padding: 8px 0 0 5px; }
+.hero-compacto .avatar { width: 64px; height: 64px; margin: 0; font-size: 26px; box-shadow: 0 0 0 3px var(--fundo), 0 0 0 4.5px var(--ouro-forte); }
+.hero-compacto h1 { font-size: 26px; text-wrap: balance; }
+.hero-compacto p.bio { margin: 2px 0 0; max-width: none; text-wrap: balance; }
+.hero-compacto .tema { position: static; align-self: start; }
+.semana .item { color: inherit; text-decoration: none; }
+.semana .item .corpo strong { font-weight: 600; }
+.semana .item > .ic:first-child { color: var(--destaque); flex-basis: 44px; }
+.semana .tag { flex: none; }
