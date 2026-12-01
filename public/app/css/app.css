@@ -551,3 +551,17 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
 .semana .item .corpo strong { font-weight: 600; }
 .semana .item > .ic:first-child { color: var(--destaque); flex-basis: 44px; }
 .semana .tag { flex: none; }
+
+/* Tela do evento: quando e onde logo abaixo do título; participantes tocáveis; checklist recolhido. */
+.info-evento { display: grid; gap: 4px; margin: -6px 0 14px; color: var(--suave); font-size: 15px; }
+.info-evento p { display: flex; align-items: center; gap: 8px; margin: 0; }
+.info-evento .ic { color: var(--destaque); }
+.participantes button.corpo { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; min-height: 44px; }
+.participantes .item:has(button.corpo:active) { background: var(--preench); }
+.checklist > h2 { margin: 0; }
+.checklist > h2 .item { width: 100%; border: 0; background: none; font: 600 17px var(--sans); color: var(--texto); justify-content: space-between; cursor: pointer; text-align: left; }
+.checklist .seta.abre { transition: transform .2s ease; }
+.checklist.aberto .seta.abre { transform: rotate(90deg); }
+.checklist > h2 .item:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+.checklist-acoes { display: flex; justify-content: flex-end; margin: 10px 0 8px; }
+@media (prefers-reduced-motion: reduce) { .checklist .seta.abre { transition: none; } }

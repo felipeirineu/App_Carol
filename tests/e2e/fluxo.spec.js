@@ -313,6 +313,12 @@ test('checklist do evento: marcar, acrescentar e apagar itens', async ({ page })
   await expect(cartao.locator('.tag', { hasText: 'Checklist' })).toHaveText(`Checklist 3/${N}`);
   await cartao.getByRole('link', { name: 'Detalhes' }).click();
   await expect(page.getByRole('heading', { name: `Checklist · 3/${N}` })).toBeVisible();
+  // O checklist vem recolhido numa linha, abaixo das participantes.
+  const abrir = page.getByRole('button', { name: `Checklist · 3/${N}` });
+  await expect(abrir).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Brindes e lembrancinhas' })).toBeHidden();
+  await abrir.click();
+  await expect(abrir).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Brindes e lembrancinhas' }).click();
   await expect(page.getByRole('heading', { name: `Checklist · 4/${N}` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Brindes e lembrancinhas' })).toHaveAttribute('aria-pressed', 'true');
@@ -480,12 +486,15 @@ test('marcar item do checklist não rola a tela e vale para qualquer item', asyn
   await page.goto('/app/#/admin/evento/2');
   const titulo = page.getByRole('heading', { name: /^Checklist · / });
   await expect(titulo).toBeVisible();
+  await page.locator('#abrir-checklist').click();
   const itens = page.locator('[data-tarefa]');
   const total = await itens.count();
   expect(total).toBeGreaterThan(10);
   for (const n of [0, total - 1]) {
     const item = itens.nth(n);
-    await item.scrollIntoViewIfNeeded();
+    // centraliza o item (inteiro na tela) para o clique não precisar rolar; espera a rolagem suave parar
+    await item.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForFunction(() => new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 150); }));
     const antes = await page.evaluate(() => scrollY);
     await item.click();
     await expect(item).toHaveAttribute('aria-pressed', 'true');
@@ -494,6 +503,7 @@ test('marcar item do checklist não rola a tela e vale para qualquer item', asyn
   await expect(titulo).toHaveText(`Checklist · 2/${total}`);
   await page.reload();
   await expect(page.getByRole('heading', { name: `Checklist · 2/${total}` })).toBeVisible();
+  await page.locator('#abrir-checklist').click();
   await expect(page.locator('[data-tarefa]').first()).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -509,6 +519,26 @@ test('links do WhatsApp usam o endereço direto e preservam emojis', async ({ pa
   expect(convite).toBe(true);
 });
 
+test('tela do evento: quando e onde no topo, participantes antes do checklist e um só voltar', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
+  await page.goto('/app/#/admin/evento/1');
+  await expect(page.locator('.info-evento')).toContainText('09:00');
+  await expect(page.locator('.info-evento')).toContainText('Salão de Eventos (exemplo)');
+  const voltar = page.locator('a.voltar');
+  await expect(voltar).toHaveCount(1);
+  await expect(voltar).toHaveText('Agenda');
+  const ordem = await page.evaluate(() => {
+    const p = document.getElementById('participantes-titulo');
+    const c = document.getElementById('checklist');
+    return Boolean(p.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(ordem).toBe(true);
+  // Tocar na participante abre a ficha dela (agora é um botão de verdade).
+  await page.getByRole('button', { name: /Ana Paula \(exemplo\)/ }).click();
+  await expect(page.getByRole('heading', { name: 'Ana Paula (exemplo)' })).toBeVisible();
+});
+
 test('card Inscritas rola até Participantes sem trocar de tela', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await entrar(page);
@@ -516,8 +546,7 @@ test('card Inscritas rola até Participantes sem trocar de tela', async ({ page 
   const titulo = page.getByRole('heading', { name: 'Participantes' });
   await expect(titulo).toBeVisible();
   await page.getByRole('link', { name: /Inscritas/ }).click();
-  // sobe até o topo ou até onde a página deixar (lista curta no fim da página)
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  // As participantes vêm logo abaixo dos números: o toque só traz a lista para a tela.
   await expect(titulo).toBeInViewport();
   await expect(page).toHaveURL(/#\/admin\/evento\/2$/);
 });

@@ -10,7 +10,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v36';
+const VERSAO_APP = 'carol-v37';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -563,13 +563,13 @@ function avisoDemo() {
   return MODO_DEMO ? '<div class="aviso-demo"><span>Modo demonstração: os dados ficam só neste aparelho.</span><button id="reset-demo">Restaurar exemplos</button></div>' : '';
 }
 function ligarDemo() { $('#reset-demo')?.addEventListener('click', () => { resetDemo(); toast('Exemplos restaurados'); rotear(); }); }
-function moldura(ativa, titulo, conteudo, acao = '') {
+function moldura(ativa, titulo, conteudo, acao = '', voltar = { href: '#/admin', rotulo: 'Início' }) {
   app.classList.add('com-abas');
   const href = (k) => (k === 'inicio' ? (AREA ? `#/admin/area/${AREA}` : '#/admin') : `#/admin/${k}`);
   app.innerHTML = `
     ${avisoDemo()}
     <div class="barra-area">
-      <a class="voltar" href="#/admin">${ic('voltar')}Início</a>
+      <a class="voltar" href="${voltar.href}">${ic('voltar')}${esc(voltar.rotulo)}</a>
       ${AREA ? `<span class="chip-area ${AREAS[AREA].estilo}">${esc(AREAS[AREA].nome)}</span>` : ''}
     </div>
     <div class="topo-painel"><h1>${titulo}</h1>${acao}</div>
@@ -819,11 +819,16 @@ async function formEvento(e = {}) {
 
 // ----- detalhes de um evento: checklist e inscritas -----
 let editandoChecklist = false;
-function blocoChecklist(tarefas) {
+// Checklist recolhido numa linha; aberto ou fechado fica lembrado por evento enquanto o app está aberto.
+const checklistAberto = new Set();
+function blocoChecklist(tarefas, idEvento) {
   const feitas = tarefas.filter((t) => Number(t.feito) === 1).length;
-  return `<section class="secao">
-    <div class="secao-titulo"><h2>Checklist · ${feitas}/${tarefas.length}</h2>
-      <button class="btn mini sec" id="editar-checklist">${editandoChecklist ? 'Pronto' : 'Editar'}</button></div>
+  const aberto = editandoChecklist || checklistAberto.has(String(idEvento));
+  return `<section class="secao checklist${aberto ? ' aberto' : ''}" id="checklist">
+    <h2 class="lista"><button class="item" type="button" id="abrir-checklist" aria-expanded="${aberto}" aria-controls="checklist-corpo">
+      <span class="rotulo-checklist">Checklist · ${feitas}/${tarefas.length}</span>${ic('seta', 'seta abre')}</button></h2>
+    <div id="checklist-corpo"${aberto ? '' : ' hidden'}>
+    <div class="checklist-acoes"><button class="btn mini sec" id="editar-checklist">${editandoChecklist ? 'Pronto' : 'Editar'}</button></div>
     <div class="lista">
       ${tarefas.map((t) => `<div class="item tarefa${Number(t.feito) === 1 ? ' feita' : ''}">
         <button class="marcar" type="button" data-tarefa="${t.id}" aria-pressed="${Number(t.feito) === 1}">
@@ -837,9 +842,19 @@ function blocoChecklist(tarefas) {
         <button class="btn mini">${ic('mais')}Acrescentar</button>
       </form>` : ''}
     </div>
+    </div>
   </section>`;
 }
 function ligarChecklist(e, tarefas) {
+  // Abre e fecha no lugar, sem redesenhar a tela.
+  const abrir = $('#abrir-checklist');
+  abrir.onclick = () => {
+    const aberto = abrir.getAttribute('aria-expanded') !== 'true';
+    abrir.setAttribute('aria-expanded', String(aberto));
+    $('#checklist-corpo').hidden = !aberto;
+    $('#checklist').classList.toggle('aberto', aberto);
+    if (aberto) checklistAberto.add(String(e.id)); else checklistAberto.delete(String(e.id));
+  };
   $('#editar-checklist').onclick = () => { editandoChecklist = !editandoChecklist; rotear(); };
   app.querySelectorAll('[data-tarefa]').forEach((b) => {
     b.onclick = async () => {
@@ -851,7 +866,7 @@ function ligarChecklist(e, tarefas) {
         b.setAttribute('aria-pressed', String(feito === 1));
         $('.bolinha', b).innerHTML = feito === 1 ? ic('check', 'p') : '';
         const feitas = tarefas.filter((x) => Number(x.feito) === 1).length;
-        b.closest('.secao').querySelector('h2').textContent = `Checklist · ${feitas}/${tarefas.length}`;
+        $('#checklist .rotulo-checklist').textContent = `Checklist · ${feitas}/${tarefas.length}`;
       };
       const antes = Number(t.feito) === 1 ? 1 : 0;
       mostrar(1 - antes);
@@ -880,23 +895,29 @@ async function painelInscritas(id) {
   const comChecklist = tarefas.length || !SEM_CHECKLIST.includes(e.comunidade);
   const pagas = insc.filter((i) => i.status === 'pago');
   const etiqueta = { pago: 'ok', confirmado: 'ok', pendente: 'alerta', cancelado: 'cinza' };
+  const onde = e.local_nome ? esc(e.local_nome) : (e.link_online ? 'Online' : 'Local a confirmar');
   moldura('agenda', esc(e.titulo), `
-    <a class="voltar" href="#/admin/agenda" style="margin-top:-8px">${ic('voltar')}Agenda</a>
+    <div class="info-evento">
+      <p>${ic('calendario', 'p')}<span>${e.data === hojeISO() ? 'Hoje' : dataLonga(e.data)}${e.hora ? ` · ${esc(e.hora)}` : ''}</span></p>
+      <p>${ic('local', 'p')}<span>${onde}</span></p>
+    </div>
     <div class="stats">
       <a class="stat" href="#participantes-titulo" id="ir-participantes"><b>${insc.filter((i) => i.status !== 'cancelado').length}${e.vagas ? `<small class="pequeno suave">/${e.vagas}</small>` : ''}</b><span>Inscritas</span></a>
       <div class="stat ok"><b>${pagas.length}</b><span>Pagas · ${brl(pagas.reduce((s, i) => s + Number(i.valor || 0), 0))}</span></div>
     </div>
-    ${comChecklist ? blocoChecklist(tarefas) : ''}
     <section class="secao">
       <div class="secao-titulo"><h2 id="participantes-titulo">Participantes</h2><button class="btn mini" id="add-insc">${ic('mais')}Adicionar</button></div>
-      <div class="lista">${insc.length ? insc.map((i) => `
+      <div class="lista participantes">${insc.length ? insc.map((i) => `
         <div class="item">
-          <div class="corpo" data-insc="${i.id}"><strong>${esc(i.nome)}</strong>
-            <small><span class="tag ${etiqueta[i.status] || ''}">${esc(i.status)}</span> ${i.forma ? esc(i.forma) + ' · ' : ''}${brl(i.valor)}</small></div>
+          <button class="corpo" type="button" data-insc="${i.id}"><strong>${esc(i.nome)}</strong>
+            <small><span class="tag ${etiqueta[i.status] || ''}">${esc(i.status)}</span> ${i.forma ? esc(i.forma) + ' · ' : ''}${brl(i.valor)}</small></button>
           ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone, `Oi ${i.nome.split(' ')[0]}! Aqui é a Carol, sobre o ${e.titulo} 💛`)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}
+          ${ic('seta', 'seta')}
         </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o convite!</div>'}</div>
-    </section>`,
-  `<button class="btn mini" id="link-ev">${PARTE_PUBLICA ? `${ic('link')}Link` : `${ic('mensagem')}Convite`}</button>`);
+    </section>
+    ${comChecklist ? blocoChecklist(tarefas, e.id) : ''}`,
+  `<button class="btn mini" id="link-ev">${PARTE_PUBLICA ? `${ic('link')}Link` : `${ic('mensagem')}Convite`}</button>`,
+  { href: '#/admin/agenda', rotulo: 'Agenda' });
   // Card "Inscritas": rola até a lista (sem mudar o endereço, que o roteador usa para as telas).
   $('#ir-participantes').onclick = (ev) => {
     ev.preventDefault();
