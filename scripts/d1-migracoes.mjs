@@ -53,10 +53,18 @@ function principal() {
     }
     const { CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, D1_DATABASE_ID } = process.env;
     const banco = unstable_readConfig({ config: 'wrangler.toml' }).d1_databases.find(({ binding }) => binding === 'DB');
-    if (!/^[0-9a-f]{32}$/i.test(CLOUDFLARE_ACCOUNT_ID || '') || !CLOUDFLARE_API_TOKEN
-      || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(D1_DATABASE_ID || '')
-      || banco?.database_name !== 'app-carol' || banco.database_id !== D1_DATABASE_ID) {
-      throw new Error('Confira as variáveis do ambiente e o ID do banco app-carol do binding DB em wrangler.toml.');
+    // Diz qual item falta, sem nunca mostrar os valores.
+    const problemas = [
+      !CLOUDFLARE_API_TOKEN && 'D1_API_TOKEN (secret do ambiente d1-producao) está vazio',
+      !CLOUDFLARE_ACCOUNT_ID ? 'CLOUDFLARE_ACCOUNT_ID (variable do ambiente d1-producao) está vazio'
+        : !/^[0-9a-f]{32}$/i.test(CLOUDFLARE_ACCOUNT_ID) && 'CLOUDFLARE_ACCOUNT_ID não tem o formato de Account ID (32 letras e números)',
+      !D1_DATABASE_ID ? 'D1_DATABASE_ID (variable do ambiente d1-producao) está vazio'
+        : !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(D1_DATABASE_ID) && 'D1_DATABASE_ID não tem o formato de Database ID',
+      D1_DATABASE_ID && (banco?.database_name !== 'app-carol' || banco.database_id !== D1_DATABASE_ID)
+        && 'D1_DATABASE_ID é diferente do database_id do app-carol em wrangler.toml',
+    ].filter(Boolean);
+    if (problemas.length) {
+      throw new Error('Confira as variáveis do ambiente e o ID do banco app-carol do binding DB em wrangler.toml:\n- ' + problemas.join('\n- '));
     }
   } else if (ambiente !== '--local' || !pasta) {
     throw new Error('Informe --local seguido do diretório descartável.');
