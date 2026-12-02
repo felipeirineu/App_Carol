@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/site.css?v=carol-v43">
+  <link rel="stylesheet" href="/site.css?v=carol-v45">
   <script>
     // Tema escolhido no seletor (guardado só neste aparelho); sem escolha, segue o celular.
     try { const t = localStorage.getItem('site-tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* ok */ }
@@ -62,35 +62,35 @@
     <section class="secao" aria-labelledby="projetos-titulo">
       <h2 id="projetos-titulo">Projetos</h2>
       <div class="projetos">
-        <article class="projeto">
+        <article class="projeto" data-projeto="mais-perto-de-deus">
           <img src="/app/assets/mais-perto-de-deus.jpg" alt="" width="84" height="84" loading="lazy" decoding="async">
           <div>
             <h3>Mais perto de Deus</h3>
             <p data-provisorio>Cafés e encontros de mulheres, com palavra, louvor, testemunhos e comunhão.</p>
           </div>
         </article>
-        <article class="projeto">
+        <article class="projeto" data-projeto="prosperas">
           <img src="/app/assets/prosperas.jpg" alt="" width="84" height="84" loading="lazy" decoding="async">
           <div>
             <h3>Prósperas</h3>
             <p data-provisorio>Encontros especiais para mulheres que crescem com propósito, sabedoria e fé.</p>
           </div>
         </article>
-        <article class="projeto">
+        <article class="projeto" data-projeto="conexao">
           <img src="/app/assets/conexao.jpg" alt="" width="84" height="84" loading="lazy" decoding="async">
           <div>
             <h3>Conexão</h3>
             <p data-provisorio>Um projeto com encontros e tema próprios, para caminhar em unidade.</p>
           </div>
         </article>
-        <article class="projeto">
+        <article class="projeto" data-projeto="proposito">
           <img src="/app/assets/proposito.jpg" alt="" width="84" height="84" loading="lazy" decoding="async">
           <div>
             <h3>Mulheres de Propósito</h3>
             <p data-provisorio>Comunidade online e gratuita, com encontros às segundas-feiras.</p>
           </div>
         </article>
-        <article class="projeto">
+        <article class="projeto" data-projeto="consultoria">
           <img src="/app/assets/consultoria.jpg" alt="" width="84" height="84" loading="lazy" decoding="async">
           <div>
             <h3>Consultoria</h3>
@@ -118,6 +118,7 @@
 
   <script type="module">
     // Palavra do dia: a mesma lista do app (nenhuma leitura de banco).
+    import { ORDEM_PROJETOS } from '/agenda/config.js';
     import { ATRIBUICAO, palavraDoDia, TRADUCAO } from '/app/js/palavras.js';
     const p = palavraDoDia();
     document.getElementById('palavra-frase').textContent = p.frase;
@@ -136,6 +137,23 @@
       const convite = document.querySelector('.convite');
       convite.classList.add('no-topo');
       document.querySelector('.topo').after(convite);
+
+      const projetos = document.querySelector('#projetos-titulo').nextElementSibling;
+      for (const comunidade of ORDEM_PROJETOS) {
+        const cartao = [...projetos.children].find((item) => item.dataset.projeto === comunidade);
+        if (!cartao) continue;
+        projetos.append(cartao);
+        if (comunidade === 'consultoria') continue;
+        const titulo = cartao.querySelector('h3');
+        titulo.id = 'projeto-' + comunidade;
+        const link = document.createElement('a');
+        link.className = 'projeto-link';
+        link.href = '/agenda/?comunidade=' + encodeURIComponent(comunidade);
+        link.setAttribute('aria-labelledby', titulo.id);
+        link.append(...cartao.childNodes);
+        cartao.classList.add('projeto-com-link');
+        cartao.append(link);
+      }
     }).catch(() => {});
   </script>
 </body>

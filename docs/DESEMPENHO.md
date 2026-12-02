@@ -50,9 +50,13 @@ A importação usa `POST admin/contatos/importar`, com até 200 contatos por cha
 410 linhas lidas. A prévia usa os contatos já carregados na tela. Cada gravação usa uma instrução
 atômica com consulta pelo índice de telefone normalizado e proteção contra reenvio.
 
-A agenda pública lista até 100 eventos publicados nos próximos 90 dias. A consulta usa o índice
-`idx_eventos_agenda_publica`, com orçamento de 110 linhas e cache HTTP de 60 segundos. O detalhe
-busca pelo slug único com orçamento de 10 linhas. Na inscrição, a validação ocorre antes do acesso
+A agenda pública lista até 100 eventos publicados nos próximos 90 dias, com o nome do local.
+Usa `idx_eventos_agenda_publica` na lista geral e `idx_eventos_agenda_comunidade` na lista filtrada.
+O orçamento é de 210 linhas (eventos e locais), com cache HTTP de 60 segundos. O detalhe busca
+pelo slug único com orçamento de 10 linhas, acrescido de até uma leitura por vaga ocupada
+quando há limite. A contagem usa as duas faixas de status do índice `idx_inscricoes_evento` e
+para ao atingir a capacidade. Eventos passados e eventos sem limite não consultam inscrições.
+Na inscrição, a validação ocorre antes do acesso
 ao D1, exceto pelo binding já configurado. O orçamento de escrita é de até 100 linhas mais duas
 leituras indexadas das inscrições do próprio evento para conferir vagas. Os contadores de tentativas
 são consultados por chave, com remoção limitada a 20 entradas antigas por inscrição autorizada.

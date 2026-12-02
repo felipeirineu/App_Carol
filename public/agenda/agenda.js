@@ -1,12 +1,17 @@
-import { api, areas, dataEvento, esc, ligarCopiaPix, listaEncontros, moeda, opcoesPagamento } from './componentes.js';
+import { api, areas, dataSemHora, esc, ligarCopiaPix, listaEncontros, opcoesPagamento, valorEvento } from './componentes.js';
 import { guardarLink, iniciarPwa, linkPessoal } from './links.js';
 
 const conteudo = document.querySelector('#agenda-conteudo');
 const cabecalho = document.querySelector('#agenda-cabecalho');
 const voltar = document.querySelector('#agenda-voltar');
-const slug = new URLSearchParams(location.search).get('evento');
+const busca = new URLSearchParams(location.search);
+const slug = busca.get('evento');
+const comunidadePedida = busca.get('comunidade');
+const comunidade = Object.hasOwn(areas, comunidadePedida) ? comunidadePedida : null;
+const voltaAgenda = '/agenda/' + (comunidade ? '?comunidade=' + encodeURIComponent(comunidade) : '');
+
 function mostrarLista(eventos) {
-  conteudo.innerHTML = listaEncontros(eventos);
+  conteudo.innerHTML = listaEncontros(eventos, comunidade);
   conteudo.hidden = false;
 }
 
@@ -29,18 +34,33 @@ function mostrarPagamento(box, pagamento, caminho) {
   ligarCopiaPix(box, pagamento);
 }
 
+function mostrarEsgotadas(box, focar = false) {
+  box.innerHTML = '<h2>Inscrição</h2><p class="agenda-vagas" role="status" tabindex="-1">Vagas esgotadas</p>'
+    + '<button class="btn" type="button" disabled>Quero participar</button>';
+  if (focar) box.querySelector('[role=status]').focus();
+}
+
 async function montarInscricao(box, evento, sitekey) {
+  if (evento.vagas_restantes === 0) {
+    mostrarEsgotadas(box);
+    return;
+  }
+  const vagas = evento.vagas_restantes === 1 ? '<p class="agenda-vagas">Resta 1 vaga</p>'
+    : evento.vagas_restantes > 1 ? `<p class="agenda-vagas">Restam ${Number(evento.vagas_restantes)} vagas</p>` : '';
   if (!sitekey || !evento.inscricao_aberta) {
-    box.innerHTML = '<h2>Inscrição</h2><p>As inscrições estão fechadas.</p>';
+    box.innerHTML = `<h2>Inscrição</h2>${vagas}<p>As inscrições estão fechadas.</p>`;
     return;
   }
   box.innerHTML = `<h2>Inscrição</h2>
+    ${vagas}
     <form class="agenda-form">
       <label>Seu nome<input name="nome" required maxlength="120" autocomplete="name"></label>
       <label>WhatsApp<input name="telefone" required type="tel" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="(DDD) 99999-9999"></label>
       <label class="agenda-consentimento"><input name="consentimento" type="checkbox" required>
         <span>Li e concordo com a <a href="/privacidade/" target="_blank" rel="noopener">política de privacidade</a></span>
       </label>
+      <p class="agenda-orientacao">${Number(evento.valor) > 0
+        ? 'A Carol confirma sua vaga depois do pagamento' : 'Sua vaga fica reservada'}.</p>
       <div id="agenda-turnstile"></div>
       <button class="btn" disabled>Quero participar</button>
       <p id="agenda-status" role="status"></p>
@@ -52,6 +72,7 @@ async function montarInscricao(box, evento, sitekey) {
   let token = '';
   let enviando = false;
   let inscrito = false;
+  let esgotado = false;
   let widget;
   status.textContent = DICA;
   const definirToken = (novo) => {
@@ -96,9 +117,13 @@ async function montarInscricao(box, evento, sitekey) {
         mostrarPagamento(box, pagamento, caminho);
       }
     } catch (erro) {
-      status.textContent = erro.message;
+      if (erro.status === 409) {
+        esgotado = true;
+        try { window.turnstile.remove(widget); }
+        finally { mostrarEsgotadas(box, true); }
+      } else status.textContent = erro.message;
     } finally {
-      if (!inscrito) {
+      if (!inscrito && !esgotado) {
         enviando = false;
         definirToken('');
         window.turnstile.reset(widget);
@@ -108,18 +133,19 @@ async function montarInscricao(box, evento, sitekey) {
 }
 
 async function mostrarEvento(evento, sitekey) {
-  voltar.href = '/agenda/';
+  voltar.href = voltaAgenda;
   voltar.textContent = '← Agenda';
   document.title = evento.titulo + ' · Agenda';
   cabecalho.classList.add('agenda-titulo');
-  cabecalho.innerHTML = `<div><p class="rotulo">${esc(areas[evento.comunidade] || 'Encontro')}</p>
-    <h1>${esc(evento.titulo)}</h1><p class="lema">${esc(dataEvento(evento))}</p></div>`;
   const local = [evento.local_nome, evento.local_endereco, evento.local_cidade].filter(Boolean).join(' · ');
-  conteudo.innerHTML = `<div class="agenda-cartao">
-    ${evento.descricao ? `<p class="agenda-descricao">${esc(evento.descricao)}</p>` : ''}
-    ${local ? `<p>${esc(local)}</p>` : ''}
-    <p><strong>${Number(evento.valor) > 0 ? moeda(evento.valor) : 'Gratuito'}</strong></p>
-  </div><section class="agenda-cartao" id="agenda-inscricao"></section>`;
+  cabecalho.innerHTML = `<div><p class="rotulo">${esc(areas[evento.comunidade] || 'Encontro')}</p>
+    <h1>${esc(evento.titulo)}</h1>
+    <p class="agenda-dados"><time datetime="${esc(evento.data)}">${esc(dataSemHora(evento.data))}</time>
+      <span>${esc(evento.hora || 'Horário a confirmar')}</span><span>${esc(local || 'Local a confirmar')}</span>
+      <strong>${valorEvento(evento)}</strong></p>
+  </div>`;
+  conteudo.innerHTML = `${evento.descricao ? `<div class="agenda-cartao"><p class="agenda-descricao">${esc(evento.descricao)}</p></div>` : ''}
+    <section class="agenda-cartao" id="agenda-inscricao"></section>`;
   conteudo.hidden = false;
   await montarInscricao(conteudo.querySelector('#agenda-inscricao'), evento, sitekey);
 }
@@ -141,10 +167,21 @@ async function iniciar() {
   cabecalho.querySelector('.acoes').hidden = true;
   try {
     if (slug) await mostrarEvento(await api('eventos/' + encodeURIComponent(slug)), configuracao.sitekey);
-    else mostrarLista(await api('eventos'));
+    else {
+      if (comunidade) {
+        document.title = areas[comunidade] + ' · Agenda';
+        cabecalho.querySelector('h1').textContent = areas[comunidade];
+        cabecalho.querySelector('.lema').textContent = comunidade === 'proposito'
+          ? 'Mulheres de Propósito é uma comunidade gratuita, com encontros online às segundas-feiras.'
+          : 'Veja os próximos encontros deste projeto.';
+        voltar.href = '/agenda/';
+        voltar.textContent = '← Toda a agenda';
+      }
+      mostrarLista(await api('eventos' + (comunidade ? '?comunidade=' + encodeURIComponent(comunidade) : '')));
+    }
   } catch (erro) {
     if (slug) {
-      voltar.href = '/agenda/';
+      voltar.href = voltaAgenda;
       voltar.textContent = '← Agenda';
     }
     conteudo.textContent = erro.message;

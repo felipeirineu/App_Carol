@@ -1,18 +1,14 @@
-export const areas = {
-  'mais-perto-de-deus': 'Mais perto de Deus',
-  prosperas: 'Prósperas',
-  conexao: 'Conexão',
-  proposito: 'Mulheres de Propósito',
-  consultoria: 'Consultoria',
-};
+import { NOMES_PROJETOS as areas, MOSTRAR_VALOR_NA_LISTA } from './config.js';
+
+export { areas };
 
 export const esc = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const moeda = (valor) => Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-export const dataEvento = (evento) => {
-  const data = new Date(evento.data + 'T12:00:00').toLocaleDateString('pt-BR', { dateStyle: 'long' });
-  return evento.hora ? data + ' às ' + evento.hora : data;
-};
+export const dataSemHora = (data, dateStyle = 'long') =>
+  new Date(data + 'T12:00:00').toLocaleDateString('pt-BR', { dateStyle });
+export const dataEvento = (evento) => dataSemHora(evento.data) + (evento.hora ? ' às ' + evento.hora : '');
+export const valorEvento = (evento) => Number(evento.valor) > 0 ? moeda(evento.valor) : 'Gratuito';
 
 export async function api(caminho, dados, pessoal, metodo = dados ? 'POST' : 'GET') {
   let resposta;
@@ -31,13 +27,16 @@ export async function api(caminho, dados, pessoal, metodo = dados ? 'POST' : 'GE
   return json;
 }
 
-export function listaEncontros(eventos) {
-  return `<h2>Próximos encontros</h2>${eventos.length ? `<div class="projetos">${eventos.map((e) => `
-    <article class="agenda-cartao">
-      <p class="rotulo">${esc(areas[e.comunidade] || 'Encontro')}</p>
-      <h3><a href="/agenda/?evento=${encodeURIComponent(e.slug)}">${esc(e.titulo)}</a></h3>
-      <p>${esc(dataEvento(e))}</p>
-      <p>${Number(e.valor) > 0 ? moeda(e.valor) : 'Gratuito'}</p>
+export function listaEncontros(eventos, comunidade) {
+  const filtro = comunidade ? '&amp;comunidade=' + encodeURIComponent(comunidade) : '';
+  return `<h2>Próximos encontros</h2>${eventos.length ? `<div class="agenda-lista">${eventos.map((e, i) => `
+    <article class="agenda-cartao agenda-encontro">
+      <a href="/agenda/?evento=${encodeURIComponent(e.slug)}${filtro}" aria-labelledby="encontro-${i}">
+        <p class="agenda-destaques"><time datetime="${esc(e.data)}">${esc(dataSemHora(e.data, 'medium'))}</time>
+          ${MOSTRAR_VALOR_NA_LISTA ? `<strong>${valorEvento(e)}</strong>` : ''}</p>
+        <h3 id="encontro-${i}">${esc(e.titulo)}</h3>
+        <p class="agenda-local-hora">${[e.local_nome, e.hora].filter(Boolean).map(esc).join(' · ') || 'Local e horário a confirmar'}</p>
+      </a>
     </article>`).join('')}</div>` : '<p>Ainda não há encontros publicados para as próximas datas.</p>'}`;
 }
 

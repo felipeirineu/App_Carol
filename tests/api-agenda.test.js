@@ -330,12 +330,64 @@ test('exporta fotos em base64 e links por inscricao_id, sem credenciais de push'
     pessoas.map(({ id: pessoa }) => ({ inscricao_id: pessoa, token_hash: 'hash-exemplo-' + pessoa })));
 });
 
+test('filtra no D1 antes do limite, inclui locais e preserva a cota com 100 locais distintos', async () => {
+  await env.DB.batch([
+    env.DB.prepare(`WITH RECURSIVE numeros(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM numeros WHERE n < 120)
+        INSERT INTO locais(nome) SELECT 'Local de filtro (exemplo) ' || n FROM numeros`),
+    env.DB.prepare(`INSERT INTO eventos(slug,titulo,comunidade,data,hora,local_id,publicado)
+      SELECT 'filtro-' || id, 'Encontro de filtro (exemplo)', 'prosperas', date('now','+8 days'), '13:00', id, 1
+        FROM locais WHERE nome LIKE 'Local de filtro (exemplo)%'`),
+  ]);
+  const filtrada = await publica('eventos?comunidade=prosperas');
+  assert.equal(filtrada.status, 200);
+  dentroDoOrcamento(filtrada, 210);
+  const eventos = await filtrada.json();
+  assert.equal(eventos.length, 100);
+  assert.ok(eventos.every((e) => e.comunidade === 'prosperas' && e.local_nome.startsWith('Local de filtro')));
+  assert.equal(new Set(eventos.map((e) => e.local_nome)).size, 100);
+  assert.equal((await publica('eventos?comunidade=desconhecida')).status, 400);
+  const desativada = await publica('eventos?comunidade=prosperas', { config: { ...env, AGENDA_PUBLICA: 'false' } });
+  assert.equal(desativada.status, 503);
+  dentroDoOrcamento(desativada, 0);
+});
+
+test('conta vagas por evento, pula canceladas e para na capacidade', async () => {
+  const { id } = await criarEvento('vagas-restantes', { vagas: 6 });
+  const { id: ilimitado } = await criarEvento('sem-limite');
+  const { id: passado } = await criarEvento('vagas-passado', { dias: -5, vagas: 6 });
+  const popular = (evento, status, n) => env.DB.prepare(`WITH RECURSIVE numeros(n) AS (
+    VALUES (1) UNION ALL SELECT n + 1 FROM numeros WHERE n < ?
+  ) INSERT INTO inscricoes(evento_id,nome,status) SELECT ?, 'Pessoa (exemplo)', ? FROM numeros`).bind(n, evento, status);
+  await env.DB.batch([
+    popular(id, 'cancelado', 250), popular(id, 'pago', 1),
+    popular(ilimitado, 'pendente', 400), popular(passado, 'pendente', 400),
+  ]);
+  const detalhe = await publica('eventos/vagas-restantes');
+  assert.equal(detalhe.status, 200);
+  dentroDoOrcamento(detalhe, 11);
+  const dados = await detalhe.json();
+  assert.equal(dados.vagas_restantes, 5);
+  assert.ok(!Object.hasOwn(dados, 'id') && !Object.hasOwn(dados, 'inscricoes'));
+
+  await env.DB.batch([popular(id, 'confirmado', 100), popular(id, 'pendente', 100)]);
+  const esgotado = await publica('eventos/vagas-restantes');
+  dentroDoOrcamento(esgotado, 16);
+  assert.equal((await esgotado.json()).vagas_restantes, 0);
+
+  for (const slug of ['sem-limite', 'vagas-passado']) {
+    const resposta = await publica('eventos/' + slug);
+    assert.equal(resposta.status, 200);
+    dentroDoOrcamento(resposta, 10);
+    assert.equal((await resposta.json()).vagas_restantes, null);
+  }
+});
+
 test('a cópia básica continua disponível antes de registrar a migração da participante', async () => {
   const { token } = await (await chamar('login', { dados: { senha: env.DEV_SENHA } })).json();
   // Este D1 descartável não será usado por outros testes depois desta simulação.
   await env.DB.batch([
     ...['push_participantes', 'evento_fotos', 'inscricao_links'].map((t) => env.DB.prepare('DROP TABLE ' + t)),
-    env.DB.prepare("DELETE FROM d1_migrations WHERE name = '0002_area_participante.sql'"),
+    env.DB.prepare("DELETE FROM d1_migrations WHERE name IN ('0002_area_participante.sql', '0003_agenda_comunidade.sql')"),
   ]);
   const consultar = (sufixo = '') => chamar('dev/copia' + sufixo, { token });
   const { ultima_migracao, tabelas } = await (await consultar()).json();

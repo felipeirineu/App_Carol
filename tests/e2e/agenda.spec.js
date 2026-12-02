@@ -14,7 +14,7 @@ for (const colorScheme of ['light', 'dark']) {
     const evento = {
       slug: 'encontro-teste', titulo: 'Encontro de teste (exemplo)', comunidade: 'proposito',
       data: '2030-04-15', hora: '20:00', valor: 60, descricao: 'Descrição do encontro (exemplo).',
-      local_nome: 'Espaço de teste (exemplo)', inscricao_aberta: 1,
+      local_nome: 'Espaço de teste (exemplo)', inscricao_aberta: 1, vagas_restantes: 5,
     };
     const modulosApp = [];
     const inscricoes = [];
@@ -58,9 +58,23 @@ for (const colorScheme of ['light', 'dark']) {
     await page.goto('/agenda/');
     await expect(page.getByRole('heading', { name: 'Próximos encontros' })).toBeVisible();
     await expect(page.locator('body')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(18, 13, 15)' : 'rgb(248, 241, 242)');
-    await page.getByRole('link', { name: evento.titulo }).click();
-    await expect(page.getByRole('heading', { name: evento.titulo })).toBeVisible();
-    await expect(page.getByText(evento.local_nome)).toBeVisible();
+    const cartao = page.locator('.agenda-encontro');
+    const link = cartao.getByRole('link', { name: evento.titulo });
+    await expect(link.locator('.agenda-destaques time')).toHaveAttribute('datetime', evento.data);
+    await expect(link.locator('.agenda-destaques strong')).toHaveText(/R\$\s*60,00/);
+    await expect(link.locator('.agenda-local-hora')).toHaveText(evento.local_nome + ' · 20:00');
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await link.click({ position: { x: 6, y: 6 } });
+    const tituloEvento = page.getByRole('heading', { name: evento.titulo });
+    await expect(tituloEvento).toBeVisible();
+    const dadosEvento = tituloEvento.locator('xpath=following-sibling::*[1]');
+    await expect(dadosEvento).toHaveClass('agenda-dados');
+    await expect(dadosEvento.locator('time')).toHaveAttribute('datetime', evento.data);
+    await expect(dadosEvento).toContainText(evento.local_nome);
+    await expect(dadosEvento).toContainText('20:00');
+    await expect(dadosEvento).toContainText(/R\$\s*60,00/);
+    await expect(page.getByText('Restam 5 vagas')).toBeVisible();
+    await expect(page.getByText('A Carol confirma sua vaga depois do pagamento.')).toBeVisible();
     await page.getByLabel('Seu nome').fill('Participante de teste (exemplo)');
     await page.getByLabel('WhatsApp').fill('(00) 90000-0010');
     await page.getByRole('button', { name: 'Quero participar' }).click();
@@ -227,4 +241,89 @@ test('agenda instalada pede permissão só ao ativar e revoga lembretes pelo lin
   await expect(ativar).toBeVisible();
   expect(await page.evaluate(() => window.pedidosDePermissao)).toBe(1);
   expect(pedidos).toEqual([['POST', 'https://web.push.apple.com/Teste'], ['DELETE', 'https://web.push.apple.com/Teste']]);
+});
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`eventos gratuitos explicam a reserva e desabilitam a inscrição ao esgotar (${colorScheme})`, async ({ page }) => {
+    const evento = { slug: 'encontro-gratuito', titulo: 'Encontro gratuito (exemplo)', comunidade: 'prosperas',
+      data: '2030-04-15', valor: 0, inscricao_aberta: 1, vagas_restantes: 1 };
+    let inscricoes = 0;
+    let desafios = 0;
+    await page.emulateMedia({ colorScheme });
+    await page.addInitScript(() => {
+      if (navigator.serviceWorker) navigator.serviceWorker.register = async () => null;
+    });
+    await page.route('**/api/public/agenda', (rota) => rota.fulfill({ json: { ativa: true, sitekey: 'sitekey-de-teste' } }));
+    await page.route('**/api/public/eventos/' + evento.slug, (rota) => rota.fulfill({ json: evento }));
+    await page.route('**/api/public/inscricoes', (rota) => {
+      inscricoes++;
+      return rota.fulfill({ status: 409, json: { erro: 'As vagas deste evento esgotaram.' } });
+    });
+    await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', (rota) => {
+      desafios++;
+      return rota.fulfill({ contentType: 'application/javascript', body: `window.turnstile = {
+        render(_, opcoes) { opcoes.callback('token-de-teste'); return 'widget'; }, remove() {}
+      };` });
+    });
+    await page.goto('/agenda/?evento=' + evento.slug);
+    const botao = page.getByRole('button', { name: 'Quero participar' });
+    await expect(page.getByText('Resta 1 vaga')).toBeVisible();
+    await expect(page.getByText('Sua vaga fica reservada.')).toBeVisible();
+    await page.getByLabel('Seu nome').fill('Participante (exemplo)');
+    await page.getByLabel('WhatsApp').fill('(00) 90000-0010');
+    await page.getByRole('checkbox', { name: /Li e concordo/ }).check();
+    await botao.click();
+    await expect(page.getByText('Vagas esgotadas')).toBeFocused();
+    await expect(botao).toBeDisabled();
+    expect(inscricoes).toBe(1);
+
+    evento.vagas_restantes = 0;
+    await page.reload();
+    await expect(page.getByText('Vagas esgotadas')).toBeVisible();
+    await expect(botao).toBeDisabled();
+    await expect(page.getByLabel('Seu nome')).toHaveCount(0);
+    expect(desafios).toBe(1);
+  });
+}
+
+test('landing vincula projetos às listas filtradas e ao encontro online apenas com agenda ativa', async ({ page }) => {
+  let ativa = false;
+  let filtro;
+  await page.addInitScript(() => {
+    if (navigator.serviceWorker) navigator.serviceWorker.register = async () => null;
+  });
+  await page.route('**/api/public/agenda', (rota) => rota.fulfill({ json: { ativa, sitekey: null } }));
+  await page.route(/\/api\/public\/eventos\?comunidade=/, (rota) => {
+    filtro = new URL(rota.request().url()).searchParams.get('comunidade');
+    return rota.fulfill({ json: filtro === 'prosperas' ? [{
+      slug: 'encontro-filtrado', titulo: 'Evento filtrado (exemplo)', comunidade: 'prosperas',
+      data: '2030-04-15', valor: 0,
+    }] : [] });
+  });
+  const foiLida = () => page.waitForResponse((r) => new URL(r.url()).pathname === '/api/public/agenda');
+  await Promise.all([foiLida(), page.goto('/')]);
+  await expect(page.locator('[data-projeto] a')).toHaveCount(0);
+  ativa = true;
+  await Promise.all([foiLida(), page.reload()]);
+  const rotas = ['mais-perto-de-deus', 'prosperas', 'conexao', 'proposito'];
+  for (const projeto of rotas) {
+    const link = page.locator(`[data-projeto="${projeto}"]`).getByRole('link');
+    await expect(link).toHaveAttribute('href', '/agenda/?comunidade=' + projeto);
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(page.locator('[data-projeto="consultoria"]')).toContainText('Em breve');
+  await expect(page.locator('[data-projeto="consultoria"] a')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Prósperas' }).click({ position: { x: 6, y: 6 } });
+  await expect(page.getByRole('heading', { name: 'Prósperas', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Evento filtrado (exemplo)' }))
+    .toHaveAttribute('href', '/agenda/?evento=encontro-filtrado&comunidade=prosperas');
+  expect(filtro).toBe('prosperas');
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Mulheres de Propósito' }).click();
+  await expect(page.getByRole('heading', { name: 'Mulheres de Propósito', exact: true })).toBeVisible();
+  await expect(page.getByText('Mulheres de Propósito é uma comunidade gratuita, com encontros online às segundas-feiras.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Próximos encontros' })).toBeVisible();
+  expect(filtro).toBe('proposito');
 });

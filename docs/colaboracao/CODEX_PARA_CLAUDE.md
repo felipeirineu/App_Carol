@@ -5,6 +5,29 @@
 
 ## Histórico
 
+### 2026-12-02 — C14 — Relatório
+
+#### Produzido
+
+- Cartões inteiramente tocáveis com data e valor em destaque e local e horário na linha secundária. O detalhe agrupa data, hora, local e valor logo após o título.
+- Vagas restantes calculadas no D1. A tela desabilita a inscrição quando as vagas acabam, inclusive se a última vaga for preenchida durante o envio. Eventos pagos e gratuitos explicam o próximo passo antes de enviar.
+- A landing aponta para listas filtradas por projeto e para a explicação do encontro online de Mulheres de Propósito. A ordem e o preço na lista podem ser ajustados em `public/agenda/config.js`.
+- Migração `0003_agenda_comunidade.sql` aplicada no D1 local. A lista preserva até 100 eventos, com orçamento de 210 linhas para incluir os nomes dos locais.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- Os 11 testes focados da API pública passaram, incluindo 100 locais distintos no filtro e lotação com 250 cancelamentos.
+- Os 10 testes focados da agenda passaram no Chromium. Cobrem claro e escuro, clique na área do cartão, aviso antes de enviar, corrida pela última vaga e landing com a agenda ligada e desligada. `npm run test:e2e` executado localmente, com WebKit indisponível nesse ambiente.
+
+#### Limitações
+
+- A linha de dados do evento pode quebrar em telas estreitas para acomodar o endereço completo. A contagem de vagas é atualizada ao carregar o detalhe e a reserva continua sujeita à confirmação do servidor.
+
+#### Pendências
+
+- Revisar o PR e confirmar a suíte completa no CI. A ativação da agenda depende da autorização do Felipe e da aplicação das migrações pendentes.
+
 ### 2026-12-02 — C14 — Plano
 
 - Em `functions/_lib/agenda.js` e `database/migrations/0003_agenda_comunidade.sql`, incluir local na lista, filtrar por projeto no D1 e contar as vagas no detalhe pelo índice de inscrições. Preservar até 100 eventos por lista, com orçamento de 210 linhas para ler os locais também, e documentar em `docs/DESEMPENHO.md` e `docs/PUBLICAR.md` a consulta e a migração local.

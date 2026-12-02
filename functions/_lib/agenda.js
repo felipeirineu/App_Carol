@@ -1,3 +1,4 @@
+import { NOMES_PROJETOS } from '../../public/agenda/config.js';
 import { hojeAgenda as hoje, novoLink, participantePublico } from './participante.js';
 import { normalizarTelefone } from '../../public/app/js/contatos-importacao.js';
 import { telefoneImportacao } from './telefone.js';
@@ -24,21 +25,43 @@ export async function agendaPublica(env, request, [recurso, slug, ...resto], cor
 
   const db = env.DB;
   if (request.method === 'GET' && recurso === 'eventos') {
-    if (!slug) {
-      const { results } = await db.prepare("SELECT slug, comunidade, titulo, data, hora, valor FROM eventos " +
-        "WHERE publicado = 1 AND data BETWEEN " + hoje + " AND date('now','-3 hours','+90 days') ORDER BY data, hora LIMIT 100").all();
-      return json(results, 200, 'public, max-age=60, s-maxage=60');
-    }
-    const evento = await db.prepare(`SELECT e.slug, e.comunidade, e.titulo, e.descricao, e.data, e.hora, e.valor,
-      l.nome AS local_nome, l.endereco AS local_endereco, l.cidade AS local_cidade, e.data >= ${hoje} AS inscricao_aberta
-      FROM eventos e LEFT JOIN locais l ON l.id = e.local_id WHERE e.slug = ? AND e.publicado = 1`).bind(slug).first();
-    return evento ? json(evento) : eventoAusente();
+    if (slug) return detalheEvento(db, slug);
+    const comunidade = new URL(request.url).searchParams.get('comunidade');
+    if (comunidade !== null && !Object.hasOwn(NOMES_PROJETOS, comunidade)) return erro('Projeto não encontrado.');
+    const lista = db.prepare(`SELECT e.slug, e.comunidade, e.titulo, e.data, e.hora, e.valor, l.nome AS local_nome
+      FROM eventos e LEFT JOIN locais l ON l.id = e.local_id
+      WHERE e.publicado = 1 ${comunidade === null ? '' : 'AND e.comunidade = ?'}
+        AND e.data BETWEEN ${hoje} AND date('now','-3 hours','+90 days')
+      ORDER BY e.data, e.hora LIMIT 100`);
+    const { results } = await (comunidade === null ? lista.all() : lista.bind(comunidade).all());
+    return json(results, 200, 'public, max-age=60, s-maxage=60');
   }
   if (request.method === 'POST' && recurso === 'inscricoes' && !slug) {
     if (!sitekey) return erro('As inscrições ainda não estão abertas.', 503);
     return inscrever(env, request, corpo);
   }
   return erro('Rota não encontrada.', 404);
+}
+
+async function detalheEvento(db, slug) {
+  const evento = await db.prepare(`SELECT e.id, e.slug, e.comunidade, e.titulo, e.descricao, e.data, e.hora, e.valor, e.vagas,
+    l.nome AS local_nome, l.endereco AS local_endereco, l.cidade AS local_cidade, e.data >= ${hoje} AS inscricao_aberta
+    FROM eventos e LEFT JOIN locais l ON l.id = e.local_id WHERE e.slug = ? AND e.publicado = 1`).bind(slug).first();
+  if (!evento) return eventoAusente();
+  const { id, vagas, ...dados } = evento;
+  let vagas_restantes = null;
+  if (vagas > 0 && dados.inscricao_aberta) {
+    const capacidade = Math.min(Math.ceil(vagas), Number.MAX_SAFE_INTEGER);
+    // As duas faixas do índice pulam canceladas. A contagem para quando chega à capacidade.
+    const { ocupadas } = await db.prepare(`SELECT COUNT(*) AS ocupadas FROM (
+      SELECT 1 FROM inscricoes WHERE evento_id = ? AND status < 'cancelado'
+      UNION ALL
+      SELECT 1 FROM inscricoes WHERE evento_id = ? AND status > 'cancelado'
+      LIMIT ?
+    )`).bind(id, id, capacidade).first();
+    vagas_restantes = capacidade - ocupadas;
+  }
+  return json({ ...dados, vagas_restantes });
 }
 
 async function validarTurnstile(segredo, request, token, ip) {

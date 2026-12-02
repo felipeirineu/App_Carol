@@ -186,7 +186,7 @@ seguem o fluxo normal do app.
 A ativação em produção depende da autorização explícita do Felipe. Enquanto isso, `/agenda/` mostra "Em breve"
 e o servidor recusa inscrições. O app em `/app/` não é afetado.
 
-1. A agenda usa a migração inicial (`0001_inicial.sql`). Antes de ligar o recurso, aplique também `0002_area_participante.sql` pelo fluxo **Migrações D1**, com autorização.
+1. A agenda usa a migração inicial (`0001_inicial.sql`). Antes de ligar o recurso, aplique também `0002_area_participante.sql` e `0003_agenda_comunidade.sql` pelo fluxo **Migrações D1**, com autorização.
 2. No painel da Cloudflare, abra **Turnstile → Add widget** (Adicionar), modo **Managed**, com os domínios
    `carolinevessani.com.br` e `app-carol.pages.dev`. Ele mostra uma **Site Key** (pública) e uma **Secret Key** (segredo).
 3. No projeto **app-carol** → **Settings → Variables and Secrets**, em **Production**, adicione um **Secret**
@@ -195,6 +195,9 @@ e o servidor recusa inscrições. O app em `/app/` não é afetado.
    `"true"` e publica. As variáveis comuns ficam no `wrangler.toml` porque, com esse arquivo no projeto,
    a Cloudflare não usa as variáveis comuns do painel (os segredos continuam no painel).
 5. Confira um evento publicado em `/agenda/`, faça uma inscrição de teste e veja a política em `/privacidade/`.
+
+A ordem dos cartões da landing com a agenda ativa e a exibição do preço na lista podem ser
+ajustadas em `public/agenda/config.js`. O preço segue visível no detalhe do evento.
 
 A inscrição exige consentimento e Turnstile. Cada hora UTC permite até 10 tentativas verificadas
 por IP e 3 por telefone, em toda a agenda. Pix e Hotmart aparecem depois da inscrição, quando
