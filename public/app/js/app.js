@@ -1,6 +1,6 @@
 import { prepararFotoEvento } from './fotos-evento.js';
 import { apagarTodosRascunhos, contarRascunhos, ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
-import { PROPOSITO } from './proposito-config.js';
+import { PROPOSITO, proximasSegundas } from './proposito-config.js';
 import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
   normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v47';
+const VERSAO_APP = 'carol-v48';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -2040,15 +2040,7 @@ function mostrarAtribuicao() {
 
 // ----- Comunidade Mulheres de Propósito: segundas, online e gratuita -----
 const frequenciaTexto = () => (PROPOSITO.intervaloDias === 14 ? 'Segunda sim, segunda não' : 'Toda segunda');
-function proximosEncontros(n) {
-  const d = new Date(); d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); // hoje, se for segunda
-  if (PROPOSITO.intervaloDias === 14 && PROPOSITO.referencia) {
-    const semanas = Math.round((d - new Date(`${PROPOSITO.referencia}T12:00:00`)) / 604800000);
-    if (semanas % 2) d.setDate(d.getDate() + 7);
-  }
-  return Array.from({ length: n }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + PROPOSITO.intervaloDias * i); return isoLocal(x); });
-}
+function proximosEncontros(n) { return proximasSegundas(n); }
 // Lista: eventos da janela (com o número de presenças já contado no servidor).
 // Dia: só as presenças daquela segunda e, para marcar, a lista de contatos.
 async function dadosProposito(data = null) {

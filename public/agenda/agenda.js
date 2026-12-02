@@ -1,5 +1,6 @@
 import { api, areas, dataSemHora, esc, ligarConvite, ligarCopiaPix, listaEncontros, opcoesPagamento, valorEvento } from './componentes.js';
 import { guardarLink, iniciarPwa, inscricaoNoEvento, linkPessoal } from './links.js';
+import { ehDiaDeEncontro, PROPOSITO, proximasSegundas } from '../app/js/proposito-config.js';
 
 const conteudo = document.querySelector('#agenda-conteudo');
 const cabecalho = document.querySelector('#agenda-cabecalho');
@@ -10,9 +11,42 @@ const comunidadePedida = busca.get('comunidade');
 const comunidade = Object.hasOwn(areas, comunidadePedida) ? comunidadePedida : null;
 const voltaAgenda = '/agenda/' + (comunidade ? '?comunidade=' + encodeURIComponent(comunidade) : '');
 
+// Mulheres de Propósito não é cadastrado como evento: as próximas segundas são calculadas pela mesma regra do app.
+const INSTAGRAM = 'https://www.instagram.com/maispertodedeus.mulheres/';
+const segundaProposito = (data) => ({ slug: 'proposito-' + data, comunidade: 'proposito', titulo: PROPOSITO.nome,
+  data, hora: PROPOSITO.hora, valor: 0, local_nome: 'Online' });
+
 function mostrarLista(eventos) {
-  conteudo.innerHTML = listaEncontros(eventos, comunidade);
+  const segundas = comunidade === 'proposito' ? 6 : comunidade ? 0 : 2;
+  const todos = [...eventos, ...proximasSegundas(segundas).map(segundaProposito)]
+    .sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+  conteudo.innerHTML = listaEncontros(todos, comunidade);
   conteudo.hidden = false;
+}
+
+function mostrarProposito(data) {
+  const evento = segundaProposito(data);
+  voltar.href = voltaAgenda;
+  voltar.textContent = '← Agenda';
+  document.title = PROPOSITO.nome + ' · Agenda';
+  cabecalho.classList.add('agenda-titulo');
+  cabecalho.innerHTML = `<div><p class="rotulo">${esc(areas.proposito)}</p>
+    <h1>${esc(PROPOSITO.nome)}</h1>
+    <p class="agenda-dados"><time datetime="${esc(data)}">${esc(dataSemHora(data))}</time>
+      <span>${esc(PROPOSITO.hora)}</span><span>Online</span><strong>Gratuito</strong></p>
+  </div>`;
+  const grupo = PROPOSITO.grupoWhatsapp;
+  conteudo.innerHTML = `<div class="agenda-cartao"><p class="agenda-descricao">Comunidade online e gratuita, com encontros às segundas-feiras às ${esc(PROPOSITO.hora.replace(':00', 'h'))}. O link da reunião é enviado no grupo do WhatsApp.</p></div>
+    <section class="agenda-cartao"><h2>Como participar</h2>
+      <div class="agenda-acoes-inscrita">
+        ${grupo ? `<a class="btn" href="${esc(grupo)}" target="_blank" rel="noopener noreferrer">Entrar no grupo do WhatsApp</a>`
+          : `<a class="btn" href="${INSTAGRAM}" target="_blank" rel="noopener noreferrer">Pedir o grupo pelo Instagram</a>`}
+        <button class="btn sec" type="button" id="convidar">Convidar alguém</button>
+      </div>
+      <p id="convite-status" role="status"></p>
+    </section>`;
+  conteudo.hidden = false;
+  ligarConvite(conteudo.querySelector('#convidar'), evento, conteudo.querySelector('#convite-status'));
 }
 
 function carregarTurnstile() {
@@ -179,7 +213,9 @@ async function iniciar() {
   cabecalho.querySelector('.lema').textContent = 'Encontre uma data e participe dos próximos encontros.';
   cabecalho.querySelector('.acoes').hidden = true;
   try {
-    if (slug) await mostrarEvento(await api('eventos/' + encodeURIComponent(slug)), configuracao.sitekey);
+    const dataProposito = /^proposito-(\d{4}-\d{2}-\d{2})$/.exec(slug || '')?.[1];
+    if (dataProposito && ehDiaDeEncontro(dataProposito)) mostrarProposito(dataProposito);
+    else if (slug) await mostrarEvento(await api('eventos/' + encodeURIComponent(slug)), configuracao.sitekey);
     else {
       if (comunidade) {
         document.title = areas[comunidade] + ' · Agenda';

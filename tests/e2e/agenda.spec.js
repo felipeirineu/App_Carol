@@ -32,7 +32,9 @@ for (const colorScheme of ['light', 'dark']) {
     });
     await page.route('**/api/public/fotos/*', (rota) => rota.fulfill({ path: 'public/app/assets/conexao.jpg' }));
     page.on('request', (req) => {
-      if (new URL(req.url()).pathname.startsWith('/app/js/')) modulosApp.push(req.url());
+      // A agenda não baixa o app; só a configuração do Mulheres de Propósito, que é compartilhada.
+      const caminho = new URL(req.url()).pathname;
+      if (caminho.startsWith('/app/js/') && caminho !== '/app/js/proposito-config.js') modulosApp.push(req.url());
     });
     await page.route('**/api/public/agenda', (rota) => rota.fulfill({ json: { ativa: true, sitekey: 'sitekey-de-teste' } }));
     await page.route('**/api/public/eventos', (rota) => rota.fulfill({ json: [evento] }));
@@ -322,7 +324,7 @@ test('landing vincula projetos às listas filtradas e ao encontro online apenas 
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Mulheres de Propósito' }).click();
-  await expect(page.getByRole('heading', { name: 'Mulheres de Propósito', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mulheres de Propósito', exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText('Mulheres de Propósito é uma comunidade gratuita, com encontros online às segundas-feiras.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Próximos encontros' })).toBeVisible();
   expect(filtro).toBe('proposito');
@@ -369,4 +371,26 @@ test('já inscrita: aviso no evento, Minhas inscrições enxuta e cancelamento p
   await page.getByRole('button', { name: /Toque de novo para confirmar/ }).click();
   await expect(page.getByRole('heading', { name: 'Inscrição cancelada' })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('carol-minhas-inscricoes')))).toEqual([]);
+});
+
+test('Mulheres de Propósito aparece na agenda pelas próximas segundas, sem evento cadastrado', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
+  await page.route('**/api/public/agenda', (r) => r.fulfill({ json: { ativa: true, sitekey: 'sitekey-de-teste' } }));
+  await page.route('**/api/public/eventos*', (r) => r.fulfill({ json: [] }));
+  await page.goto('/agenda/?comunidade=proposito');
+  const cartoes = page.locator('.agenda-encontro');
+  await expect(cartoes).toHaveCount(6);
+  await expect(cartoes.first()).toContainText('Mulheres de Propósito');
+  await expect(cartoes.first()).toContainText('Gratuito');
+  await expect(cartoes.first().locator('time')).toHaveAttribute('datetime', '2026-12-07');
+  await cartoes.first().locator('a').click();
+  await expect(page.getByRole('heading', { name: 'Mulheres de Propósito', level: 1 })).toBeVisible();
+  await expect(page.locator('.agenda-dados')).toContainText('Online');
+  await expect(page.getByRole('link', { name: /grupo/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Convidar alguém' })).toBeVisible();
+
+  await page.goto('/agenda/');
+  await expect(page.locator('.agenda-encontro', { hasText: 'Mulheres de Propósito' })).toHaveCount(2);
+  await page.goto('/agenda/?evento=proposito-2026-12-08'); // terça: não é dia de encontro
+  await expect(page.getByRole('heading', { name: 'Mulheres de Propósito', level: 1 })).toHaveCount(0);
 });
