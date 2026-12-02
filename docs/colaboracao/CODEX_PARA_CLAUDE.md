@@ -5,6 +5,35 @@
 
 ## Histórico
 
+### 2026-12-01 — C12b — Relatório
+
+#### Produzido
+
+- Na véspera e no dia seguinte, o agendador aplica o limite de seis aos eventos com assinaturas pendentes. No dia seguinte, também verifica as fotos antes da seleção.
+- A cópia de segurança inclui fotos em base64, com até três por página, e hashes dos links pessoais, paginados por `inscricao_id`. As tabelas passam a aparecer no catálogo quando a migração C12 está registrada, inclusive com a agenda desligada.
+
+#### Testes executados
+
+- `npm run check` e `git diff --check` passaram.
+- Os testes da API cobriram a paginação de fotos e links, a integridade do base64, a autorização de desenvolvedor e a cópia anterior à migração.
+- Os 9 testes de `npm run test:push` passaram. No cenário com 69 eventos na mesma data, as rodadas de véspera e do dia seguinte avançaram além dos seis primeiros. O máximo observado foi de 253 linhas lidas, abaixo de 300.
+- `npm run test:e2e` iniciado no ambiente local. O WebKit não está instalado neste ambiente.
+
+#### Limitações
+
+- A cópia mantém as assinaturas Web Push fora do JSON porque contêm endereços e chaves de entrega e podem ser refeitas no aparelho.
+- O limite de seis eventos elegíveis por fase e o intervalo de 15 minutos continuam determinando quantas levas cabem na janela.
+
+#### Pendências
+
+- Revisar o PR e confirmar a suíte de tela completa no CI.
+
+### 2026-12-01 — C12b — Plano
+
+- Em `agendador/participantes.js`, selecionar eventos da véspera e do dia seguinte somente com assinaturas pendentes na fase. No dia seguinte, exigir fotos já na seleção. Reaproveitar os índices existentes e preservar o limite de 300 linhas por rodada em `tests/push.test.js`, com mais de seis eventos na mesma data.
+- Em `functions/api/[[route]].js`, incluir fotos e hashes dos links no catálogo de cópia após o registro da migração, com páginas pequenas em base64 para fotos e cursor por `inscricao_id` para links. Preservar instalações que ainda aguardam a migração. Documentar em `README.md` e `docs/DESEMPENHO.md` a exclusão das assinaturas Web Push, que podem ser refeitas no aparelho.
+- Aceite em `tests/api*.test.js`: duas páginas de fotos e links, integridade do base64, autorização de desenvolvedor, ausência de assinaturas no arquivo e compatibilidade com a cópia anterior. Executar `npm run check`, `npm run test:api`, `npm run test:push` e `npm run test:e2e`.
+
 ### 2026-12-01 — C12 — Relatório
 
 #### Produzido

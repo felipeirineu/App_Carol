@@ -241,3 +241,44 @@ test('a rodada de participantes continua da última leva dentro do orçamento', 
   for (const rodada of [primeira, segunda]) assert.ok(rodada.leituras <= 300, 'Linhas lidas: ' + rodada.leituras);
   console.log('D1 local, participantes: ' + primeira.leituras + ' e ' + segunda.leituras + ' linhas');
 });
+
+test('a véspera e o dia seguinte avançam além dos seis primeiros eventos', async () => {
+  await env.DB.batch([
+    env.DB.prepare(`WITH RECURSIVE numeros(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM numeros WHERE n < 60)
+      INSERT INTO eventos (slug, titulo, comunidade, data, hora, publicado)
+      SELECT 'vazio-' || n, 'Sem assinaturas (exemplo)', 'conexao', '2026-12-01', '07:00', 1 FROM numeros`),
+    ...Array.from({ length: 9 }, (_, i) => stmt(`INSERT INTO eventos(slug,titulo,comunidade,data,hora,publicado)
+      VALUES (?, 'Evento (exemplo)', 'conexao', '2026-12-01', ?, 1)`, 'aviso-' + i, '08:0' + i)),
+  ]);
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO inscricoes(evento_id,nome)
+      SELECT id,'Pessoa (exemplo)' FROM eventos WHERE slug LIKE 'aviso-%'`),
+    env.DB.prepare("INSERT INTO inscricao_links SELECT id, 'teste-' || id FROM inscricoes"),
+    stmt(`INSERT INTO push_participantes(inscricao_id,evento_id,endpoint,p256dh,auth,criado_em)
+      SELECT i.id,i.evento_id,? || e.slug,?,?,?
+      FROM inscricoes i JOIN eventos e ON e.id = i.evento_id`, assinatura.endpoint + '/',
+    assinatura.keys.p256dh, assinatura.keys.auth, instante.getTime() - 86_400_000),
+    env.DB.prepare(`INSERT INTO evento_fotos(evento_id,momento,ordem,tipo,dados)
+      SELECT id,'depois',1,'image/jpeg',X'FFD8FFD9' FROM eventos WHERE slug LIKE 'aviso-%' AND slug != 'aviso-0'`),
+  ]);
+
+  const config = { ...env, AGENDA_PUBLICA: 'true' };
+  for (const [base, total] of [['2026-11-30T12:', 9], ['2026-12-02T13:', 8]]) {
+    const enviados = new Set();
+    const enviar = async (url) => {
+      assert.ok(!enviados.has(url), 'duplicado: ' + url);
+      enviados.add(url);
+      return new Response(null, { status: 201 });
+    };
+    const leituras = [];
+    for (const [minutos, esperados] of [['01', 6], ['16', total - 6], ['31', 0]]) {
+      const rodada = await processarParticipantes(config, new Date(base + minutos + ':00Z'), enviar);
+      assert.equal(rodada.enviados, esperados);
+      assert.ok(rodada.leituras <= 300, 'Linhas lidas: ' + rodada.leituras);
+      leituras.push(rodada.leituras);
+    }
+    assert.equal(enviados.size, total);
+    assert.equal(enviados.has(assinatura.endpoint + '/aviso-0'), total === 9);
+    console.log('D1 local, eventos na mesma data: ' + leituras.join(', '));
+  }
+});

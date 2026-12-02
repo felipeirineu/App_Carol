@@ -96,6 +96,9 @@ com valor distinto de `ADMIN_SENHA`. A configuração no ambiente real exige aut
 Na área Desenvolvedor, **Baixar cópia de segurança** gera um JSON com os registros das tabelas do app e a última
 migração registrada. O arquivo pode conter dados pessoais. Guarde-o em local protegido. A exportação lê
 uma página de cada vez, então alterações feitas durante a cópia podem aparecer parcialmente no arquivo.
+Após registrar a migração da área da participante, a cópia inclui os hashes dos links pessoais e
+as fotos do evento em base64. As assinaturas Web Push da participante ficam fora da cópia porque
+contêm endereços e chaves de entrega. A participante pode reativar os lembretes no aparelho.
 
 ## Importar contatos
 
