@@ -44,7 +44,7 @@ before(async () => {
 
   const dev = executarWrangler([
     'pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', '0', '--persist-to', pasta,
-    '--binding', `ADMIN_SENHA=${senha}`, `TOKEN_SEGREDO=${segredo}`, `DEV_SENHA=${senhaDev}`,
+    '--binding', 'AGENDA_PUBLICA=false', `ADMIN_SENHA=${senha}`, `TOKEN_SEGREDO=${segredo}`, `DEV_SENHA=${senhaDev}`,
   ]);
   servidor = dev.processo;
   servidorFechado = dev.fechado;
@@ -192,7 +192,7 @@ async function verificarRegistro(tabela, esperado) {
   for (const [campo, valor] of Object.entries(esperado)) assert.equal(encontrado[campo], valor);
 }
 
-test('mantém a agenda desligada por padrão e exige evento para listar inscritas', async () => {
+test('com AGENDA_PUBLICA=false a agenda fica desligada e listar inscritas exige evento', async () => {
   assert.deepEqual(await api('GET', '/public/agenda', 200), { ativa: false, sitekey: null });
   await api('GET', '/public/eventos', 503);
   await api('POST', '/public/inscricoes', 503, {});

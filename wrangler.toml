@@ -13,12 +13,12 @@ migrations_dir = "database/migrations"
 #   npx wrangler pages secret put ADMIN_SENHA   -> senha do painel da Carol
 #   npx wrangler pages secret put TOKEN_SEGREDO -> texto aleatório longo para assinar o login
 
-# Agenda pública (/agenda). Desligada até o Felipe autorizar.
+# Agenda pública (/agenda). Ligada pelo Felipe em 02/12/2026 (migrações 0002 e 0003 aplicadas, Turnstile criado).
 # Para ligar: AGENDA_PUBLICA = "true" e a site key do Turnstile (é pública) abaixo; o segredo
 # TURNSTILE_SEGREDO fica no painel da Cloudflare (Settings → Variables and Secrets → Secret).
 [vars]
-AGENDA_PUBLICA = "false"
-TURNSTILE_SITEKEY = ""
+AGENDA_PUBLICA = "true"
+TURNSTILE_SITEKEY = "0x4AAAAAAGc1X7F25PdMQlgG"
 
 # Web Push do app instalado. Ative só após a autorização e a configuração do agendador.
 PUSH_ATIVO = "false"
