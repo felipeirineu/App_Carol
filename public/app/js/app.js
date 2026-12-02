@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v44';
+const VERSAO_APP = 'carol-v45';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -104,7 +104,7 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400);
 }
-async function copiar(texto, msg = 'Copiado!') {
+async function copiar(texto, msg = 'Copiado') {
   try { await navigator.clipboard.writeText(texto); } catch (e) {
     const ta = document.createElement('textarea'); ta.value = texto; document.body.append(ta); ta.select();
     document.execCommand('copy'); ta.remove();
@@ -483,7 +483,7 @@ function mostrarPagamento(p, e) {
       ${!p.pix_chave && !p.link_hotmart ? '<p class="suave">A Carol vai te chamar no WhatsApp com as informações de pagamento.</p>' : ''}
       ${p.pix_chave ? '<p class="suave pequeno">Depois do Pix, envie o comprovante para a Carol. Ela confirma sua vaga.</p>' : ''}`}
   `;
-  $('#copiar-pix')?.addEventListener('click', () => copiar(p.pix_chave, 'Chave Pix copiada!'));
+  $('#copiar-pix')?.addEventListener('click', () => copiar(p.pix_chave, 'Chave Pix copiada'));
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
@@ -515,8 +515,8 @@ function telaConsultoria() {
   };
 }
 
-function telaNaoEncontrada(msg = 'Página não encontrada.') {
-  app.innerHTML = `<a class="voltar" href="#/">← Início</a><div class="card vazio"><h3>Ops!</h3><p>${esc(msg)}</p></div>`;
+function telaNaoEncontrada(msg = 'Esta tela não existe ou foi apagada') {
+  app.innerHTML = `<a class="voltar" href="#/">← Início</a><div class="card vazio"><h3>Página não encontrada</h3><p>${esc(msg)}</p></div>`;
 }
 
 // ================= presente: "Parabéns, você ganhou o app" =================
@@ -705,7 +705,7 @@ async function painelAgenda() {
   const passados = eventos.filter((e) => e.data < hojeISO()).reverse();
   moldura('agenda', 'Agenda', `
     <h2 class="so-leitor">Próximos</h2>
-    <div class="pilha">${futuros.length ? futuros.map(cartaoEventoAdmin).join('') : '<div class="card vazio">Nenhum evento marcado. Que tal criar o próximo café? ☕</div>'}</div>
+    <div class="pilha">${futuros.length ? futuros.map(cartaoEventoAdmin).join('') : '<div class="card vazio">Nenhum evento marcado<br><span class="pequeno suave">Toque em + para criar o próximo</span></div>'}</div>
     ${passados.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
       <div class="pilha">${passados.map(cartaoEventoAdmin).join('')}</div></section>` : ''}
     ${verAntigos ? (() => {
@@ -729,7 +729,7 @@ function textoConvite(e) {
 async function compartilhar(e) {
   const texto = textoConvite(e);
   if (navigator.share) { try { await navigator.share({ title: e.titulo, text: texto }); return; } catch (err) { if (err.name === 'AbortError') return; } }
-  copiar(texto, 'Convite copiado!');
+  copiar(texto, 'Convite copiado');
 }
 function gerarLink(e) {
   if (!PARTE_PUBLICA) return gerarConvite(e);
@@ -747,8 +747,8 @@ function gerarLink(e) {
       ${navigator.share ? '<button class="btn sec bloco" id="share">Compartilhar (Instagram, etc.)</button>' : ''}
       <a class="btn sec bloco" href="#/e/${e.slug}" data-fechar>Ver página do evento</a>
     </div>`, (s) => {
-    $('#copiar-link', s).onclick = () => copiar(url, 'Link copiado!');
-    $('#copiar-convite', s).onclick = () => copiar(textoConvite(e), 'Convite copiado!');
+    $('#copiar-link', s).onclick = () => copiar(url, 'Link copiado');
+    $('#copiar-convite', s).onclick = () => copiar(textoConvite(e), 'Convite copiado');
     $('#share', s)?.addEventListener('click', () => compartilhar(e));
   });
 }
@@ -764,7 +764,7 @@ function gerarConvite(e) {
       <button class="btn sec bloco" id="copiar-convite">Copiar convite</button>
       ${navigator.share ? '<button class="btn sec bloco" id="share">Compartilhar</button>' : ''}
     </div>`, (s) => {
-    $('#copiar-convite', s).onclick = () => copiar(texto, 'Convite copiado!');
+    $('#copiar-convite', s).onclick = () => copiar(texto, 'Convite copiado');
     $('#share', s)?.addEventListener('click', () => compartilhar(e));
   });
 }
@@ -824,7 +824,7 @@ async function formEvento(e = {}) {
         local_id: d.local_id ? Number(d.local_id) : null, publicado: d.publicado ? 1 : 0 };
       try {
         const salvo = await rascunho.enviar(() => novo ? api('POST', 'admin/eventos', dados) : api('PUT', `admin/eventos/${e.id}`, dados));
-        fecharSheet(); toast(novo ? 'Evento criado!' : 'Evento salvo');
+        fecharSheet(); toast(novo ? 'Evento criado' : 'Evento salvo');
         await rotear();
         if (novo) gerarLink({ ...salvo, ...dados, slug: salvo.slug, local_nome: locais.find((l) => l.id == dados.local_id)?.nome });
       } catch (err) { toast(err.message); }
@@ -934,7 +934,7 @@ async function painelInscritas(id) {
             <small><span class="tag ${etiqueta[i.status] || ''}">${esc(i.status)}</span> ${i.forma ? esc(i.forma) + ' · ' : ''}${brl(i.valor)}</small></button>
           ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone, `Oi ${i.nome.split(' ')[0]}! Aqui é a Carol, sobre o ${e.titulo} 💛`)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}
           ${ic('seta', 'seta')}
-        </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o convite!</div>'}</div>
+        </div>`).join('') : '<div class="vazio">Ninguém inscrita ainda<br><span class="pequeno">Toque em Convite para chamar as participantes</span></div>'}</div>
     </section>
     ${agendaAtiva ? '<section class="secao"><button class="btn sec bloco" id="fotos-inscricao">Fotos da inscrição</button></section>' : ''}
     ${comChecklist ? blocoChecklist(tarefas, e.id) : ''}`,
@@ -1009,7 +1009,7 @@ async function enviarLinkDaInscricao(i) {
   abrirSheet(`<h2>Link da inscrição</h2><div class="pilha">
     <a class="btn bloco" href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
     <button class="btn sec bloco" type="button" id="copiar-link-inscricao">Copiar link</button>
-  </div>`, (s) => { $('#copiar-link-inscricao', s).onclick = () => copiar(link, 'Link copiado!'); });
+  </div>`, (s) => { $('#copiar-link-inscricao', s).onclick = () => copiar(link, 'Link copiado'); });
 }
 
 async function fotosDaInscricao(e) {
@@ -1499,7 +1499,7 @@ function formLancamento(l = {}, eventos = []) {
       const dados = { ...d, valor: Number(String(d.valor).replace(',', '.')) || 0, evento_id: d.evento_id ? Number(d.evento_id) : null };
       try {
         await rascunho.enviar(() => novo ? api('POST', 'admin/lancamentos', dados) : api('PUT', `admin/lancamentos/${l.id}`, dados));
-        fecharSheet(); toast('Lançado!'); rotear();
+        fecharSheet(); toast('Lançado'); rotear();
       } catch (err) { toast(err.message); }
     };
     $('#apagar', s)?.addEventListener('click', async () => {
@@ -2027,7 +2027,7 @@ function mostrarPalavra() {
       </div>
       <button class="link-discreto" id="sobre-traducao" type="button">Sobre a tradução</button>
     </div>`, (s) => {
-    $('#copiar-palavra', s).onclick = () => copiar(textoPalavra(p), 'Palavra copiada!');
+    $('#copiar-palavra', s).onclick = () => copiar(textoPalavra(p), 'Palavra copiada');
     $('#sobre-traducao', s).onclick = mostrarAtribuicao;
   });
 }
@@ -2103,7 +2103,7 @@ async function painelProposito() {
     ${passadas.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
       <div class="lista">${passadas.map((e) => itemSegunda(e.data, e, Number(e.inscritas || 0))).join('')}</div></section>` : ''}`;
   ligarDemo();
-  $('#copiar-link')?.addEventListener('click', () => copiar(d.linkPadrao, 'Link copiado!'));
+  $('#copiar-link')?.addEventListener('click', () => copiar(d.linkPadrao, 'Link copiado'));
   $('#alterar-link').onclick = () => abrirSheet(`
     <h2>Link da reunião</h2>
     <p class="suave" style="margin-bottom:12px">Vale para esta e para as próximas segundas.</p>
@@ -2176,7 +2176,7 @@ async function painelPropositoDia(data) {
   };
   desenhar();
   $('#busca').oninput = (ev) => desenhar(ev.target.value);
-  $('#copiar-lembrete').onclick = () => copiar(lembrete, 'Lembrete copiado!');
+  $('#copiar-lembrete').onclick = () => copiar(lembrete, 'Lembrete copiado');
   const f = $('#f-tema');
   f.onsubmit = async (ev) => {
     ev.preventDefault();

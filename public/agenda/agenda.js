@@ -163,7 +163,7 @@ async function iniciar() {
   minhas.href = '/agenda/minha/';
   minhas.textContent = 'Minhas inscrições';
   voltar.after(minhas);
-  cabecalho.querySelector('.lema').textContent = 'Encontre uma data e participe dos próximos encontros.';
+  cabecalho.querySelector('.lema').textContent = 'Encontre uma data e participe dos próximos encontros';
   cabecalho.querySelector('.acoes').hidden = true;
   try {
     if (slug) await mostrarEvento(await api('eventos/' + encodeURIComponent(slug)), configuracao.sitekey);
