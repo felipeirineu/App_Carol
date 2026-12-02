@@ -180,8 +180,6 @@ a { color: var(--vinho); }
   .projetos .projeto:first-child h3 { font-size: 22px; }
 }
 
-/* Agenda ligada: o convite sobe para logo abaixo do topo (antes da Palavra do dia). */
-.convite.no-topo { margin-top: 32px; }
 
 /* Rodapé: texto e link (que agora tem 44 px de altura) na mesma linha visual. */
 .rodape { align-items: center; }

@@ -121,7 +121,7 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
-test('landing: convite sobe para o topo só com a agenda ligada', async ({ page }) => {
+test('landing: convite Próximos encontros fica no fim, com a agenda ligada ou não', async ({ page }) => {
   for (const ativa of [false, true]) {
     await page.route('**/api/public/agenda', (r) => r.fulfill({ json: { ativa, sitekey: null } }));
     await page.goto('/');
@@ -130,8 +130,8 @@ test('landing: convite sobe para o topo só com a agenda ligada', async ({ page 
       const ordem = [...document.querySelectorAll('main > *')].map((el) => el.className.split(' ').at(-1));
       return ordem.findIndex((c) => c === 'convite' || c === 'no-topo') < ordem.indexOf('palavra');
     });
-    if (ativa) await expect.poll(conviteAntes).toBe(true);
-    else { await page.waitForLoadState('networkidle'); expect(await conviteAntes()).toBe(false); }
+    await page.waitForLoadState('networkidle');
+    expect(await conviteAntes()).toBe(false);
     await page.unroute('**/api/public/agenda');
   }
 });
