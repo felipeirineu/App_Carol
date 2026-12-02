@@ -1,4 +1,4 @@
-import { api, dataEvento, esc, ligarCopiaPix, linkPagamento, listaEncontros, opcoesPagamento } from '../componentes.js';
+import { api, dataEvento, esc, ligarConvite, ligarCopiaPix, linkPagamento, listaEncontros, opcoesPagamento } from '../componentes.js';
 import { esquecerLink, guardarLink, iniciarPwa, linkPessoal, linksGuardados } from '../links.js';
 
 const box = document.querySelector('#minha-inscricao');
@@ -25,6 +25,12 @@ function detalhe(e) {
     ${!confirmado ? opcoesPagamento(e) : ''}
     <p id="agenda-status" role="status"></p>
   </article>
+  <section class="agenda-cartao agenda-acoes-inscrita">
+    <button class="btn sec" type="button" id="convidar">Convidar alguém</button>
+    <a class="btn sec" href="/agenda/?evento=${encodeURIComponent(e.slug)}">Inscrever outra pessoa</a>
+    ${e.pode_cancelar ? '<button class="btn-texto perigo" type="button" id="cancelar">Cancelar minha inscrição</button>' : ''}
+    <p id="acoes-status" role="status"></p>
+  </section>
   ${e.fotos?.length ? `<section class="agenda-cartao"><h2>${rotuloFotos}</h2><div class="agenda-fotos">
     ${e.fotos.map(({ id }, indice) => `<a href="${esc(instagram)}" target="_blank" rel="noopener noreferrer"
       aria-label="${rotuloFotos} · foto ${indice + 1} no Instagram"><img src="/api/public/fotos/${Number(id)}" loading="lazy" alt=""></a>`).join('')}
@@ -35,16 +41,44 @@ function detalhe(e) {
 async function mostrarDetalhe(token, atual) {
   const e = await api('minha', null, token);
   if (atual !== pedido) return;
-  guardarLink(token, e.id);
+  guardarLink(token, e.id, e.slug);
   history.replaceState(null, '', '/agenda/minha/#inscricao-' + Number(e.id));
   titulo.textContent = 'Minha inscrição';
   box.innerHTML = `<p>Olá, ${esc(e.primeiro_nome)}.</p>${detalhe(e)}`;
   ligarCopiaPix(box, e);
+  const avisoAcoes = box.querySelector('#acoes-status');
+  ligarConvite(box.querySelector('#convidar'), e, avisoAcoes);
+  const cancelar = box.querySelector('#cancelar');
+  if (cancelar) {
+    // Dois toques: o primeiro pede confirmação, o segundo cancela.
+    cancelar.onclick = async () => {
+      if (!cancelar.dataset.confirmar) {
+        cancelar.dataset.confirmar = '1';
+        cancelar.textContent = 'Toque de novo para confirmar o cancelamento';
+        return;
+      }
+      cancelar.disabled = true;
+      try {
+        await api('minha/cancelar', {}, token);
+        esquecerLink(token);
+        titulo.textContent = 'Inscrição cancelada';
+        box.innerHTML = `<p>Sua inscrição em <strong>${esc(e.titulo)}</strong> foi cancelada.</p>
+          <p>Se mudar de ideia, é só se inscrever de novo pela agenda.</p>
+          <a class="btn sec" href="/agenda/">Ver a agenda</a>`;
+      } catch (erro) {
+        avisoAcoes.textContent = erro.message;
+        cancelar.disabled = false;
+      }
+    };
+  }
   if (e.push) ligarPush(e, token, box.querySelector('#minha-push'));
 }
 
+// Colar o link só serve dentro do app da agenda instalado: no iPhone, o link aberto pelo WhatsApp vai para o
+// Safari, e não para o app. No navegador, tocar no link já abre a inscrição.
 function abrirFormulario() {
   const form = box.querySelector('form');
+  if (!form) return;
   form.onsubmit = (event) => {
     event.preventDefault();
     const token = linkPessoal(new FormData(form).get('link'));
@@ -54,54 +88,45 @@ function abrirFormulario() {
 }
 
 async function mostrarLista(atual) {
-  const guardadas = linksGuardados();
-  const limite = 10;
-  let deslocamento = 0;
+  const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const guardadas = linksGuardados().slice(0, 20);
   titulo.textContent = 'Minhas inscrições';
-  box.innerHTML = `<div id="inscricoes-guardadas" class="agenda-conteudo"></div>
-    <button class="btn sec" id="mais-inscricoes" type="button" hidden>Ver mais inscrições</button>
-    <form class="agenda-cartao agenda-form">
-      <label>Abrir um link pessoal<input name="link" type="url" required autocomplete="off"></label>
-      <button class="btn sec" type="submit">Abrir inscrição</button>
-      <p role="status"></p>
-    </form>`;
+  box.innerHTML = `<div id="inscricoes-guardadas" class="agenda-lista"></div>
+    ${instalado ? `<details class="agenda-colar"><summary>Tem o link de uma inscrição? Abra aqui</summary>
+      <form class="agenda-form"><label>Link da inscrição<input name="link" type="url" required autocomplete="off"></label>
+      <button class="btn sec" type="submit">Abrir inscrição</button><p role="status"></p></form></details>` : ''}`;
   abrirFormulario();
   const lista = box.querySelector('#inscricoes-guardadas');
-  const mais = box.querySelector('#mais-inscricoes');
-  const carregar = async () => {
-    mais.disabled = true;
-    const itens = guardadas.slice(deslocamento, deslocamento + limite);
-    const resultados = await Promise.all(itens.map(async ({ token }) => {
-      try {
-        return { token, dados: await api('minha', null, token) };
-      } catch (erro) {
-        if (erro.status === 404) esquecerLink(token);
-        return { erro };
-      }
-    }));
-    if (atual !== pedido) return;
-    deslocamento += itens.length;
-    for (const { token, dados, erro } of resultados) {
-      if (erro) {
-        if (erro.status !== 404) {
-          const aviso = document.createElement('p');
-          aviso.textContent = erro.message;
-          lista.append(aviso);
-        }
-        continue;
-      }
-      const cartao = document.createElement('article');
-      cartao.className = 'agenda-cartao';
-      cartao.innerHTML = `<h2><a href="#inscricao-${Number(dados.id)}">${esc(dados.titulo)}</a></h2><p>${esc(dataEvento(dados))}</p>`;
-      cartao.querySelector('a').onclick = (event) => { event.preventDefault(); renderizar(token); };
-      lista.append(cartao);
+  const resultados = await Promise.all(guardadas.map(async ({ token }) => {
+    try {
+      return { token, dados: await api('minha', null, token) };
+    } catch (erro) {
+      if (erro.status === 404) esquecerLink(token);
+      return { erro };
     }
-    mais.hidden = deslocamento >= guardadas.length;
-    if (deslocamento === itens.length && !lista.childElementCount) lista.textContent = 'Nenhuma inscrição disponível neste aparelho.';
-    mais.disabled = false;
-  };
-  mais.onclick = carregar;
-  await carregar();
+  }));
+  if (atual !== pedido) return;
+  for (const { token, dados, erro } of resultados) {
+    if (erro) {
+      if (erro.status !== 404) {
+        const aviso = document.createElement('p');
+        aviso.textContent = erro.message;
+        lista.append(aviso);
+      }
+      continue;
+    }
+    guardarLink(token, dados.id, dados.slug);
+    // Mesmo cartão tocável da lista de encontros.
+    const cartao = document.createElement('article');
+    cartao.className = 'agenda-cartao agenda-encontro';
+    cartao.innerHTML = `<a href="#inscricao-${Number(dados.id)}">
+      <p class="agenda-destaques"><span>${esc(dataEvento(dados))}</span></p>
+      <h3>${esc(dados.titulo)}</h3>
+      <p class="agenda-local-hora">${['pago', 'confirmado'].includes(dados.status) ? 'Inscrição confirmada' : 'Pagamento pendente'}</p></a>`;
+    cartao.querySelector('a').onclick = (event) => { event.preventDefault(); renderizar(token); };
+    lista.append(cartao);
+  }
+  if (!lista.childElementCount) lista.innerHTML = '<p>Nenhuma inscrição neste aparelho ainda. Quando você se inscrever num encontro, ela aparece aqui.</p>';
 }
 
 function ligarPush(e, token, raiz) {
@@ -174,6 +199,12 @@ try {
     renderizar(entrada || tokenDoDestino());
     api('eventos').then((eventos) => {
       agenda.innerHTML = listaEncontros(eventos);
+      // Marca os encontros em que já há inscrição neste aparelho.
+      const inscritas = new Set(linksGuardados().map((i) => i.slug).filter(Boolean));
+      agenda.querySelectorAll('.agenda-encontro a').forEach((a) => {
+        const slugEvento = new URL(a.href).searchParams.get('evento');
+        if (inscritas.has(slugEvento)) a.querySelector('.agenda-destaques').insertAdjacentHTML('beforeend', '<span class="selo">Inscrita</span>');
+      });
       agenda.hidden = false;
     }).catch(() => {});
   }

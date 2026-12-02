@@ -73,3 +73,18 @@ export function ligarCopiaPix(box, pagamento) {
     box.querySelector('#agenda-status').textContent = mensagem;
   };
 }
+
+// "Convidar alguém": compartilha o link do evento (folha do celular) ou abre o WhatsApp com o texto pronto.
+export function ligarConvite(botao, evento, status) {
+  botao.onclick = async () => {
+    const url = location.origin + '/agenda/?evento=' + encodeURIComponent(evento.slug);
+    const texto = 'Vamos juntas? ' + evento.titulo + ' · ' + dataEvento(evento) + '. Inscrição: ';
+    if (navigator.share) {
+      try { await navigator.share({ title: evento.titulo, text: texto, url }); return; }
+      catch (erro) { if (erro?.name === 'AbortError') return; }
+    }
+    // api.whatsapp.com/send preserva os acentos e emojis (o atalho wa.me troca alguns por "?").
+    open('https://api.whatsapp.com/send?text=' + encodeURIComponent(texto + url), '_blank', 'noopener');
+    if (status) status.textContent = '';
+  };
+}

@@ -26,9 +26,16 @@ function guardar(lista) {
   try { localStorage.setItem(CHAVE, JSON.stringify(lista)); } catch { gravacaoDisponivel = false; }
 }
 
-export function guardarLink(token, id) {
-  const outros = linksGuardados().filter((i) => i.token !== token && (!id || i.id !== id));
-  guardar([{ token, id }, ...outros].slice(0, 100));
+export function guardarLink(token, id, slug) {
+  const lista = linksGuardados();
+  const anterior = lista.find((i) => i.token === token);
+  const outros = lista.filter((i) => i.token !== token && (!id || i.id !== id));
+  guardar([{ token, id: id ?? anterior?.id, slug: slug ?? anterior?.slug }, ...outros].slice(0, 100));
+}
+
+// Inscrição já feita neste aparelho para o evento (pelo slug), para avisar antes de inscrever de novo.
+export function inscricaoNoEvento(slug) {
+  return linksGuardados().find((i) => i.slug === slug) || null;
 }
 
 export function esquecerLink(token) {

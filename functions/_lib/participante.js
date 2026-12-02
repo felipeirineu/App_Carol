@@ -52,7 +52,8 @@ export async function participantePublico(env, request, [recurso, id, ...resto],
   const identidade = await hash(token);
   if (!id && request.method === 'GET') {
     const registro = await db.prepare(`SELECT i.id, i.nome, i.status, i.valor,
-      e.id AS evento_id, e.titulo, e.data, e.hora, e.link_instagram, ${momentoVisivel} AS momento,
+      e.id AS evento_id, e.slug, e.titulo, e.data, e.hora, e.link_instagram, ${momentoVisivel} AS momento,
+      (e.data >= ${hojeAgenda} AND i.status != 'pago') AS pode_cancelar,
       CASE WHEN i.status = 'pendente' AND i.valor > 0 THEN e.pix_chave END AS pix_chave,
       CASE WHEN i.status = 'pendente' AND i.valor > 0 THEN e.link_hotmart END AS link_hotmart,
       l.nome AS local_nome, l.endereco AS local_endereco, l.cidade AS local_cidade, l.maps_url
@@ -63,6 +64,21 @@ export async function participantePublico(env, request, [recurso, id, ...resto],
     const { nome, evento_id, ...dados } = registro;
     return json({ ...dados, primeiro_nome: nome.trim().split(/\s+/)[0], fotos,
       link_instagram: instagramPublico(registro.link_instagram), push: pushAtivo(env) ? env.VAPID_PUBLICA : null });
+  }
+
+  // A própria participante cancela pelo link pessoal: só antes do evento e se ainda não pagou
+  // (pagamento feito: devolução é com a Carol). Cancelar também desliga os lembretes dessa inscrição.
+  if (id === 'cancelar' && request.method === 'POST') {
+    const alvo = await db.prepare(`SELECT i.id, i.status, e.data >= ${hojeAgenda} AS futuro
+      ${inscricaoComLink} WHERE ${linkDisponivel}`).bind(identidade).first();
+    if (!alvo) return indisponivel();
+    if (alvo.status === 'pago') return erro('Sua inscrição já está paga. Para cancelar, fale com a Carol pelo WhatsApp.', 409);
+    if (!alvo.futuro) return erro('Este encontro já aconteceu.', 409);
+    await db.batch([
+      db.prepare("UPDATE inscricoes SET status = 'cancelado' WHERE id = ? AND status != 'pago'").bind(alvo.id),
+      db.prepare('DELETE FROM push_participantes WHERE inscricao_id = ?').bind(alvo.id),
+    ]);
+    return json({ ok: true });
   }
 
   if (id !== 'push' || !['POST', 'DELETE'].includes(request.method)) return indisponivel();

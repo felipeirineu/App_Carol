@@ -218,3 +218,15 @@ a { color: var(--vinho); }
 }
 .agenda-encontro > a:hover h3, .projeto-link:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
 .agenda-encontro > a:focus-visible, .projeto-link:focus-visible { outline: 3px solid var(--vinho); outline-offset: -4px; }
+
+/* Já inscrita / Minha inscrição: ações empilhadas no celular, lado a lado no notebook. */
+.agenda-acoes-inscrita { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.agenda-acoes-inscrita .btn { flex: 1 1 200px; justify-content: center; border: 0; cursor: pointer; }
+.agenda-acoes-inscrita [role=status]:empty { display: none; }
+.btn-texto { border: 0; background: none; color: var(--vinho); font: 600 15px var(--sans); min-height: 44px; padding: 0 8px; cursor: pointer; }
+.btn-texto.perigo { color: #b3261e; flex-basis: 100%; }
+:root[data-theme="dark"] .btn-texto.perigo { color: #f2b8b5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-texto.perigo { color: #f2b8b5; } }
+.agenda-colar { margin-top: 16px; }
+.agenda-colar summary { cursor: pointer; color: var(--suave); font-size: 15px; min-height: 44px; display: flex; align-items: center; }
+.agenda-destaques .selo { margin: 0; }

@@ -327,3 +327,46 @@ test('landing vincula projetos às listas filtradas e ao encontro online apenas 
   await expect(page.getByRole('heading', { name: 'Próximos encontros' })).toBeVisible();
   expect(filtro).toBe('proposito');
 });
+
+test('já inscrita: aviso no evento, Minhas inscrições enxuta e cancelamento pela inscrição', async ({ page }) => {
+  const token = 'B'.repeat(22);
+  const evento = { slug: 'cafe-teste', comunidade: 'mais-perto-de-deus', titulo: 'Café de teste (exemplo)', data: '2099-12-20',
+    hora: '09:00', valor: 120, local_nome: 'Salão (exemplo)', inscricao_aberta: 1, vagas_restantes: null };
+  let cancelada = false;
+  await page.addInitScript(([t, s]) => {
+    if (navigator.serviceWorker) navigator.serviceWorker.register = async () => null;
+    if (!sessionStorage.getItem('semeado')) {
+      localStorage.setItem('carol-minhas-inscricoes', JSON.stringify([{ token: t, id: 7, slug: s }]));
+      sessionStorage.setItem('semeado', '1');
+    }
+  }, [token, evento.slug]);
+  await page.route('**/api/public/agenda', (r) => r.fulfill({ json: { ativa: true, sitekey: 'sitekey-de-teste' } }));
+  await page.route('**/api/public/eventos', (r) => r.fulfill({ json: [evento] }));
+  await page.route('**/api/public/eventos/' + evento.slug, (r) => r.fulfill({ json: evento }));
+  await page.route('**/api/public/minha', (r) => (cancelada ? r.fulfill({ status: 404, json: { erro: 'Inscrição indisponível.' } })
+    : r.fulfill({ json: { id: 7, slug: evento.slug, primeiro_nome: 'Participante', titulo: evento.titulo, data: evento.data,
+      hora: evento.hora, valor: 120, status: 'pendente', momento: 'antes', fotos: [], pode_cancelar: 1, pix_chave: null } })));
+  await page.route('**/api/public/minha/cancelar', (r) => { cancelada = true; return r.fulfill({ json: { ok: true } }); });
+
+  await page.goto('/agenda/?evento=' + evento.slug);
+  await expect(page.getByRole('heading', { name: 'Você já se inscreveu neste evento' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver minha inscrição' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Convidar alguém' })).toBeVisible();
+  await expect(page.getByLabel('Seu nome')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Inscrever outra pessoa' }).click();
+  await expect(page.getByLabel('Seu nome')).toBeVisible();
+
+  await page.goto('/agenda/minha/');
+  await expect(page.locator('#inscricoes-guardadas a', { hasText: evento.titulo })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver mais inscrições' })).toHaveCount(0);
+  await expect(page.getByText('Abrir um link pessoal')).toHaveCount(0);
+  await expect(page.locator('#proximos-encontros .selo', { hasText: 'Inscrita' })).toBeVisible();
+
+  await page.locator('#inscricoes-guardadas a').first().click();
+  await expect(page.getByRole('heading', { name: 'Minha inscrição' })).toBeVisible();
+  const cancelar = page.getByRole('button', { name: 'Cancelar minha inscrição' });
+  await cancelar.click();
+  await page.getByRole('button', { name: /Toque de novo para confirmar/ }).click();
+  await expect(page.getByRole('heading', { name: 'Inscrição cancelada' })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('carol-minhas-inscricoes')))).toEqual([]);
+});

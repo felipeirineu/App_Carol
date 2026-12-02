@@ -382,6 +382,31 @@ test('conta vagas por evento, pula canceladas e para na capacidade', async () =>
   }
 });
 
+test('a participante cancela pelo link pessoal antes do evento; paga não cancela', async (t) => {
+  simularTurnstile(t);
+  const { id } = await criarEvento('cancelar-link', { valor: 10 });
+  const aceite = await publica('inscricoes', { dados: inscricao('cancelar-link', { telefone: '+5500900061001' }) });
+  assert.equal(aceite.status, 201);
+  const pessoal = new URL((await aceite.json()).caminho, 'https://agenda.example.invalid').searchParams.get('t');
+  const antes = await (await publica('minha', { token: pessoal })).json();
+  assert.equal(antes.slug, 'cancelar-link');
+  assert.equal(antes.pode_cancelar, 1);
+
+  await env.DB.prepare("UPDATE inscricoes SET status = 'pago' WHERE evento_id = ?").bind(id).run();
+  const paga = await publica('minha/cancelar', { token: pessoal, dados: {} });
+  assert.equal(paga.status, 409);
+  assert.equal((await (await publica('minha', { token: pessoal })).json()).pode_cancelar, 0);
+
+  await env.DB.prepare("UPDATE inscricoes SET status = 'pendente' WHERE evento_id = ?").bind(id).run();
+  const cancelada = await publica('minha/cancelar', { token: pessoal, dados: {} });
+  assert.equal(cancelada.status, 200);
+  dentroDoOrcamento(cancelada, 25);
+  assert.equal((await env.DB.prepare('SELECT status FROM inscricoes WHERE evento_id = ?').bind(id).first()).status, 'cancelado');
+  assert.equal((await publica('minha', { token: pessoal })).status, 404);
+  assert.equal((await publica('minha/cancelar', { token: 'A'.repeat(22), dados: {} })).status, 404);
+});
+
+
 test('a cópia básica continua disponível antes de registrar a migração da participante', async () => {
   const { token } = await (await chamar('login', { dados: { senha: env.DEV_SENHA } })).json();
   // Este D1 descartável não será usado por outros testes depois desta simulação.

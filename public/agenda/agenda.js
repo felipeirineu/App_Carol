@@ -1,5 +1,5 @@
-import { api, areas, dataSemHora, esc, ligarCopiaPix, listaEncontros, opcoesPagamento, valorEvento } from './componentes.js';
-import { guardarLink, iniciarPwa, linkPessoal } from './links.js';
+import { api, areas, dataSemHora, esc, ligarConvite, ligarCopiaPix, listaEncontros, opcoesPagamento, valorEvento } from './componentes.js';
+import { guardarLink, iniciarPwa, inscricaoNoEvento, linkPessoal } from './links.js';
 
 const conteudo = document.querySelector('#agenda-conteudo');
 const cabecalho = document.querySelector('#agenda-cabecalho');
@@ -110,7 +110,7 @@ async function montarInscricao(box, evento, sitekey) {
       });
       inscrito = true;
       const pessoal = linkPessoal(caminho);
-      if (pessoal) guardarLink(pessoal);
+      if (pessoal) guardarLink(pessoal, null, evento.slug);
       try {
         window.turnstile.remove(widget);
       } finally {
@@ -147,7 +147,20 @@ async function mostrarEvento(evento, sitekey) {
   conteudo.innerHTML = `${evento.descricao ? `<div class="agenda-cartao"><p class="agenda-descricao">${esc(evento.descricao)}</p></div>` : ''}
     <section class="agenda-cartao" id="agenda-inscricao"></section>`;
   conteudo.hidden = false;
-  await montarInscricao(conteudo.querySelector('#agenda-inscricao'), evento, sitekey);
+  const caixa = conteudo.querySelector('#agenda-inscricao');
+  const anterior = inscricaoNoEvento(evento.slug);
+  if (!anterior) return montarInscricao(caixa, evento, sitekey);
+  // Já inscrita neste aparelho: avisa antes, para não repetir a inscrição sem querer.
+  caixa.innerHTML = `<h2>Você já se inscreveu neste evento</h2>
+    <div class="agenda-acoes-inscrita">
+      <a class="btn" href="/agenda/minha/?t=${encodeURIComponent(anterior.token)}">Ver minha inscrição</a>
+      <button class="btn sec" type="button" id="inscrever-outra">Inscrever outra pessoa</button>
+      <button class="btn sec" type="button" id="convidar">Convidar alguém</button>
+    </div>
+    <p class="agenda-orientacao">Para cancelar, abra a sua inscrição.</p>
+    <p id="convite-status" role="status"></p>`;
+  caixa.querySelector('#inscrever-outra').onclick = () => montarInscricao(caixa, evento, sitekey);
+  ligarConvite(caixa.querySelector('#convidar'), evento, caixa.querySelector('#convite-status'));
 }
 
 async function iniciar() {
