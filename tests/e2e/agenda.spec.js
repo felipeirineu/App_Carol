@@ -374,6 +374,8 @@ test('já inscrita: aviso no evento, Minhas inscrições enxuta e cancelamento p
 });
 
 test('Mulheres de Propósito aparece na agenda pelas próximas segundas, sem evento cadastrado', async ({ page }) => {
+  // Sem service worker: no WebKit, as rotas simuladas do teste não pegam pedidos que passam por ele.
+  await page.addInitScript(() => { if (navigator.serviceWorker) navigator.serviceWorker.register = async () => null; });
   await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
   await page.route('**/api/public/agenda', (r) => r.fulfill({ json: { ativa: true, sitekey: 'sitekey-de-teste' } }));
   await page.route('**/api/public/eventos*', (r) => r.fulfill({ json: [] }));
@@ -383,9 +385,7 @@ test('Mulheres de Propósito aparece na agenda pelas próximas segundas, sem eve
   await expect(cartoes.first()).toContainText('Mulheres de Propósito');
   await expect(cartoes.first()).toContainText('Gratuito');
   await expect(cartoes.first().locator('time')).toHaveAttribute('datetime', '2026-12-07');
-  await expect(cartoes.first().locator('a')).toHaveAttribute('href', '/agenda/?evento=proposito-2026-12-07&comunidade=proposito');
-  await page.goto('/agenda/?evento=proposito-2026-12-07&comunidade=proposito');
-  // Mostra o texto da página no log se algo der errado (ajuda a diagnosticar no iPhone/WebKit).
+  await cartoes.first().locator('a').click({ position: { x: 6, y: 6 } });
   await expect(page.locator('#agenda-conteudo')).toContainText('Como participar');
   await expect(page.getByRole('heading', { name: 'Mulheres de Propósito', level: 1 })).toBeVisible();
   await expect(page.locator('.agenda-dados')).toContainText('Online');
