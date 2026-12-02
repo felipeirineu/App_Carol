@@ -5,6 +5,13 @@
 
 ## Histórico
 
+### 2026-12-02 — C14 — Plano
+
+- Em `functions/_lib/agenda.js` e `database/migrations/0003_agenda_comunidade.sql`, incluir local na lista, filtrar por projeto no D1 e contar as vagas no detalhe pelo índice de inscrições. Preservar até 100 eventos por lista, com orçamento de 210 linhas para ler os locais também, e documentar em `docs/DESEMPENHO.md` e `docs/PUBLICAR.md` a consulta e a migração local.
+- Em `public/agenda/`, tornar o cartão inteiro um link, destacar data e valor, reunir os dados logo após o título e explicar a inscrição antes do envio. Mostrar e desabilitar o formulário quando não houver vagas. Centralizar a ordem dos projetos e a visibilidade do preço na lista em configuração.
+- Em `public/index.html` e `public/site.css`, vincular os cartões às agendas filtradas e Mulheres de Propósito à explicação online quando a agenda estiver ativa. Conferir alvos de toque de 44 px, claro e escuro.
+- Aceite em `tests/api-agenda.test.js` e `tests/e2e/agenda.spec.js`: filtro indexado, vagas abertas e esgotadas, pagamento e reserva, cartão inteiramente clicável e landing com a agenda ligada e desligada. Rodar `npm run check`, `npm run test:api` e `npm run test:e2e` em D1 local e no CI.
+
 ### 2026-12-01 — C12b — Relatório
 
 #### Produzido
