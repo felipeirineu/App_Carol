@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { promisify } from 'node:util';
-import { criarPayload, processarRodada } from '../agendador/index.js';
+import { criarPayload, limparEnviadas, processarRodada } from '../agendador/index.js';
 import { escolherAvisos } from '../agendador/horarios.js';
 import { processarParticipantes } from '../agendador/participantes.js';
 import { onRequest } from '../functions/api/[[route]].js';
@@ -281,4 +281,17 @@ test('a véspera e o dia seguinte avançam além dos seis primeiros eventos', as
     assert.equal(enviados.has(assinatura.endpoint + '/aviso-0'), total === 9);
     console.log('D1 local, eventos na mesma data: ' + leituras.join(', '));
   }
+});
+
+test('limpa uma vez por dia, às 3h de São Paulo, os avisos enviados há mais de 30 dias', async () => {
+  const tresDaManha = new Date('2026-12-10T06:00:00Z'); // 03:00 em São Paulo
+  const dia = 86_400_000;
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO notificacoes_enviadas (chave, criado_em) VALUES (?, ?)').bind('antiga', tresDaManha - 31 * dia),
+    env.DB.prepare('INSERT INTO notificacoes_enviadas (chave, criado_em) VALUES (?, ?)').bind('recente', tresDaManha - 2 * dia),
+  ]);
+  assert.equal(await limparEnviadas(env, new Date('2026-12-10T15:00:00Z')), 0); // meio-dia: não limpa
+  assert.equal(await limparEnviadas(env, tresDaManha), 1);
+  const { results } = await env.DB.prepare('SELECT chave FROM notificacoes_enviadas ORDER BY chave').all();
+  assert.deepEqual(results.map(({ chave }) => chave), ['recente']);
 });

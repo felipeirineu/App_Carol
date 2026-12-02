@@ -39,6 +39,16 @@ export function ligarNotificacoes(controles, sair, api, toast, sessao) {
       return;
     }
 
+    // Login novo (a sessão dura 60 dias): se este aparelho continua inscrito e com permissão, renova o
+    // cadastro sozinho, sem a Carol precisar tocar em "Ativar notificações" de novo.
+    const fimSessao = Number(String(sessao || '').split('.')[0]) || 0;
+    if (ativa && inscricao && Notification.permission === 'granted' && fimSessao > (validade() || 0)) {
+      try {
+        await api('POST', 'admin/push', inscricao.toJSON());
+        validade(fimSessao);
+      } catch { /* tenta de novo na próxima abertura */ }
+    }
+
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.className = 'btn sec bloco';

@@ -1,9 +1,18 @@
 import { endpointPush, MAX_APARELHOS } from '../functions/_lib/push.js';
-import { escolherAvisos } from './horarios.js';
+import { escolherAvisos, horarioLocal } from './horarios.js';
 import { configurarVapid, entregarPush } from './envio.js';
 import { processarParticipantes } from './participantes.js';
 
 export { criarPayload } from './envio.js';
+
+// Uma vez por dia (rodada das 3h, horário de São Paulo), apaga o registro de avisos enviados há mais de 30 dias.
+// O registro só serve para não repetir o mesmo aviso; a tabela é pequena e a limpeza diária a mantém assim.
+export async function limparEnviadas(env, relogio) {
+  if (!env.DB || !/T03:0\d$/.test(horarioLocal(relogio))) return 0;
+  const { meta } = await env.DB.prepare('DELETE FROM notificacoes_enviadas WHERE criado_em < ?')
+    .bind(relogio.getTime() - 30 * 86_400_000).run();
+  return meta.changes || 0;
+}
 
 export async function processarRodada(env, relogio, enviar = fetch) {
   const resumo = { leituras: 0, enviados: 0, recusados: 0 };
@@ -61,6 +70,7 @@ export default {
     const relogio = new Date(evento.scheduledTime);
     const resumo = await (evento.cron === '1,16,31,46 * * * *'
       ? processarParticipantes(env, relogio) : processarRodada(env, relogio));
+    await limparEnviadas(env, relogio).catch(() => {});
     console.log('Rodada de notificações', resumo);
   },
   fetch() { return new Response(null, { status: 404 }); },

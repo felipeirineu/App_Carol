@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-async function preparar(page, { ativo = true, instalado = true, push = true, ios = false, caminho = '/app/#/admin' } = {}) {
+async function preparar(page, { ativo = true, instalado = true, push = true, ios = false, caminho = '/app/#/admin', inscrito = false } = {}) {
   const pedidos = [];
   await page.route('**/api/**', async (rota) => {
     const path = new URL(rota.request().url()).pathname;
@@ -13,7 +13,7 @@ async function preparar(page, { ativo = true, instalado = true, push = true, ios
     }
     return rota.fulfill({ json: [] });
   });
-  await page.addInitScript(({ instalado, push, ios }) => {
+  await page.addInitScript(({ instalado, push, ios, inscrito }) => {
     localStorage.setItem('carol-token', (Date.now() + 60_000) + '.carol.teste');
     const media = window.matchMedia.bind(window);
     window.matchMedia = (query) => query === '(display-mode: standalone)' ? { matches: instalado } : media(query);
@@ -21,7 +21,7 @@ async function preparar(page, { ativo = true, instalado = true, push = true, ios
     if (push) Object.defineProperty(window, 'PushManager', { value: class {} });
     else Reflect.deleteProperty(window, 'PushManager');
     window.permissoes = 0;
-    Object.defineProperty(window, 'Notification', { value: { requestPermission: async () => {
+    Object.defineProperty(window, 'Notification', { value: { permission: inscrito ? 'granted' : 'default', requestPermission: async () => {
       window.permissoes++;
       return 'granted';
     } } });
@@ -40,9 +40,14 @@ async function preparar(page, { ativo = true, instalado = true, push = true, ios
         },
       },
     };
+    if (inscrito) {
+      // Aparelho já inscrito numa sessão anterior, com o cadastro vencido.
+      sub = { endpoint, toJSON: () => ({ endpoint, keys: { auth: 'teste', p256dh: 'teste' } }), unsubscribe: async () => true };
+      localStorage.setItem('carol-push-valido-ate', '1');
+    }
     navigator.serviceWorker.register = async () => registro;
     navigator.serviceWorker.getRegistration = async () => registro;
-  }, { instalado, push, ios });
+  }, { instalado, push, ios, inscrito });
   await page.goto(caminho);
   if (caminho === '/app/#/admin') {
     await expect(page.getByRole('heading', { name: 'Olá, Carol 💛' })).toBeVisible();
@@ -95,4 +100,12 @@ test('abre o dia indicado pelo lembrete de anotação', async ({ page }) => {
   await preparar(page, { caminho: '/app/#/admin/calendario/2026-12-05' });
   await expect(page.getByRole('heading', { name: 'Calendário' })).toBeVisible();
   await expect(page.locator('[data-dia="2026-12-05"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('login novo renova sozinho o cadastro de um aparelho que já estava inscrito', async ({ page }) => {
+  const pedidos = await preparar(page, { inscrito: true });
+  await expect.poll(() => pedidos.length).toBe(1);
+  expect(pedidos[0]).toEqual(['POST', { endpoint: 'https://web.push.apple.com/QTESTE', keys: { auth: 'teste', p256dh: 'teste' } }]);
+  await expect(page.getByRole('button', { name: 'Desativar notificações' })).toBeVisible();
+  expect(await page.evaluate(() => window.permissoes)).toBe(0);
 });
