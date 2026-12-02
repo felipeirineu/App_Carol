@@ -49,10 +49,11 @@ test('valida os três modos em D1 descartável', () => {
     }, 1);
     assert.match(remotoBloqueado, /somente o despacho manual pelo main/);
     assert.match(modo('PRE_CHECAGEM'), /Pendentes: 0001_inicial\.sql, 0002_teste\.sql/);
-    assert.match(modo('REGISTRAR_INICIAL', 'REGISTRAR 0001', 1), /esquema existente diverge/);
+    assert.match(modo('REGISTRAR_INICIAL', 'REGISTRAR 0001', 1), /esquema existente diverge[\s\S]*falta no banco: table contatos/);
     assert.deepEqual(sql("SELECT name FROM sqlite_schema WHERE name = 'd1_migrations'"), []);
 
-    d1('--file', arquivo);
+    // Como no banco real: tabelas criadas colando no Console a versão sem comentários (database/painel).
+    d1('--file', join(raiz, 'database/painel/0001_para_colar.sql'));
     sql("INSERT INTO contatos (nome) VALUES ('Contato sintético')");
     assert.match(modo('APLICAR_PENDENTES', 'APLICAR PENDENTES', 1), /tabelas sem histórico/);
     assert.match(modo('REGISTRAR_INICIAL', 'incorreta', 1), /confirmação digitada/);

@@ -28,6 +28,27 @@ function sql(alvo, origem) {
   return resultados[0].results;
 }
 
+// O texto guardado pelo SQLite repete o que foi digitado: a 0001 colada no Console (sem comentários, numa
+// linha só) e a 0001 do arquivo têm o mesmo esquema com formatação diferente. Compare sem comentários e espaços.
+function normalizarSql(texto) {
+  return String(texto || '').replace(/--[^\n]*/g, ' ').replace(/\s+/g, ' ')
+    .replace(/\s*([(),])\s*/g, '$1').trim().toLowerCase();
+}
+function comparavel(esquema) {
+  return esquema.map(({ type, name, sql: texto }) => ({ type, name, sql: normalizarSql(texto) }))
+    .sort((a, b) => (a.type + a.name).localeCompare(b.type + b.name));
+}
+function diferencas(atual, esperado) {
+  const chave = ({ type, name }) => type + ' ' + name;
+  const a = new Map(comparavel(atual).map((o) => [chave(o), o.sql]));
+  const e = new Map(comparavel(esperado).map((o) => [chave(o), o.sql]));
+  return [
+    ...[...e.keys()].filter((k) => !a.has(k)).map((k) => 'falta no banco: ' + k),
+    ...[...a.keys()].filter((k) => !e.has(k)).map((k) => 'a mais no banco: ' + k),
+    ...[...e.keys()].filter((k) => a.has(k) && a.get(k) !== e.get(k)).map((k) => 'definição diferente: ' + k),
+  ];
+}
+
 function esquemaInicial(arquivoInicial) {
   const pasta = mkdtempSync(resolve(tmpdir(), 'carol-esquema-d1-'));
   const alvo = ['--local', '--persist-to', pasta];
@@ -108,8 +129,9 @@ function principal() {
   }
   // Monte a referência só no D1 descartável. O alvo recebe apenas o histórico.
   const esperado = esquemaInicial(resolve(diretorio, inicial));
-  if (JSON.stringify(esquemaApp) !== JSON.stringify(esperado)) {
-    throw new Error('O esquema existente diverge da migração 0001. Nenhum registro foi alterado.');
+  const divergencias = diferencas(esquemaApp, esperado);
+  if (divergencias.length) {
+    throw new Error('O esquema existente diverge da migração 0001. Nenhum registro foi alterado.\n- ' + divergencias.join('\n- '));
   }
 
   sql(alvo, ['--command', `
