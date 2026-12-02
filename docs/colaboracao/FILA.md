@@ -34,7 +34,9 @@
 
 Depois de 3 entregas publicadas, o Claude lê o diff acumulado, tira capturas das telas principais (Áreas, Agenda, Conexão, Financeiro) no iPhone simulado, claro e escuro, e confere o `AGENTS.md`. Problema pequeno vira a próxima tarefa; problema que exige decisão vai para `VEZ: FELIPE`.
 
-Contador de entregas desde a última revisão: **3/3** (C12, C12b, C14) → revisão geral 5 pendente.
+Contador de entregas desde a última revisão: **0/3**.
+
+**Revisão geral 5 (02/12, depois de C12, C12b e C14):** testes completos (45 da API, 9 de notificações, migrações, 74 de tela em Android; iPhone/WebKit no CI); capturas de Áreas, Agenda, Detalhes do evento, Conexão, Financeiro e Calendário no iPhone simulado, claro e escuro, sem erro de JavaScript, e da agenda pública com a C14 (simulada ligada); `VERSAO_APP` = `VERSAO` (carol-v44); nenhuma consulta de estrutura do banco; nenhum `wa.me`; nenhum emoji em botões; alvos do tour guiado presentes na tela nova. Banco real: `0001` registrada; `0002` e `0003` pendentes até ligar a agenda. Agenda e notificações continuam desligadas.
 
 **Revisão geral 4 (30/11, depois de C10, C11 e C13):** testes completos (38 da API, 6 de notificações, migrações, 63 de tela em Android; iPhone/WebKit no CI); capturas de Áreas, Agenda, Detalhes do evento, Conexão, Financeiro e Calendário no iPhone simulado, claro e escuro, sem erro de JavaScript; `VERSAO_APP` = `VERSAO` (carol-v28); nenhuma consulta de estrutura do banco; nenhum `wa.me`; nenhum emoji em botões ou abas; `/api/admin/*` e `/api/dev/*` exigem sessão validada no servidor. Ajustes do Claude no período: X nas folhas e fundo travado, voltar do Android, tema claro/escuro, anel dourado, cards e checklist, links do WhatsApp por `api.whatsapp.com`, foto sem piscar CV, atalho Agenda→Calendário, seletor de contatos só fora de moldura, sair apaga rascunhos. Publicação real: D1 `app-carol` criado e Pages ligado ao `main` em 30/11; domínio `carolinevessani.com.br` ativo na Cloudflare.
 
