@@ -16,9 +16,7 @@ export function proximasSegundas(n, hoje = new Date()) {
   return Array.from({ length: n }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + PROPOSITO.intervaloDias * i); return isoLocal(x); });
 }
 
-// Uma data é dia de encontro? (segunda e, se quinzenal, na semana certa)
-export function ehDiaDeEncontro(iso) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return false;
-  const d = new Date(`${iso}T12:00:00`);
-  return !Number.isNaN(d.getTime()) && isoLocal(d) === iso && proximasSegundas(1, d)[0] === iso;
+// Uma data é um dos próximos encontros? (mesma conta da lista: as próximas 26 datas a partir de hoje)
+export function ehDiaDeEncontro(iso, hoje = new Date()) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso || '') && proximasSegundas(26, hoje).includes(iso);
 }
