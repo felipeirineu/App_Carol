@@ -74,7 +74,7 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(dadosEvento).toContainText('20:00');
     await expect(dadosEvento).toContainText(/R\$\s*60,00/);
     await expect(page.getByText('Restam 5 vagas')).toBeVisible();
-    await expect(page.getByText('A Carol confirma sua vaga depois do pagamento.')).toBeVisible();
+    await expect(page.getByText('Sua vaga estará garantida após a confirmação do pagamento.')).toBeVisible();
     await page.getByLabel('Seu nome').fill('Participante de teste (exemplo)');
     await page.getByLabel('WhatsApp').fill('(00) 90000-0010');
     await page.getByRole('button', { name: 'Quero participar' }).click();

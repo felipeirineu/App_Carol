@@ -52,12 +52,12 @@ export function linkPagamento(valor) {
 export function opcoesPagamento(pagamento) {
   const hotmart = linkPagamento(pagamento.link_hotmart);
   const temValor = Number(pagamento.valor) > 0;
-  return temValor ? `<p>Faça o pagamento de <strong>${moeda(pagamento.valor)}</strong>. A Carol confirma a vaga depois de verificar o pagamento.</p>
+  return temValor ? `<p>Sua vaga estará garantida após a confirmação do pagamento, no valor de <strong>${moeda(pagamento.valor)}</strong>.</p>
       ${pagamento.pix_chave ? `<p><strong>Chave Pix</strong><br><span class="agenda-pix">${esc(pagamento.pix_chave)}</span></p>
         <button class="btn sec" id="copiar-pix" type="button">Copiar chave Pix</button>
-        <p>Depois do Pix, envie o comprovante para a Carol.</p>` : ''}
+        <p>Depois do Pix, envie o comprovante pelo WhatsApp.</p>` : ''}
       ${hotmart ? `<a class="btn" href="${esc(hotmart)}" target="_blank" rel="noopener noreferrer">Pagar no Hotmart</a>` : ''}
-      ${!pagamento.pix_chave && !hotmart ? '<p>A Carol vai entrar em contato pelo WhatsApp com as instruções de pagamento.</p>' : ''}
+      ${!pagamento.pix_chave && !hotmart ? '<p>Entraremos em contato pelo WhatsApp com as instruções de pagamento.</p>' : ''}
     ` : '<p>Sua vaga está reservada. Até o encontro!</p>';
 }
 

@@ -72,7 +72,7 @@ export async function participantePublico(env, request, [recurso, id, ...resto],
     const alvo = await db.prepare(`SELECT i.id, i.status, e.data >= ${hojeAgenda} AS futuro
       ${inscricaoComLink} WHERE ${linkDisponivel}`).bind(identidade).first();
     if (!alvo) return indisponivel();
-    if (alvo.status === 'pago') return erro('Sua inscrição já está paga. Para cancelar, fale com a Carol pelo WhatsApp.', 409);
+    if (alvo.status === 'pago') return erro('Sua inscrição já está paga. Para cancelar, fale com a gente pelo WhatsApp.', 409);
     if (!alvo.futuro) return erro('Este encontro já aconteceu.', 409);
     await db.batch([
       db.prepare("UPDATE inscricoes SET status = 'cancelado' WHERE id = ? AND status != 'pago'").bind(alvo.id),

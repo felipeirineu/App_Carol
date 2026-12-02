@@ -60,7 +60,7 @@ async function montarInscricao(box, evento, sitekey) {
         <span>Li e concordo com a <a href="/privacidade/" target="_blank" rel="noopener">política de privacidade</a></span>
       </label>
       <p class="agenda-orientacao">${Number(evento.valor) > 0
-        ? 'A Carol confirma sua vaga depois do pagamento' : 'Sua vaga fica reservada'}.</p>
+        ? 'Sua vaga estará garantida após a confirmação do pagamento' : 'Sua vaga fica reservada'}.</p>
       <div id="agenda-turnstile"></div>
       <button class="btn" disabled>Quero participar</button>
       <p id="agenda-status" role="status"></p>
