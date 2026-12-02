@@ -48,7 +48,7 @@ a { color: var(--vinho); }
 .topo { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; padding: 24px 0 8px; }
 .foto { width: 148px; height: 148px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px var(--fundo), 0 0 0 5.5px var(--ouro); }
 .topo h1 { font: 600 clamp(40px, 7vw, 64px)/1.02 var(--serif); margin: 0; letter-spacing: -.01em; text-wrap: balance; }
-.topo .lema { margin: 10px 0 0; font: italic 500 clamp(20px, 3vw, 24px)/1.35 var(--serif); color: var(--suave); max-width: 36ch; }
+.topo .lema { margin: 10px 0 0; font: 500 clamp(20px, 3vw, 24px)/1.35 var(--serif); color: var(--suave); max-width: 36ch; }
 .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px;
@@ -88,7 +88,7 @@ a { color: var(--vinho); }
 .projeto img { width: 72px; height: 72px; border-radius: 22.5%; object-fit: cover; }
 .projeto h3 { margin: 2px 0 4px; font: 600 22px/1.15 var(--serif); }
 .projeto p { margin: 0; font-size: 15px; color: var(--suave); }
-.selo { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: 999px; background: var(--rosa); color: var(--vinho); font-size: 12px; font-weight: 600; }
+.selo { display: inline-block; margin-top: 8px; color: var(--vinho); font-size: 13px; font-weight: 600; } /* texto discreto, sem pílula */
 
 /* ---------- agenda ---------- */
 .convite {
