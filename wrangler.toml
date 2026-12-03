@@ -20,5 +20,5 @@ migrations_dir = "database/migrations"
 AGENDA_PUBLICA = "true"
 TURNSTILE_SITEKEY = "0x4AAAAAAGc1X7F25PdMQlgG"
 
-# Web Push do app instalado. Ative só após a autorização e a configuração do agendador.
-PUSH_ATIVO = "false"
+# Web Push do app instalado. Ligado pelo Felipe em 03/12/2026 (agendador publicado; VAPID_PUBLICA no painel).
+PUSH_ATIVO = "true"
