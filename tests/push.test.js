@@ -128,7 +128,7 @@ test('reserva avisos uma vez sob concorrência, elimina expiradas no provedor e 
   let tentativas = 0;
   const enviar = async (url, opcoes) => {
     assert.equal(url, assinatura.endpoint);
-    assert.equal(opcoes.redirect, 'error');
+    assert.equal(opcoes.redirect, 'manual');
     tentativas++;
     return new Response(null, { status: 410 });
   };

@@ -30,5 +30,5 @@ export function configurarVapid(env) {
 export async function entregarPush(inscrito, aviso, vapid, enviar) {
   const assinatura = { endpoint: inscrito.endpoint, keys: { p256dh: inscrito.p256dh, auth: inscrito.auth } };
   const payload = await criarPayload(assinatura, aviso, vapid);
-  return enviar(inscrito.endpoint, { ...payload, redirect: 'error', signal: AbortSignal.timeout(5000) });
+  return enviar(inscrito.endpoint, { ...payload, redirect: 'manual', signal: AbortSignal.timeout(5000) });
 }
