@@ -1,4 +1,4 @@
-import { buildPushPayload } from '@block65/webcrypto-web-push';
+import { buildPushPayload } from '../functions/_lib/webpush.js';
 import { chavePublicaPush } from '../functions/_lib/push.js';
 
 export function criarPayload(assinatura, aviso, vapid) {
