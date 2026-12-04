@@ -119,8 +119,14 @@ const LOGIN_TENTATIVAS = 10;
 const DURACAO_SESSAO = 60 * 86_400_000;
 
 async function sessaoAtiva(db, exp) {
-  const corte = await db.prepare("SELECT valor FROM painel_estado WHERE chave = 'revogacao_sessoes'").first();
-  return Number(exp) - DURACAO_SESSAO > corte.valor;
+  try {
+    const corte = await db.prepare("SELECT valor FROM painel_estado WHERE chave = 'revogacao_sessoes'").first();
+    return Number(exp) - DURACAO_SESSAO > (corte?.valor ?? 0);
+  } catch (err) {
+    // Antes de aplicar a migração 0004 a tabela não existe: ninguém fica trancado para fora do painel.
+    if (/no such table: painel_estado/i.test(err.message)) return true;
+    throw err;
+  }
 }
 async function chaveLogin(env, request) {
   const janela = Math.floor(Date.now() / 3_600_000);
@@ -308,8 +314,14 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
     return metodo === 'POST' ? importarContatos(db, corpo) : erro('Método não suportado.', 405);
   }
   if (rec === 'interesses' && id === 'total' && metodo === 'GET') {
-    const { valor } = await db.prepare("SELECT valor FROM painel_estado WHERE chave = 'interesses'").first();
-    return json({ total: valor });
+    try {
+      const { valor } = await db.prepare("SELECT valor FROM painel_estado WHERE chave = 'interesses'").first();
+      return json({ total: valor });
+    } catch (err) {
+      if (!/no such table: painel_estado/i.test(err.message)) throw err;
+      const { total } = await db.prepare('SELECT COUNT(*) AS total FROM interesses').first();
+      return json({ total });
+    }
   }
   if (rec === 'resumo' && metodo === 'GET') return resumo(db, ANO.test(busca.get('ano') || '') ? busca.get('ano') : String(new Date().getFullYear()));
   const campos = CAMPOS[rec];
