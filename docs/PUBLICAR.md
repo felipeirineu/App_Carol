@@ -267,6 +267,20 @@ quatro aparelhos ativos e oito avisos por rodada. Avisos além do limite e janel
 reprocessados. O cadastro vale até o vencimento da sessão e é removido ao sair do app quando há
 conexão. Para voltar a receber, ative novamente após entrar.
 
+## Encerrar sessões em todos os aparelhos
+
+Com a migração `0004_revisao.sql` aplicada, entre com a senha de desenvolvedor, abra
+**Desenvolvedor → Sair de todos os aparelhos** e confirme. O servidor invalida as sessões
+já emitidas para Carol e desenvolvedor. Entre de novo nos aparelhos em uso. Se alguém
+também souber a senha, altere-a antes de encerrar as sessões.
+
+Essa ação vale para o painel. Os links da agenda e os cadastros de notificações são
+gerenciados separadamente. Se um aparelho perdido receber lembretes do painel, desative
+as notificações nesse aparelho pelo sistema quando possível.
+
+Aplique a migração pelo workflow **Migrações D1** antes de publicar o código da C15.
+Ela pode ser aplicada com a versão anterior no ar.
+
 ## Conferir a área da participante
 
 Depois de ligar a agenda, faça uma inscrição de teste em um evento publicado. Abra **Ver minha

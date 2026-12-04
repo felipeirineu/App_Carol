@@ -12,9 +12,14 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
-    "wrangler": "4.169.1"
+    "wrangler": "4.171.0"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "2.0.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.0"
+    }
   }
 }

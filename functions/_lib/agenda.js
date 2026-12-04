@@ -5,6 +5,7 @@ import { telefoneImportacao } from './telefone.js';
 
 const ACAO = 'agenda_inscricao';
 const HORA_MS = 3_600_000;
+const ENVIO_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const json = (corpo, status = 200, cache = 'no-store') => Response.json(corpo, {
   status, headers: { 'Cache-Control': cache },
@@ -116,13 +117,37 @@ const eventoDisponivel = `e.id = ? AND e.publicado = 1 AND e.data >= ${hoje}
 const buscarContato = `SELECT id FROM contatos INDEXED BY idx_contatos_importacao_telefone
   WHERE (${telefoneImportacao}) = ? LIMIT 1`;
 
+// O identificador não é o link pessoal. O servidor deriva o link com um segredo
+// e só reapresenta o resultado enquanto o hash original ainda estiver ativo.
+async function linkDoEnvio(segredo, dados) {
+  const encoder = new TextEncoder();
+  const chave = await crypto.subtle.importKey('raw', encoder.encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const assinatura = await crypto.subtle.sign('HMAC', chave, encoder.encode('inscricao:' + JSON.stringify(dados)));
+  return novoLink(new Uint8Array(assinatura, 0, 16));
+}
+
+const inscricaoDoEnvio = `SELECT t.token_hash, i.valor, i.status, e.publicado,
+  CASE WHEN i.valor > 0 THEN e.pix_chave END AS pix_chave,
+  CASE WHEN i.valor > 0 THEN e.link_hotmart END AS link_hotmart
+  FROM inscricoes i JOIN eventos e ON e.id = i.evento_id
+  LEFT JOIN inscricao_links t ON t.inscricao_id = i.id WHERE i.envio_id = ?`;
+
+function responderEnvio(registro, link, status) {
+  const { token_hash, publicado, status: situacao, ...pagamento } = registro;
+  if (token_hash !== link.hash || publicado !== 1 || situacao === 'cancelado') {
+    return erro('Esta tentativa de inscrição não está mais disponível.', 410);
+  }
+  return json({ pagamento, caminho: link.caminho }, status);
+}
+
 async function inscrever(env, request, corpo) {
-  const { nome: entrada, telefone: informado, slug, consentimento, turnstile } = corpo || {};
+  const { nome: entrada, telefone: informado, slug, consentimento, turnstile, envio_id: envio } = corpo || {};
   const nome = typeof entrada === 'string' ? entrada.trim() : '';
   const telefone = typeof informado === 'string' && informado.length <= 40 ? normalizarTelefone(informado) : '';
   if (!nome || nome.length > 120 || !telefone || typeof slug !== 'string' || !slug || slug.length > 100) {
     return erro('Confira o evento, o nome e o WhatsApp.');
   }
+  if (envio !== undefined && (typeof envio !== 'string' || !ENVIO_ID.test(envio))) return erro('Tentativa de inscrição inválida.');
   if (consentimento !== true) return erro('É necessário concordar com a política de privacidade.');
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip || !/^[0-9a-f:.]{3,45}$/i.test(ip) || typeof turnstile !== 'string' || !turnstile || turnstile.length > 2048
@@ -130,6 +155,13 @@ async function inscrever(env, request, corpo) {
     return erro('Não foi possível validar a verificação de segurança. Tente novamente.', 403);
   }
   const db = env.DB;
+  const envioId = envio ?? crypto.randomUUID();
+  const link = await linkDoEnvio(env.TURNSTILE_SEGREDO, [envioId, slug, nome, telefone]);
+  const consultaEnvio = db.prepare(inscricaoDoEnvio).bind(envioId);
+  if (envio) {
+    const anterior = await consultaEnvio.first();
+    if (anterior) return responderEnvio(anterior, link, 200);
+  }
   const autorizada = await consumirLimite(db, env.TURNSTILE_SEGREDO, ip, telefone);
   if (!autorizada) {
     const resposta = erro('Limite de tentativas atingido. Tente novamente na próxima hora.', 429);
@@ -141,21 +173,21 @@ async function inscrever(env, request, corpo) {
   if (!evento) return eventoAusente();
 
   const digitos = telefone.slice(1);
-  const link = await novoLink();
-  const [, inscricao, , pagamento] = await db.batch([
+  const envioNovo = "NOT EXISTS (SELECT 1 FROM inscricoes WHERE envio_id = ?)";
+  const [, inscricao, , resultado, disponibilidade] = await db.batch([
     db.prepare(`INSERT INTO contatos (nome, telefone, comunidade, origem)
       SELECT ?, ?, e.comunidade, 'inscricao' FROM eventos e
-      WHERE ${eventoDisponivel} AND NOT EXISTS (${buscarContato})`).bind(nome, telefone, evento.id, digitos),
-    db.prepare(`INSERT INTO inscricoes (evento_id, contato_id, nome, telefone, status, valor)
+      WHERE ${eventoDisponivel} AND NOT EXISTS (${buscarContato}) AND ${envioNovo}`).bind(nome, telefone, evento.id, digitos, envioId),
+    db.prepare(`INSERT INTO inscricoes (evento_id, contato_id, nome, telefone, status, valor, envio_id)
       SELECT e.id, (${buscarContato}), ?, ?, CASE WHEN e.valor > 0 THEN 'pendente' ELSE 'confirmado' END,
-        COALESCE(e.valor, 0) FROM eventos e WHERE ${eventoDisponivel}`).bind(digitos, nome, telefone, evento.id),
+        COALESCE(e.valor, 0), ? FROM eventos e WHERE ${eventoDisponivel} AND ${envioNovo}`)
+      .bind(digitos, nome, telefone, envioId, evento.id, envioId),
     db.prepare(`INSERT INTO inscricao_links(inscricao_id, token_hash)
       SELECT last_insert_rowid(), ? WHERE changes() = 1`).bind(link.hash),
-    db.prepare(`SELECT CASE WHEN valor > 0 THEN pix_chave END AS pix_chave,
-      CASE WHEN valor > 0 THEN link_hotmart END AS link_hotmart, COALESCE(valor, 0) AS valor
-      FROM eventos WHERE id = ? AND publicado = 1 AND data >= ${hoje}`).bind(evento.id),
+    consultaEnvio,
+    db.prepare(`SELECT 1 FROM eventos WHERE id = ? AND publicado = 1 AND data >= ${hoje}`).bind(evento.id),
   ]);
-  if (!pagamento.results.length) return eventoAusente();
-  if (!inscricao.meta.changes) return erro('As vagas deste evento esgotaram.', 409);
-  return json({ pagamento: pagamento.results[0], caminho: link.caminho }, 201);
+  if (resultado.results.length) return responderEnvio(resultado.results[0], link, inscricao.meta.changes ? 201 : 200);
+  if (!disponibilidade.results.length) return eventoAusente();
+  return erro('As vagas deste evento esgotaram.', 409);
 }

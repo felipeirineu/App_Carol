@@ -175,6 +175,17 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(entrada).toHaveCount(0);
   });
 
+  test(`desenvolvedor confirma a saída em todos os aparelhos (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await entrar(page, 'dev');
+    await expect(page.locator('a.area', { hasText: 'Consultoria' })).toContainText(/interessada/);
+    await page.getByRole('link', { name: 'Desenvolvedor' }).click();
+    await page.getByRole('button', { name: 'Sair de todos os aparelhos' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sair de todos', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('carol-token'))).toBeNull();
+  });
+
   test(`desenvolvedor acessa diagnóstico e Palavras do dia (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await entrar(page, 'dev');
