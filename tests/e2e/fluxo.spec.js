@@ -195,7 +195,7 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(page.getByRole('heading', { name: 'Tamanho aproximado das tabelas' })).toBeVisible();
     await expect(page.getByText('Modo demonstração', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Limpar memória das consultas' }).click();
-    await expect(page.getByRole('status')).toContainText('Memória das consultas limpa.');
+    await expect(page.locator('#toast')).toContainText('Memória das consultas limpa.');
     await page.getByRole('button', { name: 'Navegar pelas Palavras do dia' }).click();
     const folha = page.getByRole('dialog');
     await expect(folha.getByText(/^Palavra 1 de \d+$/)).toBeVisible();

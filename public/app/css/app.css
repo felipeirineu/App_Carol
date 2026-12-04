@@ -155,7 +155,7 @@ p { margin: 0; }
   font: inherit; text-align: left; justify-content: space-between; cursor: pointer; }
 #dev-copia { justify-content: flex-start; }
 #dev-copia:disabled { opacity: .5; cursor: default; }
-#dev-copia-status[hidden] { display: none; }
+#dev-copia-status[hidden], #dev-push-status[hidden] { display: none; }
 .dev-dado { justify-content: space-between; overflow-wrap: anywhere; }
 .dev-dado small { display: block; }
 .dev-dado > span { text-align: right; }
