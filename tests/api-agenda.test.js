@@ -445,6 +445,20 @@ test('dois reenvios simultâneos criam uma vaga e devolvem o mesmo link pessoal'
   assert.deepEqual(await respostas[0].json(), await respostas[1].json());
 });
 
+test('área do desenvolvedor: teste de notificação explica o que falta e lista os aparelhos', async () => {
+  const { token } = await (await chamar('login', { ip: '198.51.100.90', dados: { senha: env.DEV_SENHA } })).json();
+  const semChave = await chamar('dev/push-teste', { token, dados: {} });
+  assert.equal(semChave.status, 503);
+  assert.match((await semChave.json()).erro, /VAPID_PRIVADA/);
+  const { token: carol } = await (await chamar('login', { ip: '198.51.100.91', dados: { senha: env.ADMIN_SENHA } })).json();
+  assert.equal((await chamar('dev/push-teste', { token: carol, dados: {} })).status, 403);
+  await env.DB.prepare('DELETE FROM push_inscricoes').run();
+  const config = { ...env, VAPID_PRIVADA: 'A'.repeat(43) };
+  const vazio = await chamar('dev/push-teste', { token, dados: {}, config });
+  assert.equal(vazio.status, 200);
+  assert.deepEqual(await vazio.json(), { aparelhos: [] });
+});
+
 test('a cópia básica continua disponível antes de registrar a migração da participante', async () => {
   const { token } = await (await chamar('login', { dados: { senha: env.DEV_SENHA } })).json();
   // Este D1 descartável não será usado por outros testes depois desta simulação.

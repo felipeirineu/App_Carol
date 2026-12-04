@@ -248,7 +248,8 @@ A permissão só é pedida ao tocar em **Ativar notificações**, na tela das á
    Guarde o par em um gerenciador de senhas. Mantenha a chave privada e o token apenas nos segredos
    do ambiente, fora de commits, mensagens e logs. Se trocar o par, cadastre os aparelhos novamente.
 5. No Pages **app-carol → Settings → Variables and Secrets → Production**, adicione
-   `VAPID_PUBLICA` com o mesmo valor, como **Secret**. O Pages precisa somente da chave pública.
+   `VAPID_PUBLICA` com o mesmo valor, como **Secret**. Para o botão **Testar notificação agora** da área do
+   desenvolvedor, adicione também `VAPID_PRIVADA` (Secret, o mesmo valor do agendador) e publique de novo.
 
 ### Publicar e conferir
 

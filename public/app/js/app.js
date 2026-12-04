@@ -159,6 +159,7 @@ const orcamentosD1 = {
   'GET dev/estado': '0',
   'GET dev/tabelas': '20',
   'GET dev/copia': '1 para metadados ou 500 por página',
+  'POST dev/push-teste': 'até 4 (aparelhos)',
 };
 function registrarLeitura(metodo, caminho, resposta) {
   const cabecalho = resposta.headers.get('x-d1-linhas-lidas');
@@ -1952,6 +1953,8 @@ async function painelDesenvolvedor() {
       <button class="item item-dev" id="dev-limpar" type="button">Limpar memória das consultas</button>
       <button class="item item-dev" id="dev-atualizar" type="button">Atualizar o app</button>
       <button class="item item-dev" id="dev-copia" type="button">${ic('baixar', 'p')}Baixar cópia de segurança</button>
+      <button class="item item-dev" id="dev-push-teste" type="button">Testar notificação agora</button>
+      <p id="dev-push-status" class="item pequeno suave" role="status" hidden></p>
       <button class="item item-dev" id="dev-revogar" type="button">Sair de todos os aparelhos</button>
       <p id="dev-copia-status" class="item pequeno suave" role="status" hidden></p>
       <a class="item item-dev" href="#/parabens">Rever tela de presente${ic('seta', 'p')}</a>
@@ -1971,6 +1974,28 @@ async function painelDesenvolvedor() {
       location.reload();
     } catch {
       toast('Não foi possível atualizar o app.');
+    }
+  };
+  $('#dev-push-teste').onclick = async (ev) => {
+    const botao = ev.currentTarget;
+    const status = $('#dev-push-status');
+    botao.disabled = true;
+    status.hidden = false;
+    status.textContent = 'Enviando…';
+    try {
+      const { aparelhos } = await api('POST', 'dev/push-teste');
+      const explicar = (a) => a.ok ? 'entregue ao serviço de notificações'
+        : a.status === 403 ? 'recusado: as chaves VAPID do Pages e do agendador são diferentes'
+          : [404, 410].includes(a.status) ? 'inscrição vencida: toque em Ativar notificações de novo'
+            : `falhou (${a.status || a.erro || 'sem resposta'})`;
+      status.innerHTML = aparelhos.length
+        ? aparelhos.map((a, i) => `Aparelho ${i + 1} (${esc(a.papel)}, ${esc(a.servico)}): ${esc(explicar(a))}`).join('<br>')
+          + '<br>Se foi entregue e não apareceu, confira as permissões de notificação do app no celular.'
+        : 'Nenhum aparelho com notificações ativadas. No app instalado, toque em "Ativar notificações" na tela inicial.';
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      botao.disabled = false;
     }
   };
   $('#dev-revogar').onclick = async (ev) => {
