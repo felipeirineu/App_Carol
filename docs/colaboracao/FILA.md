@@ -15,6 +15,8 @@
 
 **Verificação automática de hora em hora: desligada por enquanto** (decisão do Felipe, 29/11). O Claude confere os PRs quando o Felipe pedir.
 
+**Em standby, fora da fila (decisão do Felipe, 04/12):** PR #20 "Polimento da Unslop: landing e app" (da outra conversa). Fica aberto para avaliar em outra hora; não revisar nem publicar sem o Felipe pedir.
+
 ## Como funciona
 
 1. **Codex** trabalha quando o Felipe manda "continue". Faz `git fetch`, lê este arquivo no `main` e executa **só a tarefa da VEZ**.
