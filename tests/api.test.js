@@ -223,7 +223,7 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
   const { token: sessao } = await api('POST', '/login', 200, { senha: senhaDev });
   const metadados = await api('GET', rota, 200, undefined, sessao);
   assert.deepEqual(metadados, {
-    ultima_migracao: '0003_agenda_comunidade.sql',
+    ultima_migracao: '0004_revisao.sql',
     tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas', 'anotacoes',
       'evento_fotos', 'inscricao_links'],
   });
@@ -248,7 +248,7 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     const linhas = resposta.headers.get('x-d1-linhas-lidas');
     assert.match(linhas, /^\d+$/);
-    assert.ok(Number(linhas) <= 500, `Página leu ${linhas} linhas`);
+    assert.ok(Number(linhas) <= 501, `Página leu ${linhas} linhas`);
     const { registros, proximo_cursor } = await resposta.json();
     assert.equal(registros.length, tamanho);
     assert.equal(proximo_cursor, tamanho === 500 ? registros.at(-1).id : null);

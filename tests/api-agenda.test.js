@@ -419,7 +419,7 @@ test('a cópia básica continua disponível antes de registrar a migração da p
   // Este D1 descartável não será usado por outros testes depois desta simulação.
   await env.DB.batch([
     ...['push_participantes', 'evento_fotos', 'inscricao_links'].map((t) => env.DB.prepare('DROP TABLE ' + t)),
-    env.DB.prepare("DELETE FROM d1_migrations WHERE name IN ('0002_area_participante.sql', '0003_agenda_comunidade.sql')"),
+    env.DB.prepare("DELETE FROM d1_migrations WHERE name IN ('0002_area_participante.sql', '0003_agenda_comunidade.sql', '0004_revisao.sql')"),
   ]);
   const consultar = (sufixo = '') => chamar('dev/copia' + sufixo, { token });
   const { ultima_migracao, tabelas } = await (await consultar()).json();
