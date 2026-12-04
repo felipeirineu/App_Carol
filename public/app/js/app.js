@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v52';
+const VERSAO_APP = 'carol-v53';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -545,41 +545,6 @@ function telaConsultoria() {
 
 function telaNaoEncontrada(msg = 'Página não encontrada.') {
   app.innerHTML = `<a class="voltar" href="#/">← Início</a><div class="card vazio"><h3>Ops!</h3><p>${esc(msg)}</p></div>`;
-}
-
-// ================= presente: "Parabéns, você ganhou o app" =================
-const presente = {
-  visto: () => { try { return localStorage.getItem('carol-presente-visto') === '1'; } catch (e) { return presente.mem; } },
-  marcar: () => { presente.mem = true; try { localStorage.setItem('carol-presente-visto', '1'); } catch (e) { /* ok */ } },
-};
-function telaPresente() {
-  app.innerHTML = `
-    <div class="presente">
-      <div class="laco">🎁</div>
-      <h1>Parabéns, Carol!</h1>
-      <p style="font-family:var(--serif);font-size:24px;font-style:italic;opacity:1">Você ganhou o seu app ✨</p>
-      <p>Um lugar só seu para organizar os encontros do <b>Mais perto de Deus</b> e das <b>Prósperas</b>.</p>
-      <div class="mini-lista">
-        <div>☕ <b>Mais perto de Deus</b>, <b>Prósperas</b> e <b>Conexão</b>: agenda, inscritas e pagamentos</div>
-        <div>💻 <b>Mulheres de Propósito</b>: a comunidade online de segunda, presenças e lembrete</div>
-        <div>✨ <b>Consultoria</b>: um espaço reservado para o que vem aí</div>
-        <div>👭 Contatos, 📍 locais e 💰 financeiro</div>
-      </div>
-      ${estaInstalado() ? '' : `<div class="presente-instalar">${blocoInstalar('Primeiro, coloque o app na tela de início')}</div>`}
-      <a class="btn" href="#/admin" id="abrir-app">${estaInstalado() ? 'Abrir meu app' : 'Abrir aqui mesmo'}</a>
-    </div>`;
-  $('#abrir-app').onclick = presente.marcar;
-  ligarInstalar();
-  const emojis = ['💛', '✨', '🌸', '🎉', '☕', '🤍'];
-  for (let i = 0; i < 36; i++) {
-    const s = document.createElement('span');
-    s.className = 'confete'; s.textContent = emojis[i % emojis.length];
-    s.style.left = `${Math.random() * 100}vw`;
-    s.style.animationDuration = `${2.8 + Math.random() * 3}s`;
-    s.style.animationDelay = `${Math.random() * 1.5}s`;
-    app.append(s);
-    setTimeout(() => s.remove(), 7000);
-  }
 }
 
 // ================= área da Carol (painel) =================
@@ -1957,7 +1922,6 @@ async function painelDesenvolvedor() {
       <p id="dev-push-status" class="item pequeno suave" role="status" hidden></p>
       <button class="item item-dev" id="dev-revogar" type="button">Sair de todos os aparelhos</button>
       <p id="dev-copia-status" class="item pequeno suave" role="status" hidden></p>
-      <a class="item item-dev" href="#/parabens">Rever tela de presente${ic('seta', 'p')}</a>
       <button class="item item-dev" id="dev-palavras" type="button">Navegar pelas Palavras do dia</button>`)}
     ${grupo('Erros recentes de JavaScript', errosJs.length
       ? errosJs.map((erro) => `<p class="item pequeno">${esc(erro)}</p>`).join('')
@@ -2349,10 +2313,8 @@ async function rotear() {
     if (!PARTE_PUBLICA && ['c', 'e', 'consultoria'].includes(a || '')) { location.hash = '#/admin'; return; }
     if (!a) {
       if (PARTE_PUBLICA) await telaInicio();
-      else if (!presente.visto()) telaPresente(); // primeira vez pelo link: tela de presente
       else { location.hash = '#/admin'; return; }
     }
-    else if (a === 'parabens') telaPresente();
     else if (a === 'c') await telaComunidade(b);
     else if (a === 'e') await telaEvento(b);
     else if (a === 'consultoria') telaConsultoria();

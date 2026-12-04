@@ -21,12 +21,9 @@ async function entrar(page, senha = 'demo') {
   await expect(page.locator('.palavra')).toHaveCount(0);
 }
 
-test('primeiro acesso mostra o presente e leva ao login', async ({ page }) => {
+test('primeiro acesso vai direto ao login (sem tela de presente)', async ({ page }) => {
   await page.goto('/app/');
-  await expect(page.getByRole('heading', { name: 'Parabéns, Carol!' })).toBeVisible();
-  await page.getByRole('link', { name: /Abrir (meu app|aqui mesmo)/ }).click();
-  await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
-  await page.goto('/app/');
+  await expect(page.getByRole('heading', { name: 'Parabéns, Carol!' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
 });
 
@@ -684,13 +681,10 @@ test('primeira entrada: Palavra do dia e depois o tour guiado, que não volta a 
   await expect(tour).toHaveCount(0);
 });
 
-test('tela de presente e login ensinam a instalar quando o app não está instalado', async ({ page }) => {
+test('login ensina a instalar quando o app não está instalado', async ({ page }) => {
   await page.goto('/app/');
-  await expect(page.getByRole('heading', { name: 'Parabéns, Carol!' })).toBeVisible();
-  await expect(page.getByText('Primeiro, coloque o app na tela de início')).toBeVisible();
-  await expect(page.getByText(/Adicionar à (tela inicial|Tela de Início)/).first()).toBeVisible(); // texto muda entre Android e iPhone
-  await page.getByRole('link', { name: 'Abrir aqui mesmo' }).click();
   await expect(page.getByText('Instale o app no seu celular')).toBeVisible();
+  await expect(page.getByText(/Adicionar à (tela inicial|Tela de Início)/).first()).toBeVisible(); // texto muda entre Android e iPhone
 });
 
 test('valor 1.200,00 é salvo como mil e duzentos; valor inválido não salva', async ({ page }) => {

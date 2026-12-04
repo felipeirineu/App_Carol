@@ -46,7 +46,7 @@ Carol acrescenta ou apaga itens daquele evento. O cartão da agenda mostra o and
 bíblica curta que a inspira (Bíblia Livre, BLIVRE, licença CC BY 3.0 BR; atribuição em "Sobre a tradução"), com botões para enviar no WhatsApp ou copiar. O cartão "Palavra de hoje"
 na tela das áreas reabre a folha. A lista tem 365 passagens em `public/app/js/palavras.js` (um item por dia, em sequência), conferidas com a fonte oficial (`scripts/blivre/`).
 
-**Tela de presente:** no primeiro acesso pelo link aparece "Parabéns, Carol! Você ganhou o seu app". Depois que ela toca em "Abrir meu app", o app abre direto no login. Para mostrar de novo: `https://SEU-ENDERECO/#/parabens`.
+**Primeiro acesso:** o app abre direto no login (a antiga tela de presente foi retirada; a surpresa fica com o vídeo).
 
 **Modo demonstração:** se o app roda sem o backend (ex.: servidor estático), ele entra sozinho em modo demonstração,
 com dados de exemplo salvos só no aparelho. A senha `dev` abre a sessão de desenvolvedor na demonstração. As demais entram como Carol.

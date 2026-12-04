@@ -1,6 +1,6 @@
 import { instagramPublico, participanteAdmin } from '../_lib/participante.js';
 import { MAX_APARELHOS, pushAdmin } from '../_lib/push.js';
-import { configurarVapid, entregarPush } from '../../agendador/envio.js';
+import { configurarVapid, entregarPush, problemaVapid } from '../../agendador/envio.js';
 import { agendaPublica } from '../_lib/agenda.js';
 import { CHECKLIST_PADRAO, SEM_CHECKLIST } from '../../public/app/js/checklist.js';
 import { telefoneImportacao } from '../_lib/telefone.js';
@@ -200,8 +200,10 @@ async function desenvolvedor(db, metodo, [recurso, ...resto], busca, env, reques
 // serviço de push respondeu (201 = entregue ao serviço; 403 = chaves VAPID diferentes; 404/410 = inscrição vencida).
 async function testarPush(env, request) {
   if (env.PUSH_ATIVO !== 'true') return erro('As notificações estão desligadas (PUSH_ATIVO).', 503);
-  const vapid = configurarVapid({ ...env, PUSH_ORIGEM: new URL(request.url).origin });
-  if (!vapid) return erro('Falta a chave VAPID_PRIVADA (Secret) no Pages, igual à do agendador.', 503);
+  const ambiente = { ...env, PUSH_ORIGEM: new URL(request.url).origin };
+  const problema = problemaVapid(ambiente);
+  if (problema) return erro(problema, 503);
+  const vapid = configurarVapid(ambiente);
   const { results } = await env.DB.prepare(`SELECT id, endpoint, p256dh, auth, papel FROM push_inscricoes
     WHERE valido_ate > ? ORDER BY valido_ate DESC LIMIT ?`).bind(Date.now(), MAX_APARELHOS).all();
   const aviso = { titulo: 'Teste de notificação', texto: 'Se você está vendo isto, as notificações do app funcionam.',
