@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v49';
+const VERSAO_APP = 'carol-v50';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -151,7 +151,8 @@ const orcamentosD1 = {
   'GET admin/contatos': '1 por contato',
   'GET admin/anotacoes': '200 por mês',
   'POST admin/contatos/importar': '410',
-  'GET admin/interesses': '1 por interessada',
+  'GET admin/interesses': '1 por interessada + sessão',
+  'GET admin/interesses/total': '2',
   'GET admin/resumo?ano=': '3.000',
   'GET admin/lancamentos?ano=': '1 por lançamento do ano',
   'GET admin/lancamentos?evento_id=': '200',
@@ -1576,8 +1577,8 @@ function blocoSemana(eventos, hoje) {
 }
 
 async function painelAreas() {
-  const [eventos, interesses, acessoDev] = await Promise.all([
-    api('GET', 'admin/eventos'), api('GET', 'admin/interesses'),
+  const [eventos, { total: interessadas }, acessoDev] = await Promise.all([
+    api('GET', 'admin/eventos'), api('GET', 'admin/interesses/total'),
     sessaoDev() && chamarApi('GET', 'dev/estado').then(() => true, () => false),
   ]);
   const hoje = hojeISO();
@@ -1586,7 +1587,7 @@ async function painelAreas() {
       const prox = proximosEncontros(1)[0];
       return { texto: `<b>${prox === hoje ? 'Hoje' : dataCurta(prox)} · ${PROPOSITO.hora.replace(':00', 'h')}</b>${frequenciaTexto()}, online`, tag: '' };
     }
-    if (id === 'consultoria') return { texto: 'Espaço reservado para o que vem aí', tag: `<span class="tag ouro">Em breve</span>${interesses.length ? ` <span class="tag">${interesses.length} interessada${interesses.length > 1 ? 's' : ''}</span>` : ''}` };
+    if (id === 'consultoria') return { texto: 'Espaço reservado para o que vem aí', tag: `<span class="tag ouro">Em breve</span>${interessadas ? ` <span class="tag">${interessadas} interessada${interessadas > 1 ? 's' : ''}</span>` : ''}` };
     const evs = eventos.filter((e) => e.comunidade === id);
     const prox = evs.find((e) => e.data >= hoje);
     const pend = evs.reduce((t, e) => t + Number(e.pendentes || 0), 0);
@@ -1951,6 +1952,7 @@ async function painelDesenvolvedor() {
       <button class="item item-dev" id="dev-limpar" type="button">Limpar memória das consultas</button>
       <button class="item item-dev" id="dev-atualizar" type="button">Atualizar o app</button>
       <button class="item item-dev" id="dev-copia" type="button">${ic('baixar', 'p')}Baixar cópia de segurança</button>
+      <button class="item item-dev" id="dev-revogar" type="button">Sair de todos os aparelhos</button>
       <p id="dev-copia-status" class="item pequeno suave" role="status" hidden></p>
       <a class="item item-dev" href="#/parabens">Rever tela de presente${ic('seta', 'p')}</a>
       <button class="item item-dev" id="dev-palavras" type="button">Navegar pelas Palavras do dia</button>`)}
@@ -1969,6 +1971,22 @@ async function painelDesenvolvedor() {
       location.reload();
     } catch {
       toast('Não foi possível atualizar o app.');
+    }
+  };
+  $('#dev-revogar').onclick = async (ev) => {
+    const botao = ev.currentTarget;
+    if (!await confirmar('Todas as sessões do painel serão encerradas, inclusive esta. Entre novamente nos aparelhos em uso.', 'Sair de todos')) return;
+    fecharSheet();
+    botao.disabled = true;
+    try {
+      await api('POST', 'dev/revogar-sessoes');
+      token.set(null);
+      apagarTodosRascunhos();
+      location.hash = '#/admin';
+      toast('Sessões encerradas. Entre novamente.');
+    } catch (err) {
+      toast(err.message);
+      botao.disabled = false;
     }
   };
   $('#dev-copia').onclick = (ev) => baixarCopiaSeguranca(ev.currentTarget, $('#dev-copia-status'));

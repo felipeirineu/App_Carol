@@ -9,6 +9,7 @@ if (location.search) history.replaceState(null, '', '/agenda/minha/' + location.
 const INSTAGRAM = 'https://www.instagram.com/maispertodedeus.mulheres/';
 const notificadas = new Set();
 let pedido = 0;
+let observadorLista;
 
 function detalhe(e) {
   const confirmado = ['pago', 'confirmado'].includes(e.status);
@@ -89,33 +90,35 @@ function abrirFormulario() {
 
 async function mostrarLista(atual) {
   const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const guardadas = linksGuardados().slice(0, 20);
+  const guardadas = linksGuardados().slice(0, 100);
   titulo.textContent = 'Minhas inscrições';
   box.innerHTML = `<div id="inscricoes-guardadas" class="agenda-lista"></div>
+    <p id="inscricoes-carregando" role="status"></p>
     ${instalado ? `<details class="agenda-colar"><summary>Tem o link de uma inscrição? Abra aqui</summary>
       <form class="agenda-form"><label>Link da inscrição<input name="link" type="url" required autocomplete="off"></label>
       <button class="btn sec" type="submit">Abrir inscrição</button><p role="status"></p></form></details>` : ''}`;
   abrirFormulario();
   const lista = box.querySelector('#inscricoes-guardadas');
-  const resultados = await Promise.all(guardadas.map(async ({ token }) => {
+  const status = box.querySelector('#inscricoes-carregando');
+  const tamanhoLote = 4;
+  let inicio = 0;
+  let erros = 0;
+  const observador = observadorLista = new IntersectionObserver(([entrada]) => {
+    if (entrada.isIntersecting) carregarLote();
+  }, { rootMargin: '0px 0px 100px' });
+
+  async function carregarCartao({ token, id, slug }, ordem) {
+    let dados;
     try {
-      return { token, dados: await api('minha', null, token) };
+      dados = await api('minha', null, token);
     } catch (erro) {
+      if (atual !== pedido) return;
       if (erro.status === 404) esquecerLink(token);
-      return { erro };
+      else erros++;
+      return;
     }
-  }));
-  if (atual !== pedido) return;
-  for (const { token, dados, erro } of resultados) {
-    if (erro) {
-      if (erro.status !== 404) {
-        const aviso = document.createElement('p');
-        aviso.textContent = erro.message;
-        lista.append(aviso);
-      }
-      continue;
-    }
-    guardarLink(token, dados.id, dados.slug);
+    if (atual !== pedido) return;
+    if (id !== dados.id || slug !== dados.slug) guardarLink(token, dados.id, dados.slug);
     // Mesmo cartão tocável da lista de encontros.
     const cartao = document.createElement('article');
     cartao.className = 'agenda-cartao agenda-encontro';
@@ -124,9 +127,33 @@ async function mostrarLista(atual) {
       <h3>${esc(dados.titulo)}</h3>
       <p class="agenda-local-hora">${['pago', 'confirmado'].includes(dados.status) ? 'Inscrição confirmada' : 'Pagamento pendente'}</p></a>`;
     cartao.querySelector('a').onclick = (event) => { event.preventDefault(); renderizar(token); };
-    lista.append(cartao);
+    cartao.dataset.ordem = ordem;
+    const proximo = Array.from(lista.children).find((item) => Number(item.dataset.ordem) > ordem);
+    lista.insertBefore(cartao, proximo ?? null);
   }
-  if (!lista.childElementCount) lista.innerHTML = '<p>Nenhuma inscrição neste aparelho ainda. Quando você se inscrever num encontro, ela aparece aqui.</p>';
+
+  async function carregarLote() {
+    observador.disconnect();
+    if (atual !== pedido) return;
+    const lote = guardadas.slice(inicio, inicio + tamanhoLote);
+    const primeiraOrdem = inicio;
+    inicio += lote.length;
+    if (lote.length) {
+      status.textContent = 'Carregando inscrições…';
+      await Promise.all(lote.map((inscricao, i) => carregarCartao(inscricao, primeiraOrdem + i)));
+    }
+    if (atual !== pedido) return;
+    if (inicio < guardadas.length) {
+      status.textContent = 'Role para carregar mais inscrições.';
+      observador.observe(status);
+    } else if (erros) {
+      status.textContent = 'Algumas inscrições não puderam ser carregadas. Recarregue a página para tentar novamente.';
+    } else {
+      status.textContent = lista.childElementCount ? '' : 'Nenhuma inscrição neste aparelho ainda. Quando você se inscrever num encontro, ela aparece aqui.';
+    }
+  }
+
+  await carregarLote();
 }
 
 function ligarPush(e, token, raiz) {
@@ -173,6 +200,7 @@ function ligarPush(e, token, raiz) {
 }
 
 async function renderizar(token) {
+  observadorLista?.disconnect();
   const atual = ++pedido;
   box.textContent = 'Carregando…';
   try {

@@ -116,6 +116,18 @@ function chaveHmac(segredo) {
 }
 // Senha errada conta tentativa por IP e por hora (até 10). A chave guardada é um HMAC: o IP não fica no banco.
 const LOGIN_TENTATIVAS = 10;
+const DURACAO_SESSAO = 60 * 86_400_000;
+
+async function sessaoAtiva(db, exp) {
+  try {
+    const corte = await db.prepare("SELECT valor FROM painel_estado WHERE chave = 'revogacao_sessoes'").first();
+    return Number(exp) - DURACAO_SESSAO > (corte?.valor ?? 0);
+  } catch (err) {
+    // Antes de aplicar a migração 0004 a tabela não existe: ninguém fica trancado para fora do painel.
+    if (/no such table: painel_estado/i.test(err.message)) return true;
+    throw err;
+  }
+}
 async function chaveLogin(env, request) {
   const janela = Math.floor(Date.now() / 3_600_000);
   const ip = request?.headers.get('CF-Connecting-IP') || 'sem-ip';
@@ -140,7 +152,7 @@ async function login(env, corpo, request) {
     }
     return erro('Senha incorreta.', 401);
   }
-  const exp = Date.now() + 1000 * 60 * 60 * 24 * 60;
+  const exp = Date.now() + DURACAO_SESSAO;
   const dados = `${exp}.${papel}`;
   const assin = await crypto.subtle.sign('HMAC', await chaveHmac(env.TOKEN_SEGREDO), encoder.encode(dados));
   return json({ token: `${dados}.${base64(assin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`, papel });
@@ -153,18 +165,23 @@ async function papelDaSessao(env, request) {
   // Sessões emitidas antes dos papéis continuam válidas apenas como Carol.
   if (partes.length === 2 && /^[A-Za-z0-9]{1,43}$/.test(papel)) {
     const anterior = await crypto.subtle.sign('HMAC', await chaveHmac(env.TOKEN_SEGREDO), encoder.encode(exp));
-    return papel === base64(anterior).replace(/[+/=]/g, '') ? 'carol' : null;
+    return papel === base64(anterior).replace(/[+/=]/g, '') && await sessaoAtiva(env.DB, exp) ? 'carol' : null;
   }
   if (partes.length !== 3 || (papel !== 'carol' && (papel !== 'dev' || !env.DEV_SENHA))
     || !/^[A-Za-z0-9_-]{43}$/.test(assin)) return null;
   const bytes = Uint8Array.from(atob(assin.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const valido = await crypto.subtle.verify('HMAC', await chaveHmac(env.TOKEN_SEGREDO),
     bytes, encoder.encode(`${exp}.${papel}`));
-  return valido ? papel : null;
+  return valido && await sessaoAtiva(env.DB, exp) ? papel : null;
 }
 
 async function desenvolvedor(db, metodo, [recurso, ...resto], busca) {
-  if (metodo !== 'GET' || resto.length) return erro('Rota não encontrada.', 404);
+  if (resto.length) return erro('Rota não encontrada.', 404);
+  if (recurso === 'revogar-sessoes' && metodo === 'POST') {
+    await db.prepare("UPDATE painel_estado SET valor = MAX(valor, ?) WHERE chave = 'revogacao_sessoes'").bind(Date.now()).run();
+    return json({ ok: true });
+  }
+  if (metodo !== 'GET') return erro('Rota não encontrada.', 404);
   if (recurso === 'estado') return json({ hora_servidor: new Date().toISOString() });
   if (recurso === 'copia') return copiaSeguranca(db, busca);
   if (recurso === 'tabelas') {
@@ -295,6 +312,16 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
   const db = env.DB;
   if (rec === 'contatos' && id === 'importar') {
     return metodo === 'POST' ? importarContatos(db, corpo) : erro('Método não suportado.', 405);
+  }
+  if (rec === 'interesses' && id === 'total' && metodo === 'GET') {
+    try {
+      const { valor } = await db.prepare("SELECT valor FROM painel_estado WHERE chave = 'interesses'").first();
+      return json({ total: valor });
+    } catch (err) {
+      if (!/no such table: painel_estado/i.test(err.message)) throw err;
+      const { total } = await db.prepare('SELECT COUNT(*) AS total FROM interesses').first();
+      return json({ total });
+    }
   }
   if (rec === 'resumo' && metodo === 'GET') return resumo(db, ANO.test(busca.get('ano') || '') ? busca.get('ano') : String(new Date().getFullYear()));
   const campos = CAMPOS[rec];

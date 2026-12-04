@@ -13,8 +13,8 @@ const indisponivel = () => erro('Inscrição indisponível.', 404);
 const fotoAusente = () => erro('Foto não encontrada.', 404);
 const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hash = async (token) => base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))));
-export async function novoLink() {
-  const token = base64url(crypto.getRandomValues(new Uint8Array(16)));
+export async function novoLink(bytes = crypto.getRandomValues(new Uint8Array(16))) {
+  const token = base64url(bytes);
   return { caminho: '/agenda/minha/?t=' + token, hash: await hash(token) };
 }
 const pushAtivo = (env) => env.PUSH_ATIVO === 'true' && chavePublicaPush(env.VAPID_PUBLICA);

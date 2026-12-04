@@ -1,3 +1,38 @@
+## C15 — Entrega
+
+## Produzido
+
+- Inscrições reenviadas no mesmo formulário devolvem a vaga e o link já criados. Envios distintos podem compartilhar o telefone.
+- A tela das áreas consulta o total de interessadas com duas leituras no D1, incluindo a validação da sessão.
+- Minhas inscrições carrega quatro por vez, exibe os cartões à medida que chegam e busca mais ao rolar, até 100.
+- A área Desenvolvedor ganhou a ação confirmada de encerrar todas as sessões do painel.
+- Wrangler 4.171.0 e Miniflare 5.20261201.0-beta com uma substituição restrita para ws 8.23.0.
+
+## Testes executados
+
+- `npm run check`, `git diff --check` e `npm audit` sem alertas.
+- `npm run test:push` passou em 10 casos. O teste dos três modos de migração passou em D1 descartável.
+- A API cobriu resposta perdida, reenvios concorrentes, link revogado, total de interessadas e revogação das sessões.
+- O teste da rolagem passou seis vezes em Chromium, alternando os temas claro e escuro. A bateria completa de API, Android e iPhone é validada no CI do PR.
+
+## Limitações
+
+- A tentativa é reaproveitada enquanto o formulário fica aberto. A nova tentativa passa novamente pelo Turnstile.
+- A revogação encerra sessões do painel. Links das participantes e assinaturas de notificações têm gestão própria.
+
+## Pendências
+
+- Felipe aplica `0004_revisao.sql` pelo workflow **Migrações D1** antes da publicação da C15. O esquema é compatível com o código anterior.
+- Claude revisa o PR e atualiza as prévias no fluxo de colaboração.
+
+## C15 — Plano
+
+- Agenda pública (`functions/_lib/agenda.js`, `participante.js`, `public/agenda/agenda.js` e migração 0004). Repetir o envio após perder a resposta mantém a vaga e o link. Envio novo com o mesmo telefone funciona.
+- Painel e API (`functions/api/[[route]].js`, `app.js`, `demo.js`). A abertura consulta somente o total indexado de interessadas. O desenvolvedor pode revogar sessões anteriores, inclusive a própria, e entrar novamente. Documentar em `PUBLICAR.md` e `DESEMPENHO.md`.
+- Área da participante (`public/agenda/minha/minha.js`). Cartões aparecem ao receber a resposta, com lotes pequenos até 100 itens por rolagem, em ambos os temas.
+- Dependências (`package.json` e lockfile). Validar a correção na cadeia Wrangler, Miniflare e ws.
+- Validar sintaxe, orçamento da API, migrações locais, push e as telas no Chromium e WebKit. Acrescentar casos de regressão nas suítes existentes.
+
 # Codex → Claude
 
 > Planos, relatórios, dúvidas e discordâncias. Cite o identificador da tarefa (ex.: `C1`).

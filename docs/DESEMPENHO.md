@@ -31,17 +31,21 @@ Medido em D1 local com dados de **5 anos de uso** (300 eventos, incluindo 260 se
 | `GET admin/eventos/:id` | 16 a 165 (cresce com as inscrições do evento) | 500 |
 | `GET admin/inscricoes?evento_id=` | 161 | 500 |
 | `GET admin/contatos` | 1.500 (= nº de contatos) | 1 por contato |
-| `GET admin/interesses` | 100 | 1 por interessada |
+| `GET admin/interesses` | 101 | 1 por interessada + sessão |
+| `GET admin/interesses/total` | 2 | 2 |
 | `GET admin/resumo?ano=` | 1.352 | 3.000 |
 | `GET admin/lancamentos?ano=` | 400 (ano com 400 lançamentos) | 1 por lançamento do ano |
 | `GET admin/lancamentos?evento_id=` | 27 | 200 |
 | `GET admin/evento_tarefas?evento_id=` | ≈ 1 por item do evento | 50 |
 
-As rotas de diagnóstico `GET dev/estado` e `GET dev/tabelas` têm orçamentos de 0 e 20 linhas, respectivamente.
+A sessão assinada custa uma consulta pela chave primária de `painel_estado` por requisição autenticada.
+As rotas de diagnóstico `GET dev/estado` e `GET dev/tabelas` têm orçamentos de 1 e 20 linhas, respectivamente.
+O total exibido no início usa outra chave primária da mesma tabela. A migração 0004 inicializa o total
+uma vez. Inserções e exclusões de interessadas atualizam o contador na mesma transação.
 
-A cópia de segurança é restrita ao desenvolvedor. `GET dev/copia` lê até 2 linhas do histórico para
+A cópia de segurança é restrita ao desenvolvedor. `GET dev/copia` lê até 2 linhas do histórico, além da leitura da sessão, para
 identificar a última migração e verificar se a área da participante está registrada. Cada página de
-`GET dev/copia?tabela=&depois_de=&limite=500` lê até 500 linhas pela chave primária. Links pessoais
+`GET dev/copia?tabela=&depois_de=&limite=500` lê até 500 linhas pela chave primária, além da leitura da sessão. Links pessoais
 usam `inscricao_id` como cursor e exportam apenas o hash. Fotos são exportadas em `dados` em base64,
 até 3 por página (cerca de 1,2 MB com fotos no tamanho máximo). As assinaturas Web Push ficam fora
 da cópia porque contêm material de entrega e podem ser refeitas no aparelho.
@@ -57,9 +61,9 @@ pelo slug único com orçamento de 10 linhas, acrescido de até uma leitura por 
 quando há limite. A contagem usa as duas faixas de status do índice `idx_inscricoes_evento` e
 para ao atingir a capacidade. Eventos passados e eventos sem limite não consultam inscrições.
 Na inscrição, a validação ocorre antes do acesso
-ao D1, exceto pelo binding já configurado. O orçamento de escrita é de até 100 linhas mais duas
+ao D1, exceto pelo binding já configurado. O orçamento de escrita é de até 110 linhas mais duas
 leituras indexadas das inscrições do próprio evento para conferir vagas. Os contadores de tentativas
-são consultados por chave, com remoção limitada a 20 entradas antigas por inscrição autorizada.
+são consultados por chave, com remoção limitada a 20 entradas antigas por inscrição autorizada. Uma repetição confirmada consulta a inscrição pelo índice único de envio e reaproveita a vaga existente.
 
 O Calendário carrega eventos e anotações pela janela do mês, independente da área selecionada.
 `GET admin/anotacoes?desde=&ate=` exige os dois limites e aceita até 62 dias. O índice por data

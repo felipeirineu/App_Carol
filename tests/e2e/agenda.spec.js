@@ -41,14 +41,15 @@ for (const colorScheme of ['light', 'dark']) {
     await page.route('**/api/public/eventos/' + evento.slug, (rota) => rota.fulfill({ json: evento }));
     await page.route('**/api/public/inscricoes', (rota) => {
       inscricoes.push(rota.request().postDataJSON());
+      if (inscricoes.length === 1) return rota.abort();
       return rota.fulfill({ status: 201, json: { pagamento: {
         pix_chave: 'pix@example.invalid', link_hotmart: 'https://pay.hotmart.com/exemplo', valor: 60,
       }, caminho: '/agenda/minha/?t=' + token } });
     });
     await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', (rota) => rota.fulfill({
       contentType: 'application/javascript',
-      body: `window.turnstile = { render(_, opcoes) { opcoes.callback('token-de-teste'); return 'widget'; },
-        remove() {}, reset() {} };`,
+      body: `window.turnstile = { render(_, opcoes) { this.callback = opcoes.callback; this.callback('token-de-teste'); return 'widget'; },
+        remove() {}, reset() { this.callback('token-renovado'); } };`,
     }));
     await page.addInitScript(() => {
       if (navigator.serviceWorker) navigator.serviceWorker.register = async () => null;
@@ -84,11 +85,14 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(page.locator('input[name=consentimento]:invalid')).toHaveCount(1);
     await page.getByRole('checkbox', { name: /Li e concordo/ }).check();
     await page.getByRole('button', { name: 'Quero participar' }).click();
+    await expect(page.getByText('Não foi possível conectar à agenda. Tente novamente.')).toBeVisible();
+    await page.getByRole('button', { name: 'Quero participar' }).click();
     await expect(page.getByRole('heading', { name: 'Inscrição recebida!' })).toBeVisible();
-    expect(inscricoes).toEqual([{
+    expect(inscricoes[0]).toEqual({
       slug: evento.slug, nome: 'Participante de teste (exemplo)', telefone: '(00) 90000-0010',
-      consentimento: true, turnstile: 'token-de-teste',
-    }]);
+      consentimento: true, turnstile: 'token-de-teste', envio_id: expect.stringMatching(/^[a-f0-9-]{36}$/),
+    });
+    expect(inscricoes[1]).toEqual({ ...inscricoes[0], turnstile: 'token-renovado' });
     await expect(page.getByRole('link', { name: 'Pagar no Hotmart' })).toHaveAttribute('href', 'https://pay.hotmart.com/exemplo');
     await page.getByRole('button', { name: 'Copiar chave Pix' }).click();
     await expect(page.getByRole('status')).toHaveText('Chave Pix copiada.');
@@ -397,3 +401,46 @@ test('Mulheres de Propósito aparece na agenda pelas próximas segundas, sem eve
   await page.goto('/agenda/?evento=proposito-2026-12-08'); // terça: não é dia de encontro
   await expect(page.getByRole('heading', { name: 'Mulheres de Propósito', level: 1 })).toHaveCount(0);
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`minhas inscrições mostra cartões enquanto carrega e busca mais ao rolar (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    const itens = Array.from({ length: 24 }, (_, i) => ({
+      token: String(i + 1).padStart(22, '0'), id: i + 1, slug: 'evento-' + (i + 1),
+    }));
+    await page.addInitScript((links) => {
+      if (navigator.serviceWorker) navigator.serviceWorker.register = async () => null;
+      localStorage.setItem('carol-minhas-inscricoes', JSON.stringify(links));
+    }, itens);
+    await page.route('**/api/public/agenda', (rota) => rota.fulfill({ json: { ativa: true } }));
+    await page.route('**/api/public/eventos', (rota) => rota.fulfill({ json: [] }));
+    const pedidos = [];
+    let liberarPrimeiro;
+    const esperarPrimeiro = new Promise((resolve) => { liberarPrimeiro = resolve; });
+    await page.route('**/api/public/minha', async (rota) => {
+      const id = Number(rota.request().headers().authorization.slice(7));
+      pedidos.push(id);
+      if (id === 1) await esperarPrimeiro;
+      await rota.fulfill({ json: { ...itens[id - 1], titulo: 'Encontro ' + id + ' (exemplo)', data: '2030-04-15', status: 'confirmado' } });
+    });
+    try {
+      await page.goto('/agenda/minha/');
+      await expect(page.getByRole('heading', { name: 'Encontro 2 (exemplo)', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Encontro 1 (exemplo)', exact: true })).toHaveCount(0);
+      await expect.poll(() => [...pedidos].sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
+    } finally {
+      liberarPrimeiro();
+    }
+    await expect(page.getByRole('heading', { name: 'Encontro 1 (exemplo)', exact: true })).toBeVisible();
+    for (const fim of [8, 12, 16, 20, 24]) {
+      const cartao = page.getByRole('heading', { name: `Encontro ${fim} (exemplo)`, exact: true });
+      await expect.poll(async () => {
+        const carregado = await cartao.count();
+        if (!carregado) await page.locator('#inscricoes-carregando').evaluate((status) => status.scrollIntoView());
+        return carregado;
+      }).toBe(1);
+    }
+    await expect(page.locator('#inscricoes-guardadas article')).toHaveCount(24);
+    expect(new Set(pedidos).size).toBe(24);
+  });
+}

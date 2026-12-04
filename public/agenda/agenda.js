@@ -130,6 +130,7 @@ async function montarInscricao(box, evento, sitekey) {
     status.textContent = 'Não foi possível carregar a verificação. Tente recarregar a página.';
     return;
   }
+  const envios = new Map();
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (enviando || !token) return;
@@ -137,10 +138,13 @@ async function montarInscricao(box, evento, sitekey) {
     botao.disabled = true;
     status.textContent = 'Enviando inscrição…';
     const dados = new FormData(form);
+    const campos = [dados.get('nome').trim(), dados.get('telefone').replace(/\D/g, '')];
+    const chave = JSON.stringify(campos);
+    if (!envios.has(chave)) envios.set(chave, crypto.randomUUID());
     try {
       const { pagamento, caminho } = await api('inscricoes', {
         slug: evento.slug, nome: dados.get('nome'), telefone: dados.get('telefone'),
-        consentimento: dados.has('consentimento'), turnstile: token,
+        consentimento: dados.has('consentimento'), turnstile: token, envio_id: envios.get(chave),
       });
       inscrito = true;
       const pessoal = linkPessoal(caminho);

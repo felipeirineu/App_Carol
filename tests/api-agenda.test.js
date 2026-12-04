@@ -296,7 +296,7 @@ test('exporta fotos em base64 e links por inscricao_id, sem credenciais de push'
     token, config: { ...env, AGENDA_PUBLICA: 'false' },
   });
   const catalogo = await copiar();
-  dentroDoOrcamento(catalogo, 2);
+  dentroDoOrcamento(catalogo, 3);
   const { tabelas } = await catalogo.json();
   assert.deepEqual(tabelas.slice(-2), ['evento_fotos', 'inscricao_links']);
   assert.ok(!tabelas.includes('push_participantes'));
@@ -305,10 +305,10 @@ test('exporta fotos em base64 e links por inscricao_id, sem credenciais de push'
   assert.equal((await copiar('?tabela=evento_fotos', carol)).status, 403);
   const fotos = await copiar('?tabela=evento_fotos&limite=500&depois_de=' + ultimo);
   assert.equal(fotos.headers.get('cache-control'), 'no-store');
-  dentroDoOrcamento(fotos, 3);
+  dentroDoOrcamento(fotos, 4);
   const primeira = await fotos.json();
   const fotos2 = await copiar('?tabela=evento_fotos&depois_de=' + primeira.proximo_cursor);
-  dentroDoOrcamento(fotos2, 3);
+  dentroDoOrcamento(fotos2, 4);
   const segunda = await fotos2.json();
   assert.ok(primeira.proximo_cursor > 0);
   assert.equal(segunda.proximo_cursor, null);
@@ -319,11 +319,11 @@ test('exporta fotos em base64 e links por inscricao_id, sem credenciais de push'
   for (const foto of registros.filter((f) => f.evento_id === id)) assert.deepEqual(Buffer.from(foto.dados, 'base64'), jpg);
 
   const links = await copiar('?tabela=inscricao_links&limite=2&depois_de=' + (pessoas[0].id - 1));
-  dentroDoOrcamento(links, 2);
+  dentroDoOrcamento(links, 3);
   const pagina1 = await links.json();
   assert.equal(pagina1.proximo_cursor, pessoas[1].id);
   const links2 = await copiar('?tabela=inscricao_links&limite=2&depois_de=' + pagina1.proximo_cursor);
-  dentroDoOrcamento(links2, 2);
+  dentroDoOrcamento(links2, 3);
   const pagina2 = await links2.json();
   assert.equal(pagina2.proximo_cursor, null);
   assert.deepEqual(pagina1.registros.concat(pagina2.registros),
@@ -412,6 +412,37 @@ test('login: depois de 10 senhas erradas na mesma hora, o IP espera (nem a senha
   for (let i = 0; i < 10; i++) assert.equal((await chamar('login', { ip, dados: { senha: 'errada' } })).status, 401);
   assert.equal((await chamar('login', { ip, dados: { senha: env.ADMIN_SENHA } })).status, 429);
   assert.equal((await chamar('login', { ip: '198.51.100.78', dados: { senha: env.ADMIN_SENHA } })).status, 200);
+});
+
+test('reenviar após perder a resposta recupera a inscrição e não ocupa outra vaga', async (t) => {
+  simularTurnstile(t);
+  const { id } = await criarEvento('reenvio', { vagas: 2, valor: 35 });
+  const dados = inscricao('reenvio', { telefone: '(00) 90001-0010', envio_id: crypto.randomUUID() });
+  const enviar = (mudancas = {}) => publica('inscricoes', { ip: '192.0.2.90', dados: { ...dados, ...mudancas } });
+  const respostaPerdida = await enviar();
+  assert.equal(respostaPerdida.status, 201);
+  const outra = await enviar({ nome: 'Outra participante (exemplo)', envio_id: crypto.randomUUID() });
+  assert.equal(outra.status, 201);
+  const repetida = await enviar({ turnstile: 'outra-validacao' });
+  assert.equal(repetida.status, 200);
+  dentroDoOrcamento(repetida, 6);
+  assert.deepEqual(await repetida.json(), await respostaPerdida.json());
+  assert.equal((await enviar({ nome: 'Outra participante (exemplo)' })).status, 410);
+  const { total } = await env.DB.prepare('SELECT COUNT(*) AS total FROM inscricoes WHERE evento_id = ?').bind(id).first();
+  assert.equal(total, 2);
+  const { id: inscricaoId } = await env.DB.prepare('SELECT id FROM inscricoes WHERE envio_id = ?').bind(dados.envio_id).first();
+  await env.DB.prepare('DELETE FROM inscricao_links WHERE inscricao_id = ?').bind(inscricaoId).run();
+  assert.equal((await enviar()).status, 410);
+});
+
+test('dois reenvios simultâneos criam uma vaga e devolvem o mesmo link pessoal', async (t) => {
+  simularTurnstile(t);
+  await criarEvento('reenvio-simultaneo', { vagas: 1 });
+  const dados = inscricao('reenvio-simultaneo', { telefone: '(00) 90001-0011', envio_id: crypto.randomUUID() });
+  const enviar = (turnstile) => publica('inscricoes', { ip: '192.0.2.91', dados: { ...dados, turnstile } });
+  const respostas = await Promise.all([enviar('primeira'), enviar('segunda')]);
+  assert.deepEqual(respostas.map((r) => r.status).sort(), [200, 201]);
+  assert.deepEqual(await respostas[0].json(), await respostas[1].json());
 });
 
 test('a cópia básica continua disponível antes de registrar a migração da participante', async () => {

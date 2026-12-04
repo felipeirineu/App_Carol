@@ -95,6 +95,7 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
 
   if (area === 'dev') {
     if (sessao !== 'demo.dev') falha('Acesso restrito.');
+    if (rec === 'revogar-sessoes' && metodo === 'POST') return { ok: true };
     if (rec === 'estado') return { hora_servidor: null };
     const tabelas = ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas', 'anotacoes'];
     if (rec === 'copia') {
@@ -139,6 +140,7 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
   }
 
   if (area === 'admin') {
+    if (rec === 'interesses' && id === 'total' && metodo === 'GET') return { total: db.interesses.length };
     if (rec === 'contatos' && id === 'importar') {
       if (metodo !== 'POST') falha('Método não suportado.');
       const { contatos, comunidade = null } = corpo;

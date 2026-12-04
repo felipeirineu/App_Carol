@@ -384,3 +384,30 @@ test('rejeita valor em reais inválido (texto, negativo, mais de 2 casas) e acei
   const ok = await admin('POST', 'lancamentos', 201, { tipo: 'receita', descricao: 'Teste de valor (exemplo)', valor: 1200 });
   assert.equal(ok.valor, 1200);
 });
+
+test('o total de interessadas acompanha inserções e exclusões com duas leituras', async () => {
+  const antes = await admin('GET', 'interesses/total', 200);
+  const nova = await admin('POST', 'interesses', 201, { nome: 'Interessada de teste' });
+  const resposta = await fetch(`${origem}/api/admin/interesses/total`, {
+    headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000),
+  });
+  assert.equal(resposta.status, 200);
+  assert.ok(Number(resposta.headers.get('x-d1-linhas-lidas')) <= 2);
+  assert.deepEqual(await resposta.json(), { total: antes.total + 1 });
+  await admin('DELETE', `interesses/${nova.id}`, 200);
+  assert.deepEqual(await admin('GET', 'interesses/total', 200), antes);
+});
+
+test('só o desenvolvedor revoga todas as sessões e um novo login funciona', async () => {
+  const dev = await api('POST', '/login', 200, { senha: senhaDev });
+  await api('POST', '/dev/revogar-sessoes', 401, {});
+  await api('POST', '/dev/revogar-sessoes', 403, {}, token);
+  await api('POST', '/dev/revogar-sessoes', 200, {}, dev.token);
+  await api('GET', '/admin/eventos', 401, undefined, token);
+  await api('GET', '/dev/estado', 401, undefined, dev.token);
+  const exp = String(Date.now() + 60_000);
+  const assinatura = createHmac('sha256', segredo).update(exp).digest('base64').replace(/[+/=]/g, '');
+  await api('GET', '/admin/eventos', 401, undefined, `${exp}.${assinatura}`);
+  const novo = await api('POST', '/login', 200, { senha });
+  await api('GET', '/admin/eventos', 200, undefined, novo.token);
+});
