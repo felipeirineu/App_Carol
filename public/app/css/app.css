@@ -339,6 +339,149 @@ html.folha-aberta body { position: fixed; left: 0; right: 0; overflow: hidden; }
 }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---------- parte pública (desligada por enquanto) ---------- */
+.comunidades { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.comunidade { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 18px 12px; border-radius: var(--raio); text-decoration: none; color: inherit; background: var(--papel); }
+.comunidade .selo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
+.comunidade .selo.prosperas { display: grid; place-items: center; background: var(--ouro); font: italic 600 40px var(--serif); color: var(--ouro-txt); }
+.comunidade p { font-size: 13px; color: var(--suave); }
+.consultoria { display: block; text-decoration: none; color: inherit; border-radius: var(--raio); padding: 20px; background: var(--papel); }
+.rodape { text-align: center; margin-top: 36px; }
+.rodape a { color: var(--suave); font-size: 13px; }
+.instalar { border: 1.5px dashed var(--linha); }
+.instalar ol { margin: 8px 0 0; padding-left: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+
+/* ---------- palavra do dia ---------- */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0;
+  color: var(--destaque); text-transform: none;
+}
+.palavra { padding: 6px 4px 0; }
+.palavra .frase { font: 600 28px/1.2 var(--serif); color: var(--texto); margin-top: 14px; text-wrap: balance; letter-spacing: 0; }
+.palavra blockquote {
+  margin: 20px 0 0; padding: 16px 18px; border-radius: 18px; background: var(--papel); color: var(--texto);
+}
+.palavra blockquote p { font-size: 17px; line-height: 1.5; }
+.palavra cite { display: block; margin-top: 10px; font-style: normal; font-weight: 600; font-size: 15px; color: var(--destaque); }
+.palavra cite span { font-weight: 400; color: var(--suave); font-size: 13px; }
+.palavra-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; text-align: left; cursor: pointer;
+  border: 0; border-radius: var(--raio); padding: 16px 18px; background: var(--papel); box-shadow: var(--sombra);
+  color: var(--texto); font-family: var(--sans);
+}
+.palavra-card:active { transform: scale(.98); }
+.palavra-card .frase-mini { font: 600 20px/1.25 var(--serif); letter-spacing: 0; }
+.palavra-card .ref-mini { font-size: 13px; color: var(--suave); }
+
+.seletor-ano { display: flex; align-items: center; justify-content: center; gap: 18px; margin: -4px 0 14px; }
+.seletor-ano strong { font-size: 20px; font-variant-numeric: tabular-nums; min-width: 4ch; text-align: center; }
+.seletor-ano .btn-redondo[disabled] { opacity: .35; }
+
+/* Valores em reais: sempre numa linha, com a fonte ajustada à largura do aparelho. */
+.stats.dinheiro .stat b { white-space: nowrap; overflow-wrap: normal; font-size: clamp(16px, 5.2vw, 28px); letter-spacing: -.035em; }
+
+/* Conexão (projeto): terracota. Mulheres de Propósito usa o estilo "noite". */
+:root { --terracota: rgba(196, 98, 66, .14); --terracota-txt: #9a4528; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --terracota: rgba(226, 132, 100, .2); --terracota-txt: #f0a78b; } }
+:root[data-theme="dark"] { --terracota: rgba(226, 132, 100, .2); --terracota-txt: #f0a78b; }
+.selo-area.terracota { background: linear-gradient(160deg, #f6dccf, #d98a6a); color: #6e2d17; }
+.data-selo.terracota { background: var(--terracota); color: var(--terracota-txt); }
+.chip-area.terracota { background: var(--terracota); color: var(--terracota-txt); }
+.chip-area.noite { background: var(--noite-suave); color: var(--noite-txt); }
+/* Com número ímpar de áreas, a última ocupa a linha inteira. */
+.areas .area:last-child:nth-child(odd) {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; align-content: center;
+}
+.areas .area:last-child:nth-child(odd) > .selo-area { grid-row: 1 / span 3; align-self: center; }
+
+/* Link discreto (ex.: "Sobre a tradução" na Palavra do dia) */
+.link-discreto { display: block; margin: 4px auto 0; background: none; border: 0; color: var(--suave); font: 500 13px var(--sans); text-decoration: underline; cursor: pointer; padding: 8px; }
+.atribuicao { font-size: 15px; line-height: 1.5; color: var(--texto); overflow-wrap: anywhere; }
+
+
+/* Prévia da importação de contatos. */
+.importacao-lista { max-height: 36dvh; overflow-y: auto; }
+.importacao-lista input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--destaque); flex: none; }
+.importacao-lista small:empty { display: none; }
+
+/* Checklist do evento */
+.tarefa { padding: 0 8px 0 0; }
+.tarefa .marcar {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 8px 8px 16px;
+  background: none; border: 0; color: var(--texto); font: 17px var(--sans); text-align: left; cursor: pointer;
+}
+.tarefa .bolinha {
+  flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--linha);
+  display: grid; place-items: center; color: #fff; transition: background .15s, border-color .15s;
+}
+.tarefa .bolinha .ic { width: 15px; height: 15px; stroke-width: 3; }
+.tarefa.feita .bolinha { background: var(--verde); border-color: var(--verde); }
+.tarefa.feita .titulo-tarefa { color: var(--suave); text-decoration: line-through; }
+.tarefa .icone-btn.apagar { color: var(--vermelho); background: var(--vermelho-suave); }
+.nova-tarefa { gap: 8px; }
+.nova-tarefa input { flex: 1; min-width: 0; padding: 10px 12px; }
+
+/* Calendário mensal */
+.calendario-mes { padding: 12px; }
+.calendario-mes .seletor-ano { margin: 0 0 6px; }
+#calendario-titulo { font-size: 17px; }
+.calendario-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.calendario-semana { color: var(--suave); font-size: 12px; font-weight: 600; padding: 6px 0; }
+.calendario-dia {
+  display: grid; place-content: center; justify-items: center; min-height: 48px;
+  padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--texto);
+  font: 600 15px var(--sans); cursor: pointer;
+}
+.calendario-dia > span:first-child {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+}
+.calendario-dia[aria-current="date"] > span:first-child { outline: 1px solid var(--destaque); color: var(--destaque); }
+.calendario-dia[aria-pressed="true"] { background: var(--destaque-suave); }
+.calendario-dia[aria-pressed="true"] > span:first-child { background: var(--destaque); color: var(--destaque-txt); }
+.calendario-dia:focus-visible { outline: 2px solid var(--destaque); outline-offset: -2px; }
+.calendario-pontos { display: flex; justify-content: center; gap: 2px; min-height: 6px; margin-top: 2px; }
+.calendario-ponto { display: inline-block; width: 5px; height: 5px; border-radius: 50%; flex: none; background: var(--suave); }
+.calendario-ponto.rosa { background: var(--rosa-txt); }
+.calendario-ponto.ouro { background: var(--ouro-forte); }
+.calendario-ponto.terracota { background: var(--terracota-txt); }
+.calendario-ponto.roxo { background: var(--noite-txt); }
+.calendario-item {
+  width: 100%; border: 0; background: transparent; color: var(--texto); text-decoration: none; text-align: left;
+  font: inherit; cursor: pointer;
+}
+.calendario-item .calendario-ponto { width: 8px; height: 8px; }
+
+/* Botão discreto de claro/escuro na tela inicial (canto superior direito), igual ao da landing. */
+.tema {
+  position: absolute; z-index: 5; top: 0; right: 0;
+  width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; background: var(--papel);
+  color: var(--suave); display: grid; place-items: center; cursor: pointer; box-shadow: var(--sombra, none);
+}
+.tema .ic { width: 18px; height: 18px; }
+.tema .lua { display: none; }
+:root[data-theme="dark"] .tema .sol { display: none; }
+:root[data-theme="dark"] .tema .lua { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tema .sol { display: none; }
+  :root:not([data-theme="light"]) .tema .lua { display: block; }
+}
+
+/* Destino do card "Inscritas": para logo abaixo da barra de status do iPhone. */
+#participantes-titulo { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+
+/* Login: botão de mostrar/ocultar a senha dentro do campo; "Esqueci a senha" discreto. */
+.campo-senha { position: relative; display: block; }
+.campo-senha input { padding-right: 52px; }
+.ver-senha {
+  position: absolute; bottom: 2px; right: 4px; width: 44px; height: 44px;
+  border: 0; background: none; color: var(--suave); display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.ver-senha .ic { width: 22px; height: 22px; }
+.btn-texto { border: 0; background: none; color: var(--destaque); font: inherit; font-size: 15px; min-height: 44px; cursor: pointer; align-self: center; justify-self: center; margin-inline: auto; display: block; }
 .so-leitor { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 /* Instalar: título com ícone. */
