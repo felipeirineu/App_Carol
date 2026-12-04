@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v51';
+const VERSAO_APP = 'carol-v52';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -1966,11 +1966,19 @@ async function painelDesenvolvedor() {
 
   $('#dev-limpar').onclick = () => { memoria.clear(); toast('Memória das consultas limpa.'); };
   $('#dev-atualizar').onclick = async () => {
+    // Atualização forçada: apaga as cópias guardadas, baixa o código de novo sem usar o cache do navegador
+    // e reinstala o service worker. O login e as notificações continuam (ficam fora dessas cópias).
     try {
       if ('caches' in window) {
         const nomes = (await caches.keys()).filter((nome) => /^carol-v\d+$/.test(nome));
         await Promise.all(nomes.map((nome) => caches.delete(nome)));
       }
+      await Promise.all(['./', 'index.html', 'css/app.css', 'sw.js', ...['app', 'demo', 'contatos-importacao', 'palavras', 'checklist',
+        'proposito-config', 'notificacoes', 'fotos-evento', 'rascunhos'].map((nome) => `js/${nome}.js`)]
+        .map((arquivo) => fetch(arquivo, { cache: 'reload' }).catch(() => {})));
+      const registro = await navigator.serviceWorker?.getRegistration();
+      await registro?.update().catch(() => {});
+      if (registro?.waiting) registro.waiting.postMessage({ tipo: 'atualizar' });
       location.reload();
     } catch {
       toast('Não foi possível atualizar o app.');
