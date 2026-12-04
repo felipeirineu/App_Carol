@@ -511,9 +511,17 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
 /* Abertura (splash): foto com o anel dourado e o carregando embaixo. */
 .splash { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 28px; background: var(--fundo); }
 .splash .avatar { width: 132px; height: 132px; margin: 0; }
-.girando { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--linha); border-top-color: var(--destaque); animation: girar .8s linear infinite; }
+/* Carregando: um trecho mais forte percorre o anel dourado da foto (no lugar da rodinha). */
+.splash-foto { position: relative; }
+.splash-foto::after {
+  content: ''; position: absolute; inset: -7px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 62%, var(--ouro-forte) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  animation: girar 1.1s linear infinite;
+}
 @keyframes girar { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .girando { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) { .splash-foto::after { animation-duration: 3.3s; } }
 
 /* Tela inicial: atalhos e "Sair" como linhas de lista, no padrão dos Ajustes do iOS. */
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
