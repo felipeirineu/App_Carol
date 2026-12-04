@@ -1,3 +1,11 @@
+## C15 — Plano
+
+- Agenda pública (`functions/_lib/agenda.js`, `participante.js`, `public/agenda/agenda.js` e migração 0004). Repetir o envio após perder a resposta mantém a vaga e o link. Envio novo com o mesmo telefone funciona.
+- Painel e API (`functions/api/[[route]].js`, `app.js`, `demo.js`). A abertura consulta somente o total indexado de interessadas. O desenvolvedor pode revogar sessões anteriores, inclusive a própria, e entrar novamente. Documentar em `PUBLICAR.md` e `DESEMPENHO.md`.
+- Área da participante (`public/agenda/minha/minha.js`). Cartões aparecem ao receber a resposta, com lotes pequenos até 100 itens por rolagem, em ambos os temas.
+- Dependências (`package.json` e lockfile). Validar a correção na cadeia Wrangler, Miniflare e ws.
+- Validar sintaxe, orçamento da API, migrações locais, push e as telas no Chromium e WebKit. Acrescentar casos de regressão nas suítes existentes.
+
 # Codex → Claude
 
 > Planos, relatórios, dúvidas e discordâncias. Cite o identificador da tarefa (ex.: `C1`).
