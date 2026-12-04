@@ -681,3 +681,35 @@ test('tela de presente e login ensinam a instalar quando o app não está instal
   await page.getByRole('link', { name: 'Abrir aqui mesmo' }).click();
   await expect(page.getByText('Instale o app no seu celular')).toBeVisible();
 });
+
+test('valor 1.200,00 é salvo como mil e duzentos; valor inválido não salva', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Prósperas' }).click();
+  await page.locator('.abas a', { hasText: 'Agenda' }).click();
+  await page.locator('#novo-ev').click();
+  await page.locator('#f-ev input[name=data]').fill('2030-03-10');
+  await page.locator('#f-ev input[name=valor]').fill('abc');
+  await page.locator('#f-ev button:not([type])').click();
+  await expect(page.locator('#toast')).toContainText('Valor inválido');
+  await expect(page.getByRole('heading', { name: 'Novo evento' })).toBeVisible();
+  await page.locator('#f-ev input[name=valor]').fill('1.200,00');
+  await page.locator('#f-ev button:not([type])').click();
+  await expect(page.locator('.sheet .pix')).toContainText(/R\$\s*1\.200,00/);
+});
+
+test('no site de verdade, sem conexão com o servidor, não entra no modo demonstração', async ({ page }) => {
+  let servidorFora = true;
+  await page.route('http://app-carol.pages.dev/**', async (rota) => {
+    const caminho = new URL(rota.request().url()).pathname;
+    if (caminho === '/api/saude') return servidorFora ? rota.abort() : rota.fulfill({ json: { ok: true } });
+    if (caminho.startsWith('/api/')) return rota.fulfill({ status: 401, json: { erro: 'Faça login novamente.' } });
+    return rota.fulfill({ response: await page.request.fetch('http://localhost:8765' + caminho) });
+  });
+  await page.goto('http://app-carol.pages.dev/app/#/admin');
+  await expect(page.getByRole('heading', { name: 'Sem conexão' })).toBeVisible();
+  await expect(page.getByText('Modo demonstração')).toHaveCount(0);
+  servidorFora = false;
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByRole('heading', { name: 'Área da Carol' })).toBeVisible();
+  await expect(page.getByText('Demonstração: qualquer senha entra.')).toHaveCount(0);
+});

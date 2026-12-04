@@ -1,5 +1,5 @@
 // Service worker: deixa o app abrir mesmo sem internet (o conteúdo da API não é guardado).
-const VERSAO = 'carol-v48';
+const VERSAO = 'carol-v49';
 const ARQUIVOS = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'js/contatos-importacao.js', 'js/palavras.js', 'js/checklist.js', 'js/proposito-config.js', 'js/notificacoes.js', 'js/fotos-evento.js', 'js/rascunhos.js', 'manifest.webmanifest',
   'assets/mais-perto-de-deus.jpg', 'assets/prosperas.jpg', 'assets/conexao.jpg', 'assets/proposito.jpg', 'assets/consultoria.jpg', 'assets/carol.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png',
@@ -25,8 +25,12 @@ self.addEventListener('fetch', (e) => {
   // Rede primeiro (sempre a versão mais nova); se estiver offline, usa a cópia guardada.
   e.respondWith(
     fetch(e.request)
-      .then((r) => { const copia = r.clone(); caches.open(VERSAO).then((c) => c.put(e.request, copia)); return r; })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))),
+      .then((r) => {
+        // Só guarda respostas boas: um erro temporário (503) não pode apagar a cópia que funciona sem internet.
+        if (r.ok) { const copia = r.clone(); caches.open(VERSAO).then((c) => c.put(e.request, copia)); }
+        return r;
+      })
+      .catch(() => caches.match(e.request).then((r) => r || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error()))),
   );
 });
 

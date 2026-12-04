@@ -77,7 +77,7 @@ async function rotear({ request, env, params }) {
     const corpo = ['POST', 'PUT'].includes(metodo) ? await request.json().catch(() => ({})) : {};
 
     if (partes[0] === 'saude') return json({ ok: true });
-    if (partes[0] === 'login' && metodo === 'POST') return login(env, corpo);
+    if (partes[0] === 'login' && metodo === 'POST') return login(env, corpo, request);
     if (partes[0] === 'public') {
       try {
         return await agendaPublica(env, request, partes.slice(1), corpo);
@@ -114,10 +114,32 @@ function chaveHmac(segredo) {
   return crypto.subtle.importKey('raw', encoder.encode(segredo), { name: 'HMAC', hash: 'SHA-256' },
     false, ['sign', 'verify']);
 }
-async function login(env, { senha }) {
+// Senha errada conta tentativa por IP e por hora (até 10). A chave guardada é um HMAC: o IP não fica no banco.
+const LOGIN_TENTATIVAS = 10;
+async function chaveLogin(env, request) {
+  const janela = Math.floor(Date.now() / 3_600_000);
+  const ip = request?.headers.get('CF-Connecting-IP') || 'sem-ip';
+  const assin = await crypto.subtle.sign('HMAC', await chaveHmac(env.TOKEN_SEGREDO), encoder.encode('login:' + janela + ':' + ip));
+  return { janela, chave: 'login:' + base64(assin) };
+}
+async function login(env, corpo, request) {
+  const senha = corpo?.senha;
   if (!env.ADMIN_SENHA || !env.TOKEN_SEGREDO) return erro('Senha do painel ainda não configurada.', 500);
-  const papel = senha === env.ADMIN_SENHA ? 'carol' : (env.DEV_SENHA && senha === env.DEV_SENHA ? 'dev' : null);
-  if (!papel) return erro('Senha incorreta.', 401);
+  const limite = env.DB ? await chaveLogin(env, request) : null;
+  if (limite) {
+    const atual = await env.DB.prepare('SELECT tentativas FROM agenda_limites WHERE janela = ? AND chave = ?')
+      .bind(limite.janela, limite.chave).first();
+    if ((atual?.tentativas || 0) >= LOGIN_TENTATIVAS) return erro('Muitas tentativas. Tente de novo daqui a uma hora.', 429);
+  }
+  const papel = typeof senha === 'string' && senha === env.ADMIN_SENHA ? 'carol'
+    : (env.DEV_SENHA && typeof senha === 'string' && senha === env.DEV_SENHA ? 'dev' : null);
+  if (!papel) {
+    if (limite) {
+      await env.DB.prepare(`INSERT INTO agenda_limites (janela, chave, tentativas) VALUES (?, ?, 1)
+        ON CONFLICT(janela, chave) DO UPDATE SET tentativas = tentativas + 1`).bind(limite.janela, limite.chave).run();
+    }
+    return erro('Senha incorreta.', 401);
+  }
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 60;
   const dados = `${exp}.${papel}`;
   const assin = await crypto.subtle.sign('HMAC', await chaveHmac(env.TOKEN_SEGREDO), encoder.encode(dados));
@@ -340,6 +362,13 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
     }
     if (dados.texto != null && typeof dados.texto !== 'string') return erro('Informe um texto válido.');
     if (dados.lembrete_minutos != null && ![0, 60, 1440].includes(dados.lembrete_minutos)) return erro('Lembrete inválido.');
+  }
+  // Valores em reais: número finito, sem negativo e com até 2 casas (o app converte "1.200,00" antes de enviar).
+  if (['eventos', 'inscricoes', 'lancamentos'].includes(rec) && dados.valor != null) {
+    const valor = typeof dados.valor === 'number' ? dados.valor : NaN;
+    if (!Number.isFinite(valor) || valor < 0 || valor > 10_000_000 || Math.round(valor * 100) !== valor * 100) {
+      return erro('Valor inválido. Use, por exemplo, 1.200,00.');
+    }
   }
   if (rec === 'eventos' && 'link_instagram' in dados && env.AGENDA_PUBLICA !== 'true') {
     return erro('A agenda ainda está em breve.', 503);

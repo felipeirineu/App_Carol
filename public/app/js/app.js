@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v48';
+const VERSAO_APP = 'carol-v49';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -80,6 +80,16 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// Lê um valor digitado em reais: "1.200,00", "1200,5", "1200.50", "R$ 45" → número. Vazio → 0. Inválido → NaN.
+function lerValor(texto) {
+  let t = String(texto ?? '').replace(/R\$|\s/g, '');
+  if (!t) return 0;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return NaN;
+  return Math.round(Number(t) * 100) / 100;
+}
+const VALOR_INVALIDO = 'Valor inválido. Use, por exemplo, 1.200,00.';
 const dataObj = (d) => new Date(`${d}T12:00:00`);
 const dataLonga = (d) => { const t = dataObj(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 const dataCurta = (d) => (d ? dataObj(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
@@ -159,12 +169,28 @@ function registrarLeitura(metodo, caminho, resposta) {
   leiturasD1.set(chave, (leiturasD1.get(chave) || 0) + Number(cabecalho));
 }
 
+// No site de verdade o app nunca cai no modo demonstração: sem conexão, mostra o aviso e "Tentar de novo"
+// (senão a Carol poderia achar que salvou algo que ficou só no celular). A demonstração vale para as prévias.
+const SITE_REAL = /(^|\.)carolinevessani\.com\.br$|(^|\.)app-carol\.pages\.dev$/.test(location.hostname);
 async function detectarBackend() {
+  let ok = false;
   try {
     const r = await fetch('/api/saude', { cache: 'no-store' });
     registrarLeitura('GET', 'saude', r);
-    MODO_DEMO = !(r.ok && (await r.json()).ok);
-  } catch (e) { MODO_DEMO = true; }
+    ok = r.ok && (await r.json()).ok;
+  } catch (e) { ok = false; }
+  MODO_DEMO = !ok && !SITE_REAL;
+  return ok || MODO_DEMO;
+}
+function telaSemConexao() {
+  app.innerHTML = `<section class="hero" style="padding-top:12vh">${avatarCarol()}
+    <h1>Sem conexão</h1>
+    <p class="bio">Não foi possível falar com o servidor. Confira a internet do celular e tente de novo.</p>
+    <button class="btn bloco secao" id="tentar-de-novo" type="button">Tentar de novo</button></section>`;
+  $('#tentar-de-novo').onclick = async () => {
+    $('#tentar-de-novo').disabled = true;
+    if (await detectarBackend()) rotear(); else telaSemConexao();
+  };
 }
 const token = {
   get: () => { try { return localStorage.getItem('carol-token'); } catch (e) { return token.mem; } },
@@ -820,7 +846,9 @@ async function formEvento(e = {}) {
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const d = dadosForm(f);
-      const dados = { ...d, valor: Number(String(d.valor || 0).replace(',', '.')) || 0, vagas: d.vagas ? Number(d.vagas) : null,
+      const valor = lerValor(d.valor);
+      if (Number.isNaN(valor)) { toast(VALOR_INVALIDO); return; }
+      const dados = { ...d, valor, vagas: d.vagas ? Number(d.vagas) : null,
         local_id: d.local_id ? Number(d.local_id) : null, publicado: d.publicado ? 1 : 0 };
       try {
         const salvo = await rascunho.enviar(() => novo ? api('POST', 'admin/eventos', dados) : api('PUT', `admin/eventos/${e.id}`, dados));
@@ -980,7 +1008,9 @@ function formInscricao(e, i = {}, agendaAtiva = false) {
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const d = dadosForm(f);
-      const dados = { ...d, evento_id: e.id, valor: Number(String(d.valor).replace(',', '.')) || 0 };
+      const valor = lerValor(d.valor);
+      if (Number.isNaN(valor)) { toast(VALOR_INVALIDO); return; }
+      const dados = { ...d, evento_id: e.id, valor };
       try {
         await rascunho.enviar(() => novo ? api('POST', 'admin/inscricoes', dados) : api('PUT', `admin/inscricoes/${i.id}`, dados));
         fecharSheet(); toast('Salvo'); rotear();
@@ -1496,7 +1526,9 @@ function formLancamento(l = {}, eventos = []) {
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const d = dadosForm(f);
-      const dados = { ...d, valor: Number(String(d.valor).replace(',', '.')) || 0, evento_id: d.evento_id ? Number(d.evento_id) : null };
+      const valor = lerValor(d.valor);
+      if (Number.isNaN(valor)) { toast(VALOR_INVALIDO); return; }
+      const dados = { ...d, valor, evento_id: d.evento_id ? Number(d.evento_id) : null };
       try {
         await rascunho.enviar(() => novo ? api('POST', 'admin/lancamentos', dados) : api('PUT', `admin/lancamentos/${l.id}`, dados));
         fecharSheet(); toast('Lançado!'); rotear();
@@ -2345,10 +2377,10 @@ async function acompanharAtualizacao() {
 
 addEventListener('hashchange', rotear);
 limparRascunhosVencidos();
-await detectarBackend();
+const conectado = await detectarBackend();
 // A abertura (foto + carregando) fica pelo menos 2 segundos na tela ao abrir o app, para dar tempo de ver.
 // performance.now() conta desde o início do carregamento da página. Nos testes automáticos não espera.
 const ABERTURA_MS = 2000;
 if ($('.splash') && !navigator.webdriver) await new Promise((ok) => setTimeout(ok, Math.max(0, ABERTURA_MS - performance.now())));
-rotear();
+if (conectado) rotear(); else telaSemConexao();
 if (isSecureContext && 'serviceWorker' in navigator) acompanharAtualizacao().catch(() => {});

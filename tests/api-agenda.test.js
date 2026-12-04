@@ -260,7 +260,7 @@ test('fotos têm dois espaços por fase e trocam de URL ao substituir', async (t
   const foto = await publica('fotos/' + substituta);
   assert.equal(foto.status, 200);
   assert.equal(foto.headers.get('content-type'), 'image/jpeg');
-  assert.equal(foto.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  assert.equal(foto.headers.get('cache-control'), 'public, max-age=86400');
   dentroDoOrcamento(foto, 5);
   assert.deepEqual(Buffer.from(await foto.arrayBuffer()), bytes);
   assert.deepEqual((await (await publica('minha', { token })).json()).fotos, [{ id: substituta }, { id: outra }]);
@@ -406,6 +406,13 @@ test('a participante cancela pelo link pessoal antes do evento; paga não cancel
   assert.equal((await publica('minha/cancelar', { token: 'A'.repeat(22), dados: {} })).status, 404);
 });
 
+
+test('login: depois de 10 senhas erradas na mesma hora, o IP espera (nem a senha certa entra)', async () => {
+  const ip = '198.51.100.77';
+  for (let i = 0; i < 10; i++) assert.equal((await chamar('login', { ip, dados: { senha: 'errada' } })).status, 401);
+  assert.equal((await chamar('login', { ip, dados: { senha: env.ADMIN_SENHA } })).status, 429);
+  assert.equal((await chamar('login', { ip: '198.51.100.78', dados: { senha: env.ADMIN_SENHA } })).status, 200);
+});
 
 test('a cópia básica continua disponível antes de registrar a migração da participante', async () => {
   const { token } = await (await chamar('login', { dados: { senha: env.DEV_SENHA } })).json();

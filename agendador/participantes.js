@@ -32,7 +32,9 @@ export async function processarParticipantes(env, relogio, enviar = fetch) {
   const proximos = Array.from({ length: 60 }, (_, i) => horarioLocal(agora + (120 - i) * MINUTO));
   const eventosPorHora = await ler(`SELECT id, titulo FROM eventos INDEXED BY idx_eventos_publicos_horario
     WHERE publicado = 1 AND hora IS NOT NULL
-    AND data || 'T' || hora IN (SELECT value FROM json_each(?)) LIMIT ?`,
+    AND data || 'T' || hora IN (SELECT value FROM json_each(?))
+    AND EXISTS (SELECT 1 FROM push_participantes p INDEXED BY idx_push_part_duas_horas
+      WHERE p.evento_id = eventos.id AND p.duas_horas = 0) LIMIT ?`,
   JSON.stringify(proximos), MAX_EVENTOS_POR_FASE);
   const fases = [{ campo: 'duas_horas', eventos: eventosPorHora }];
   if (hora.startsWith('09:')) {

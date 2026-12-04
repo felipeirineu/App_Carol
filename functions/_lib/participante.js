@@ -43,7 +43,8 @@ export async function participantePublico(env, request, [recurso, id, ...resto],
       WHERE f.id = ? AND e.publicado = 1 AND f.momento = ${momentoVisivel}`).bind(id).first();
     if (!foto) return fotoAusente();
     return new Response(new Uint8Array(foto.dados), { headers: {
-      'Content-Type': foto.tipo, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=31536000, immutable',
+      'Content-Type': foto.tipo, 'X-Content-Type-Options': 'nosniff', // Um dia de cache: se uma foto for removida a pedido, some dos aparelhos e do cache em até 24 horas.
+      'Cache-Control': 'public, max-age=86400',
     } });
   }
 
@@ -74,10 +75,14 @@ export async function participantePublico(env, request, [recurso, id, ...resto],
     if (!alvo) return indisponivel();
     if (alvo.status === 'pago') return erro('Sua inscrição já está paga. Para cancelar, fale com a gente pelo WhatsApp.', 409);
     if (!alvo.futuro) return erro('Este encontro já aconteceu.', 409);
-    await db.batch([
-      db.prepare("UPDATE inscricoes SET status = 'cancelado' WHERE id = ? AND status != 'pago'").bind(alvo.id),
-      db.prepare('DELETE FROM push_participantes WHERE inscricao_id = ?').bind(alvo.id),
+    // Cancela e confere na mesma operação: se o pagamento foi confirmado entre a leitura e agora, nada muda
+    // (os lembretes ficam) e a participante é orientada a falar com a equipe.
+    const [cancelada] = await db.batch([
+      db.prepare("UPDATE inscricoes SET status = 'cancelado' WHERE id = ? AND status NOT IN ('pago', 'cancelado') RETURNING id").bind(alvo.id),
+      db.prepare(`DELETE FROM push_participantes WHERE inscricao_id = ?
+        AND EXISTS (SELECT 1 FROM inscricoes WHERE id = ? AND status = 'cancelado')`).bind(alvo.id, alvo.id),
     ]);
+    if (!cancelada.results.length) return erro('Sua inscrição já está paga. Para cancelar, fale com a gente pelo WhatsApp.', 409);
     return json({ ok: true });
   }
 

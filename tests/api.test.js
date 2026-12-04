@@ -376,3 +376,11 @@ test('resumo do ano conta as inscrições pendentes de cada evento (a receber do
   assert.equal((await admin('GET', 'eventos', 200)).some(({ id }) => id === evento.id), false);
   await admin('DELETE', `eventos/${evento.id}`, 200);
 });
+
+test('rejeita valor em reais inválido (texto, negativo, mais de 2 casas) e aceita 1200', async () => {
+  for (const valor of ['1.200,00', -5, 12.345, 'abc']) {
+    await admin('POST', 'lancamentos', 400, { tipo: 'receita', descricao: 'Teste de valor (exemplo)', valor });
+  }
+  const ok = await admin('POST', 'lancamentos', 201, { tipo: 'receita', descricao: 'Teste de valor (exemplo)', valor: 1200 });
+  assert.equal(ok.valor, 1200);
+});
