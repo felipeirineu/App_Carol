@@ -15,6 +15,12 @@ export function ligarNotificacoes(controles, sair, api, toast, sessao) {
   if (!suporta && !(ios && !instalado)) return;
 
   let inscricao;
+  // Chave pública (VAPID) com que a inscrição do aparelho foi feita, no mesmo formato da que o servidor envia.
+  const chaveDa = (sub) => {
+    const bruta = sub?.options?.applicationServerKey;
+    if (!bruta) return null;
+    return btoa(String.fromCharCode(...new Uint8Array(bruta))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
   const inscricaoAtual = async () => {
     const registro = await navigator.serviceWorker.getRegistration();
     return registro?.pushManager.getSubscription();
@@ -30,6 +36,14 @@ export function ligarNotificacoes(controles, sair, api, toast, sessao) {
     if (!controles.isConnected) return;
     const { ativa, chave } = await api('GET', 'admin/push');
     if (!controles.isConnected) return;
+    // Se as chaves das notificações foram trocadas, a inscrição antiga não recebe mais nada: descarta para
+    // o botão voltar a "Ativar notificações" e a nova inscrição usar a chave atual.
+    if (suporta && inscricao && chave && chaveDa(inscricao) && chaveDa(inscricao) !== chave) {
+      try { await api('DELETE', 'admin/push', { endpoint: inscricao.endpoint }); } catch { /* segue */ }
+      await inscricao.unsubscribe().catch(() => {});
+      inscricao = null;
+      validade(0);
+    }
     if (!suporta) {
       if (ativa) {
         controles.className = 'suave pequeno';

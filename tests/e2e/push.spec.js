@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-async function preparar(page, { ativo = true, instalado = true, push = true, ios = false, caminho = '/app/#/admin', inscrito = false } = {}) {
+async function preparar(page, { ativo = true, instalado = true, push = true, ios = false, caminho = '/app/#/admin', inscrito = false, chaveAntiga = false } = {}) {
   const pedidos = [];
   await page.route('**/api/**', async (rota) => {
     const path = new URL(rota.request().url()).pathname;
@@ -13,7 +13,7 @@ async function preparar(page, { ativo = true, instalado = true, push = true, ios
     }
     return rota.fulfill({ json: [] });
   });
-  await page.addInitScript(({ instalado, push, ios, inscrito }) => {
+  await page.addInitScript(({ instalado, push, ios, inscrito, chaveAntiga }) => {
     localStorage.setItem('carol-token', (Date.now() + 60_000) + '.carol.teste');
     const media = window.matchMedia.bind(window);
     window.matchMedia = (query) => query === '(display-mode: standalone)' ? { matches: instalado } : media(query);
@@ -42,12 +42,15 @@ async function preparar(page, { ativo = true, instalado = true, push = true, ios
     };
     if (inscrito) {
       // Aparelho já inscrito numa sessão anterior, com o cadastro vencido.
-      sub = { endpoint, toJSON: () => ({ endpoint, keys: { auth: 'teste', p256dh: 'teste' } }), unsubscribe: async () => true };
+      sub = { endpoint, toJSON: () => ({ endpoint, keys: { auth: 'teste', p256dh: 'teste' } }),
+        unsubscribe: async () => { window.desinscrito = true; sub = undefined; return true; } };
+      // Inscrição feita com outra chave pública (as chaves VAPID foram trocadas).
+      if (chaveAntiga) sub.options = { applicationServerKey: new Uint8Array(65).fill(7).buffer };
       localStorage.setItem('carol-push-valido-ate', '1');
     }
     navigator.serviceWorker.register = async () => registro;
     navigator.serviceWorker.getRegistration = async () => registro;
-  }, { instalado, push, ios, inscrito });
+  }, { instalado, push, ios, inscrito, chaveAntiga });
   await page.goto(caminho);
   if (caminho === '/app/#/admin') {
     await expect(page.getByRole('heading', { name: 'Olá, Carol 💛' })).toBeVisible();
@@ -108,4 +111,11 @@ test('login novo renova sozinho o cadastro de um aparelho que já estava inscrit
   expect(pedidos[0]).toEqual(['POST', { endpoint: 'https://web.push.apple.com/QTESTE', keys: { auth: 'teste', p256dh: 'teste' } }]);
   await expect(page.getByRole('button', { name: 'Desativar notificações' })).toBeVisible();
   expect(await page.evaluate(() => window.permissoes)).toBe(0);
+});
+
+test('chaves trocadas: descarta a inscrição antiga e volta a oferecer Ativar notificações', async ({ page }) => {
+  const pedidos = await preparar(page, { inscrito: true, chaveAntiga: true });
+  await expect(page.getByRole('button', { name: 'Ativar notificações' })).toBeVisible();
+  expect(await page.evaluate(() => window.desinscrito)).toBe(true);
+  expect(pedidos[0]).toEqual(['DELETE', { endpoint: 'https://web.push.apple.com/QTESTE' }]);
 });
