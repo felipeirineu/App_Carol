@@ -1,12 +1,13 @@
 // Service worker: deixa o app abrir mesmo sem internet (o conteúdo da API não é guardado).
-const VERSAO = 'carol-v53';
+const VERSAO = 'carol-v54';
 const ARQUIVOS = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'js/demo.js', 'js/contatos-importacao.js', 'js/palavras.js', 'js/checklist.js', 'js/proposito-config.js', 'js/notificacoes.js', 'js/fotos-evento.js', 'js/rascunhos.js', 'manifest.webmanifest',
   'assets/mais-perto-de-deus.jpg', 'assets/prosperas.jpg', 'assets/conexao.jpg', 'assets/proposito.jpg', 'assets/consultoria.jpg', 'assets/carol.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)));
+  // cache: 'reload' busca no servidor, sem reaproveitar a cópia que o navegador guardou por conta própria.
+  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS.map((arquivo) => new Request(arquivo, { cache: 'reload' })))));
 });
 
 self.addEventListener('message', (e) => {
@@ -23,8 +24,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/')) return;
   // Rede primeiro (sempre a versão mais nova); se estiver offline, usa a cópia guardada.
+  // Fora as navegações (que não podem ser recriadas), confere sempre com o servidor: uma cópia antiga
+  // no cache do navegador deixava o app preso na versão anterior mesmo depois de atualizar.
+  const pedido = e.request.mode === 'navigate' ? e.request : new Request(e.request, { cache: 'no-cache' });
   e.respondWith(
-    fetch(e.request)
+    fetch(pedido)
       .then((r) => {
         // Só guarda respostas boas: um erro temporário (503) não pode apagar a cópia que funciona sem internet.
         if (r.ok) { const copia = r.clone(); caches.open(VERSAO).then((c) => c.put(e.request, copia)); }
