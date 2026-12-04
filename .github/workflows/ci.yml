@@ -40,7 +40,8 @@ jobs:
   # Testes de tela, em paralelo com a validação.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 40 min: em alguns dias a instalação dos pacotes do sistema (--with-deps) leva mais de 15 min no GitHub.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
