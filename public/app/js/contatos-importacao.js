@@ -3,11 +3,21 @@ export const TAMANHO_LOTE = 200;
 export const COMUNIDADES_IMPORTACAO = ['mais-perto-de-deus', 'prosperas', 'conexao', 'proposito'];
 
 export function normalizarTelefone(valor) {
-  const texto = String(valor ?? '').trim().replace(/^'?tel:/i, '').replace(/^'(?=\+)/, '').split(';')[0];
+  // O iPhone envolve o número copiado de Contatos/WhatsApp em marcas invisíveis de direção do texto.
+  const texto = String(valor ?? '').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim()
+    .replace(/^'?tel:/i, '').replace(/^'(?=\+)/, '').split(';')[0];
   if (!/^[+\d ()./\t\u00a0\u202f-]+$/.test(texto)) return '';
   let digitos = texto.replace(/\D/g, '');
   if (texto.startsWith('00')) digitos = digitos.slice(2);
-  else if (!texto.startsWith('+') && [10, 11].includes(digitos.length)) digitos = '55' + digitos;
+  else if (!texto.startsWith('+')) {
+    // DDD com zero: (011) 99999-8888 ou 015 11 99999-8888 (com código de operadora).
+    if (/^0[1-9]/.test(digitos)) {
+      if ([13, 14].includes(digitos.length)) digitos = digitos.slice(3); // 0 + operadora + DDD + número
+      else if ([11, 12].includes(digitos.length)) digitos = digitos.slice(1); // 0 + DDD + número
+    }
+    if ([10, 11].includes(digitos.length)) digitos = '55' + digitos;
+    else if (digitos.length < 10) return ''; // sem DDD não dá para saber de onde é
+  }
   return /^[1-9]\d{7,14}$/.test(digitos) ? '+' + digitos : '';
 }
 
