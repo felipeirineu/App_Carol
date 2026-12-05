@@ -302,7 +302,7 @@ test('importa até 200 contatos por lote com repetidos indexados e reenvio segur
   assert.equal(a.importados + b.importados, 1);
 
   const lista = await admin('GET', 'contatos', 200);
-  assert.equal(lista.find((c) => c.id === antigo.id).telefone, '(00) 90000-0000');
+  assert.equal(lista.find((c) => c.id === antigo.id).telefone, '+5500900000000');
   const salvo = lista.find((c) => c.telefone === '+5500900000001');
   assert.equal(salvo.origem, 'importacao');
   assert.equal(salvo.comunidade, 'proposito');
@@ -388,6 +388,8 @@ test('rejeita valor em reais inválido (texto, negativo, mais de 2 casas) e acei
     const centavos = await admin('POST', 'lancamentos', 201, { tipo: 'despesa', descricao: 'Centavos (exemplo)', valor });
     assert.equal(centavos.valor, valor);
   }
+  const contato = await admin('POST', 'contatos', 201, { nome: 'Telefone formatado (exemplo)', telefone: '(00) 90000-0077' });
+  assert.equal(contato.telefone, '+5500900000077');
   const resposta = await fetch(`${origem}/api/admin/eventos`, { headers: { authorization: `Bearer ${token}` } });
   assert.equal(resposta.headers.get('cache-control'), 'no-store');
 });

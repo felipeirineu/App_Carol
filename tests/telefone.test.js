@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizarTelefone } from '../public/app/js/contatos-importacao.js';
+import { formatarTelefone, normalizarTelefone } from '../public/app/js/contatos-importacao.js';
 
 test('telefone: formatos do Brasil, marcas invisíveis do iPhone e números sem DDD', () => {
   const casos = {
@@ -19,4 +19,11 @@ test('telefone: formatos do Brasil, marcas invisíveis do iPhone e números sem 
     'abc': '',
   };
   for (const [entrada, esperado] of Object.entries(casos)) assert.equal(normalizarTelefone(entrada), esperado, entrada);
+});
+
+test('telefone: mostra no formato do Brasil sem mudar o que vai ao WhatsApp', () => {
+  assert.equal(formatarTelefone('+5567988001234'), '(67) 98800-1234');
+  assert.equal(formatarTelefone('+556733334444'), '(67) 3333-4444');
+  assert.equal(formatarTelefone('+351912345678'), '+351912345678');
+  assert.equal(formatarTelefone(null), '');
 });

@@ -421,6 +421,11 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
     if (dados.texto != null && typeof dados.texto !== 'string') return erro('Informe um texto válido.');
     if (dados.lembrete_minutos != null && ![0, 60, 1440].includes(dados.lembrete_minutos)) return erro('Lembrete inválido.');
   }
+  // Telefone do Brasil digitado de qualquer jeito ((67) 98800-1234) fica guardado como +5567988001234;
+  // o que não for reconhecido continua como foi digitado.
+  if (['contatos', 'inscricoes', 'interesses'].includes(rec) && typeof dados.telefone === 'string') {
+    dados.telefone = normalizarTelefone(dados.telefone) || dados.telefone.trim() || null;
+  }
   // Valores em reais: número finito, sem negativo e com até 2 casas (o app converte "1.200,00" antes de enviar).
   if (['eventos', 'inscricoes', 'lancamentos'].includes(rec) && dados.valor != null) {
     const valor = typeof dados.valor === 'number' ? dados.valor : NaN;

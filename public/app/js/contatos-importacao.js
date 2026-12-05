@@ -21,6 +21,12 @@ export function normalizarTelefone(valor) {
   return /^[1-9]\d{7,14}$/.test(digitos) ? '+' + digitos : '';
 }
 
+// Para mostrar: celular ou fixo do Brasil como (67) 98800-1234; o banco e o WhatsApp continuam com +5567988001234.
+export function formatarTelefone(valor) {
+  const m = normalizarTelefone(valor).match(/^\+55(\d{2})(\d{4,5})(\d{4})$/);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : String(valor ?? '');
+}
+
 export function decodificarArquivo(bytes) {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);

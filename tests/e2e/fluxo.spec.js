@@ -286,7 +286,7 @@ for (const colorScheme of ['light', 'dark']) {
       await expect(folha).toHaveCount(0);
       await expect(contatoSalvo).toBeVisible();
       await expect(contatoSalvo).toContainText('Prósperas');
-      await expect(contatoSalvo).toContainText(arquivo.nome.endsWith('.vcf') ? '+5500900000001' : '+5500900000002');
+      await expect(contatoSalvo).toContainText(arquivo.nome.endsWith('.vcf') ? '(00) 90000-0001' : '(00) 90000-0002');
       await expect(page.locator('#lista-ct').getByText('Isabel Sintética')).toHaveCount(0);
     });
   }
@@ -546,6 +546,13 @@ test('tela do evento: quando e onde no topo, participantes antes do checklist e 
   // Tocar na participante abre a ficha dela (agora é um botão de verdade).
   await page.getByRole('button', { name: /Ana Paula \(exemplo\)/ }).click();
   await expect(page.getByRole('heading', { name: 'Ana Paula (exemplo)' })).toBeVisible();
+  // O telefone aparece no formato do Brasil.
+  await expect(page.getByRole('dialog').getByLabel('WhatsApp')).toHaveValue(/^\(\d{2}\) \d{4,5}-\d{4}$/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // A seta (>) da linha abre a mesma ficha.
+  await page.locator('.participantes .seta-toque').first().click();
+  await expect(page.getByRole('dialog').getByRole('heading')).toBeVisible();
 });
 
 test('formulário de evento: salvar sempre à vista, pagamento recolhido e sem opção da parte pública', async ({ page }) => {

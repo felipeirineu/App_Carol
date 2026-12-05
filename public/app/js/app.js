@@ -3,7 +3,7 @@ import { apagarTodosRascunhos, contarRascunhos, ligarRascunho, limparRascunhosVe
 import { PROPOSITO, proximasSegundas } from './proposito-config.js';
 import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
-  normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
+  formatarTelefone, normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
 import { demoApi, resetDemo } from './demo.js';
 import { ATRIBUICAO, PALAVRAS, palavraDoDia, TRADUCAO } from './palavras.js';
 import { SEM_CHECKLIST } from './checklist.js';
@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v58';
+const VERSAO_APP = 'carol-v59';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -934,7 +934,7 @@ async function painelInscritas(id) {
           <button class="corpo" type="button" data-insc="${i.id}"><strong>${esc(i.nome)}</strong>
             <small><span class="tag ${etiqueta[i.status] || ''}">${esc(i.status)}</span> ${i.forma ? esc(i.forma) + ' · ' : ''}${brl(i.valor)}</small></button>
           ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone, `Oi ${i.nome.split(' ')[0]}! Aqui é a Carol, sobre o ${e.titulo} 💛`)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}
-          ${ic('seta', 'seta')}
+          <span class="seta-toque" data-insc="${i.id}" aria-hidden="true">${ic('seta', 'seta')}</span>
         </div>`).join('') : '<div class="vazio">Ainda ninguém. Mande o convite!</div>'}</div>
     </section>
     ${agendaAtiva ? '<section class="secao"><button class="btn sec bloco" id="fotos-inscricao">Fotos da inscrição</button></section>' : ''}
@@ -959,7 +959,7 @@ function formInscricao(e, i = {}, agendaAtiva = false) {
     <h2>${novo ? 'Adicionar participante' : esc(i.nome)}</h2>
     <form id="f-i" class="pilha">
       <label class="campo"><span>Nome</span><input name="nome" required value="${esc(i.nome || '')}"></label>
-      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(i.telefone || '')}"></label>
+      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(formatarTelefone(i.telefone))}"></label>
       <div class="grade-2">
         <label class="campo"><span>Situação</span><select name="status">
           ${['pendente', 'pago', 'confirmado', 'cancelado'].map((s) => `<option ${i.status === s ? 'selected' : ''}>${s}</option>`).join('')}
@@ -1075,7 +1075,7 @@ async function painelContatos() {
     $('#lista-ct').innerHTML = lista.length ? lista.map((c) => `
       <div class="item">
         <div class="corpo" data-ct="${c.id}"><strong>${esc(c.nome)}</strong>
-          <small>${esc(c.telefone || 'sem telefone')}${c.comunidade ? ' · ' + esc(comunidade(c.comunidade).nome) : ''}</small></div>
+          <small>${esc(c.telefone ? formatarTelefone(c.telefone) : 'sem telefone')}${c.comunidade ? ' · ' + esc(comunidade(c.comunidade).nome) : ''}</small></div>
         ${c.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(c.telefone)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}
       </div>`).join('') : '<div class="vazio">Nenhum contato encontrado.</div>';
     app.querySelectorAll('[data-ct]').forEach((d) => { d.onclick = () => formContato(contatos.find((c) => c.id == d.dataset.ct)); });
@@ -1091,7 +1091,7 @@ async function painelContatos() {
     <section class="secao" ${PARTE_PUBLICA ? '' : 'hidden'}>
       <div class="secao-titulo"><h2>Lista de espera · Consultoria</h2></div>
       <div class="lista">${interesses.length ? interesses.map((i) => `
-        <div class="item"><div class="corpo"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || i.telefone || '')}</small></div>
+        <div class="item"><div class="corpo"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || formatarTelefone(i.telefone))}</small></div>
         ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}</div>`).join('')
         : '<div class="vazio">Ninguém ainda. Quem se inscrever pela página "Consultoria" aparece aqui.</div>'}</div>
     </section>`,
@@ -1159,7 +1159,7 @@ function abrirImportacao(cadastrados) {
         <label class="item">
           <input type="checkbox" data-indice="${c.indice}" ${c.marcado ? 'checked' : ''} ${c.aviso ? 'disabled' : ''}>
           <span class="corpo"><strong>${esc(c.nome)}</strong>
-          <small>${esc([c.telefone || c.email, c.aviso].filter(Boolean).join(' · '))}</small></span>
+          <small>${esc([(c.telefone && formatarTelefone(c.telefone)) || c.email, c.aviso].filter(Boolean).join(' · '))}</small></span>
         </label>`).join('') || '<div class="vazio pequeno">Nenhum contato encontrado.</div>';
     }
 
@@ -1274,7 +1274,7 @@ function formContato(c = {}) {
     <h2>${novo ? 'Novo contato' : esc(c.nome)}</h2>
     <form id="f-ct" class="pilha">
       <label class="campo"><span>Nome</span><input name="nome" required value="${esc(c.nome || '')}"></label>
-      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(c.telefone || '')}"></label>
+      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(formatarTelefone(c.telefone))}"></label>
       <div class="grade-2">
         <label class="campo"><span>Instagram</span><input name="instagram" value="${esc(c.instagram || '')}" placeholder="@"></label>
         <label class="campo"><span>Cidade</span><input name="cidade" value="${esc(c.cidade || '')}"></label>
@@ -2223,7 +2223,7 @@ async function painelPropositoDia(data) {
     const lista = d.contatos.filter((c) => !q || `${c.nome} ${c.telefone}`.toLowerCase().includes(q.toLowerCase()))
       .sort((a, b) => (presentes.has(b.id) - presentes.has(a.id)) || a.nome.localeCompare(b.nome));
     $('#lista-pres').innerHTML = lista.length ? lista.map((c) => `
-      <div class="item"><div class="corpo"><strong>${esc(c.nome)}</strong><small>${esc(c.telefone || '')}</small></div>
+      <div class="item"><div class="corpo"><strong>${esc(c.nome)}</strong><small>${esc(formatarTelefone(c.telefone))}</small></div>
         <button class="btn mini ${presentes.has(c.id) ? 'verde' : 'sec'}" data-pres="${c.id}">${presentes.has(c.id) ? `${ic('check')}Participou` : 'Marcar'}</button></div>`).join('')
       : '<div class="vazio">Nenhum contato encontrado.</div>';
     app.querySelectorAll('[data-pres]').forEach((b) => { b.onclick = () => alternar(d.contatos.find((c) => c.id == b.dataset.pres)); });
@@ -2283,7 +2283,7 @@ async function painelConsultoria() {
     <section class="secao">
       <div class="secao-titulo"><h2>Interessadas · ${lista.length}</h2><button class="btn mini" id="add-int">${ic('mais')}Anotar</button></div>
       <div class="lista">${lista.length ? lista.map((i) => `
-        <div class="item"><div class="corpo" data-int="${i.id}"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || i.telefone || '')}</small></div>
+        <div class="item"><div class="corpo" data-int="${i.id}"><strong>${esc(i.nome)}</strong><small>${esc(i.mensagem || formatarTelefone(i.telefone))}</small></div>
         ${i.telefone ? `<a class="icone-btn zap" target="_blank" rel="noopener" href="${linkZap(i.telefone)}" aria-label="Abrir conversa no WhatsApp">${ic('mensagem')}</a>` : ''}</div>`).join('')
         : '<div class="vazio">Ninguém anotado ainda.</div>'}</div>
     </section>`;
@@ -2297,7 +2297,7 @@ function formInteresse(i = {}) {
     <h2>${novo ? 'Anotar interessada' : esc(i.nome)}</h2>
     <form id="f-int" class="pilha">
       <label class="campo"><span>Nome</span><input name="nome" required value="${esc(i.nome || '')}"></label>
-      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(i.telefone || '')}"></label>
+      <label class="campo"><span>WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(formatarTelefone(i.telefone))}"></label>
       <label class="campo"><span>O que ela busca</span><textarea name="mensagem">${esc(i.mensagem || '')}</textarea></label>
       <button class="btn bloco">Salvar</button>
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Apagar</button>'}
