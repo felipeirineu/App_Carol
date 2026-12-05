@@ -212,6 +212,17 @@ test('aparelho novo toma a vaga do mais antigo; o desenvolvedor não tira aparel
   assert.equal((await ler('SELECT COUNT(*) AS n FROM push_inscricoes'))[0].n, 4);
 });
 
+test('o desenvolvedor remove os aparelhos antigos dele e mantém o atual e os da Carol', async () => {
+  const { token } = await (await api('login', 'POST', { senha: env.ADMIN_SENHA })).json();
+  const { token: dev } = await (await api('login', 'POST', { senha: env.DEV_SENHA })).json();
+  const em = (n) => ({ ...assinatura, endpoint: assinatura.endpoint + n });
+  for (const n of ['d1', 'd2', 'd3']) await api('admin/push', 'POST', em(n), dev);
+  await api('admin/push', 'POST', em('c1'), token);
+  assert.equal((await api('dev/push-limpar', 'POST', { manter: em('d3').endpoint }, token)).status, 403);
+  assert.deepEqual(await (await api('dev/push-limpar', 'POST', { manter: em('d3').endpoint }, dev)).json(), { removidos: 2 });
+  assert.deepEqual((await ler('SELECT papel FROM push_inscricoes ORDER BY papel')).map((r) => r.papel), ['carol', 'dev']);
+});
+
 test('notifica participantes na véspera, duas horas antes e no dia seguinte só com fotos', async () => {
   const { id: eventoId } = await stmt(`INSERT INTO eventos(slug, titulo, comunidade, data, hora, publicado)
     VALUES ('notificar-participante', 'Evento (exemplo)', 'conexao', '2026-12-01', '11:00', 1) RETURNING id`).first();

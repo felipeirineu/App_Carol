@@ -160,6 +160,7 @@ const orcamentosD1 = {
   'GET dev/tabelas': '20',
   'GET dev/copia': '1 para metadados ou 500 por página',
   'POST dev/push-teste': 'até 4 (aparelhos)',
+  'POST dev/push-limpar': 'até 4 (aparelhos)',
 };
 function registrarLeitura(metodo, caminho, resposta) {
   const cabecalho = resposta.headers.get('x-d1-linhas-lidas');
@@ -1920,6 +1921,7 @@ async function painelDesenvolvedor() {
       <button class="item item-dev" id="dev-copia" type="button">${ic('baixar', 'p')}Baixar cópia de segurança</button>
       <button class="item item-dev" id="dev-push-teste" type="button">Testar notificação agora</button>
       <p id="dev-push-status" class="item pequeno suave" role="status" hidden></p>
+      <button class="item item-dev" id="dev-push-limpar" type="button">Remover aparelhos antigos do desenvolvedor</button>
       <button class="item item-dev" id="dev-revogar" type="button">Sair de todos os aparelhos</button>
       <p id="dev-copia-status" class="item pequeno suave" role="status" hidden></p>
       <button class="item item-dev" id="dev-palavras" type="button">Navegar pelas Palavras do dia</button>`)}
@@ -1966,6 +1968,23 @@ async function painelDesenvolvedor() {
         : 'Nenhum aparelho com notificações ativadas. No app instalado, toque em "Ativar notificações" na tela inicial.';
     } catch (err) {
       status.textContent = err.message;
+    } finally {
+      botao.disabled = false;
+    }
+  };
+  // Tira das notificações as inscrições do desenvolvedor, menos a deste aparelho. As da Carol ficam.
+  $('#dev-push-limpar').onclick = async (ev) => {
+    const botao = ev.currentTarget;
+    const status = $('#dev-push-status');
+    botao.disabled = true;
+    try {
+      const registro = await navigator.serviceWorker?.getRegistration();
+      const atual = await registro?.pushManager?.getSubscription().catch(() => null);
+      const { removidos } = await api('POST', 'dev/push-limpar', { manter: atual?.endpoint || '' });
+      status.hidden = false;
+      status.textContent = removidos === 1 ? '1 aparelho antigo removido.' : `${removidos} aparelhos antigos removidos.`;
+    } catch (err) {
+      toast(err.message);
     } finally {
       botao.disabled = false;
     }

@@ -92,7 +92,7 @@ async function rotear({ request, env, params }) {
       if (!papel) return erro('Faça login novamente.', 401);
       if (partes[0] === 'dev') {
         if (papel !== 'dev') return erro('Acesso restrito.', 403);
-        return await desenvolvedor(env.DB, metodo, partes.slice(1), busca, env, request);
+        return await desenvolvedor(env.DB, metodo, partes.slice(1), busca, env, request, corpo);
       }
       if (partes[1] === 'push' && partes.length === 2) {
         const dados = metodo === 'DELETE' ? await request.json().catch(() => ({})) : corpo;
@@ -176,9 +176,14 @@ async function papelDaSessao(env, request) {
   return valido && await sessaoAtiva(env.DB, exp) ? papel : null;
 }
 
-async function desenvolvedor(db, metodo, [recurso, ...resto], busca, env, request) {
+async function desenvolvedor(db, metodo, [recurso, ...resto], busca, env, request, corpo = {}) {
   if (resto.length) return erro('Rota não encontrada.', 404);
   if (recurso === 'push-teste' && metodo === 'POST') return testarPush(env, request);
+  if (recurso === 'push-limpar' && metodo === 'POST') {
+    const manter = typeof corpo?.manter === 'string' ? corpo.manter.slice(0, 1000) : '';
+    const { meta } = await db.prepare("DELETE FROM push_inscricoes WHERE papel = 'dev' AND endpoint <> ?").bind(manter).run();
+    return json({ removidos: meta.changes || 0 });
+  }
   if (recurso === 'revogar-sessoes' && metodo === 'POST') {
     await db.prepare("UPDATE painel_estado SET valor = MAX(valor, ?) WHERE chave = 'revogacao_sessoes'").bind(Date.now()).run();
     return json({ ok: true });
