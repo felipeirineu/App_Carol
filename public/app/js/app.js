@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v56';
+const VERSAO_APP = 'carol-v57';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',

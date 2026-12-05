@@ -23,12 +23,12 @@ def icone(tam, raio_canto, inset, espessura, escala=0.98, descer=0.075):
     return im.resize((tam, tam), Image.LANCZOS)
 
 # iPhone e "any": o iOS recorta com cantos de ~22,5%; o contorno acompanha essa forma por dentro.
-for tam, nome in [(180, 'apple-touch-icon'), (192, 'icon-192')]:
+for tam, nome in [(180, 'apple-touch-icon'), (192, 'icon-192'), (512, 'icon-512')]:
     icone(tam, raio_canto=0.225, inset=0.025, espessura=0.022).save(f'{saida}/{nome}.png', optimize=True)
 # Android (maskable): só ~85% do centro aparece; foto um pouco menor para a cabeça não encostar no contorno.
 icone(512, raio_canto=0.265, inset=0.095, espessura=0.02, escala=0.86, descer=0.06).save(f'{saida}/maskable-512.png', optimize=True)
 
-# Abertura do Android (ícone "any" de 512): igual à tela de carregamento do app, a foto em círculo com
+# Abertura do Android (ícones "any" do app): igual à tela de carregamento do app, a foto em círculo com
 # anel dourado fino sobre fundo transparente; o Android pinta o fundo com background_color do manifesto.
 def abertura(tam=512, diametro=0.8, folga=4 / 132, anel=1.5 / 132, ouro=(168, 122, 51)):
     k = 4; T = tam * k
@@ -43,4 +43,7 @@ def abertura(tam=512, diametro=0.8, folga=4 / 132, anel=1.5 / 132, ouro=(168, 12
     ImageDraw.Draw(im).ellipse((o - e, o - e, o + d + e, o + d + e), outline=ouro + (255,), width=max(1, int(d * anel)))
     return im.resize((tam, tam), Image.LANCZOS)
 
-abertura().save(f'{saida}/icon-512.png', optimize=True)
+# O app usa só estes como "any" no manifesto (o Android escolhe um deles para a abertura);
+# icon-192/512 continuam quadrados para a agenda, favicon e notificações.
+abertura(512).save(f'{saida}/abertura-512.png', optimize=True)
+abertura(192).save(f'{saida}/abertura-192.png', optimize=True)
