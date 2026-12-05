@@ -118,7 +118,7 @@ async function montarInscricao(box, evento, sitekey) {
   try {
     await carregarTurnstile();
     widget = window.turnstile.render('#agenda-turnstile', {
-      sitekey, action: 'agenda_inscricao', size: box.clientWidth < 360 ? 'compact' : 'normal', theme: document.documentElement.dataset.theme || 'auto',
+      sitekey, action: 'agenda_inscricao', size: box.clientWidth < 302 ? 'compact' : 'normal', theme: document.documentElement.dataset.theme || 'auto',
       callback: definirToken,
       'expired-callback': () => definirToken(''),
       'error-callback': () => {

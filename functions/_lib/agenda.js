@@ -89,7 +89,8 @@ async function consumirLimite(db, segredo, ip, telefone) {
     return btoa(String.fromCharCode(...new Uint8Array(bytes)));
   };
   const [chaveIP, chaveTelefone] = await Promise.all([hash('ip:' + ip), hash('tel:' + telefone)]);
-  const { meta } = await db.prepare(`WITH chaves (chave, limite) AS (VALUES (?, 10), (?, 3)),
+  // 30 por IP: no iPhone, a Retransmissão Privada do iCloud junta muitas pessoas no mesmo IP de saída.
+  const { meta } = await db.prepare(`WITH chaves (chave, limite) AS (VALUES (?, 30), (?, 3)),
     permitido AS MATERIALIZED (
       SELECT NOT EXISTS (
         SELECT 1 FROM chaves c JOIN agenda_limites a ON a.janela = ? AND a.chave = c.chave

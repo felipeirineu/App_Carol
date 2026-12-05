@@ -142,10 +142,10 @@ test('limita por telefone normalizado e IP em uma janela de uma hora', async (t)
     if (i === 4) assert.equal(resposta.headers.get('retry-after'), '3599');
     dentroDoOrcamento(resposta, 100);
   }
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 31; i++) {
     const resposta = await publica('inscricoes', { ip: '192.0.2.55', dados: inscricao('limite',
       { telefone: '+550090001' + String(i).padStart(4, '0') }) });
-    assert.equal(resposta.status, i === 10 ? 429 : 201);
+    assert.equal(resposta.status, i === 30 ? 429 : 201);
   }
   Date.now.mock.mockImplementation(() => hora + janela);
   assert.equal((await publica('inscricoes', { ip: '192.0.2.55', dados: inscricao('limite',
