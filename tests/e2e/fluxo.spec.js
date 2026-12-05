@@ -704,7 +704,13 @@ test('valor 1.200,00 é salvo como mil e duzentos; valor inválido não salva', 
   await page.locator('#f-ev button:not([type])').click();
   await expect(page.locator('#toast')).toContainText('Valor inválido');
   await expect(page.getByRole('heading', { name: 'Novo evento' })).toBeVisible();
-  await page.locator('#f-ev input[name=valor]').fill('1.200,00');
+  // Ao sair do campo, o valor ganha os centavos: 80 vira 80,00.
+  await page.locator('#f-ev input[name=valor]').fill('80');
+  await page.locator('#f-ev input[name=valor]').blur();
+  await expect(page.locator('#f-ev input[name=valor]')).toHaveValue('80,00');
+  await page.locator('#f-ev input[name=valor]').fill('1200');
+  await page.locator('#f-ev input[name=valor]').blur();
+  await expect(page.locator('#f-ev input[name=valor]')).toHaveValue('1.200,00');
   await page.locator('#f-ev button:not([type])').click();
   await expect(page.locator('.sheet .pix')).toContainText(/R\$\s*1\.200,00/);
 });

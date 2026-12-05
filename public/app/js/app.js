@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v59';
+const VERSAO_APP = 'carol-v60';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -90,6 +90,15 @@ function lerValor(texto) {
   return Math.round(Number(t) * 100) / 100;
 }
 const VALOR_INVALIDO = 'Valor inválido. Use, por exemplo, 1.200,00.';
+// Valor no campo sempre com centavos: 80 aparece como 80,00 (ao abrir o formulário e ao sair do campo).
+const valorCampo = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? ''
+  : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+document.addEventListener('focusout', (ev) => {
+  const campo = ev.target;
+  if (!(campo instanceof HTMLInputElement) || campo.name !== 'valor' || !campo.value.trim()) return;
+  const valor = lerValor(campo.value);
+  if (Number.isFinite(valor)) campo.value = valorCampo(valor);
+});
 const dataObj = (d) => new Date(`${d}T12:00:00`);
 const dataLonga = (d) => { const t = dataObj(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 const dataCurta = (d) => (d ? dataObj(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
@@ -800,7 +809,7 @@ async function formEvento(e = {}) {
           <option value="especial" ${e.modalidade === 'especial' ? 'selected' : ''}>Experiência especial</option>
         </select></label>
         <div class="grade-2">
-          <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(e.valor ?? '')}" placeholder="0,00"></label>
+          <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(valorCampo(e.valor))}" placeholder="0,00"></label>
           <label class="campo"><span>Vagas</span><input name="vagas" inputmode="numeric" value="${esc(e.vagas ?? '')}" placeholder="Sem limite"></label>
         </div>
       </fieldset>
@@ -968,7 +977,7 @@ function formInscricao(e, i = {}, agendaAtiva = false) {
           ${[['', '—'], ['pix', 'Pix'], ['hotmart', 'Hotmart'], ['dinheiro', 'Dinheiro']].map(([v, n]) => `<option value="${v}" ${i.forma === v ? 'selected' : ''}>${n}</option>`).join('')}
         </select></label>
       </div>
-      <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(i.valor ?? e.valor ?? 0)}"></label>
+      <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(valorCampo(i.valor ?? e.valor ?? 0))}" placeholder="0,00"></label>
       <button class="btn bloco">Salvar</button>
       ${novo ? '' : '<button type="button" class="btn perigo bloco" id="apagar">Remover</button>'}
     </form>
@@ -1483,7 +1492,7 @@ function formLancamento(l = {}, eventos = []) {
           <option value="despesa" ${l.tipo !== 'receita' ? 'selected' : ''}>Saída</option>
           <option value="receita" ${l.tipo === 'receita' ? 'selected' : ''}>Entrada</option>
         </select></label>
-        <label class="campo"><span>Valor (R$)</span><input name="valor" required inputmode="decimal" value="${esc(l.valor ?? '')}"></label>
+        <label class="campo"><span>Valor (R$)</span><input name="valor" required inputmode="decimal" value="${esc(valorCampo(l.valor))}" placeholder="0,00"></label>
       </div>
       <label class="campo"><span>Descrição</span><input name="descricao" required value="${esc(l.descricao || '')}" placeholder="Ex.: Buffet, aluguel do salão, brindes"></label>
       <label class="campo"><span>Data</span><input type="date" name="data" value="${esc(l.data || hojeISO())}"></label>
