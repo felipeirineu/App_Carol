@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v57';
+const VERSAO_APP = 'carol-v58';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -107,8 +107,10 @@ const linkZap = (tel, texto = '') => {
 const preco = (e) => (Number(e.valor) > 0 ? brl(e.valor) : 'Gratuito');
 const linkEvento = (e) => `${location.origin}${location.pathname}#/e/${e.slug}`;
 const comunidade = (id) => COMUNIDADES[id] || AREAS[id] || COMUNIDADES['mais-perto-de-deus'];
-const mapaUrl = (l) => l.maps_url || l.local_maps_url ||
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.endereco || l.local_endereco, l.cidade || l.local_cidade].filter(Boolean).join(', '))}`;
+// Link do mapa: só endereços https (um "javascript:" colado no campo não vira link); sem link, busca pelo endereço.
+const linkHttps = (url) => { try { return new URL(url).protocol === 'https:' ? url : ''; } catch { return ''; } };
+const mapaUrl = (l) => esc(linkHttps(l.maps_url || l.local_maps_url || '') ||
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.endereco || l.local_endereco, l.cidade || l.local_cidade].filter(Boolean).join(', '))}`);
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -508,7 +510,7 @@ function mostrarPagamento(p, e) {
       <p>Para confirmar sua vaga, faça o pagamento de <b>${brl(p.valor)}</b>:</p>
       ${p.pix_chave ? `<div><span class="pequeno suave">Chave Pix</span><div class="pix"><span style="flex:1">${esc(p.pix_chave)}</span>
         <button class="btn mini" id="copiar-pix">Copiar</button></div></div>` : ''}
-      ${p.link_hotmart ? `<a class="btn bloco ouro" href="${esc(p.link_hotmart)}" target="_blank" rel="noopener">Pagar com cartão (Hotmart)</a>` : ''}
+      ${linkHttps(p.link_hotmart) ? `<a class="btn bloco ouro" href="${esc(linkHttps(p.link_hotmart))}" target="_blank" rel="noopener">Pagar com cartão (Hotmart)</a>` : ''}
       ${!p.pix_chave && !p.link_hotmart ? '<p class="suave">A Carol vai te chamar no WhatsApp com as informações de pagamento.</p>' : ''}
       ${p.pix_chave ? '<p class="suave pequeno">Depois do Pix, envie o comprovante para a Carol. Ela confirma sua vaga.</p>' : ''}`}
   `;
@@ -717,7 +719,10 @@ async function painelAgenda() {
 }
 
 function textoConvite(e) {
+  // Evento publicado na agenda do site: o convite leva para a página de inscrição dele.
+  const naAgenda = e.publicado && e.slug && !MODO_DEMO ? `${location.origin}/agenda/?evento=${encodeURIComponent(e.slug)}` : '';
   return `✨ *${e.titulo}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}${PARTE_PUBLICA ? `\n\nGaranta sua vaga: ${linkEvento(e)}`
+    : naAgenda ? `\n\nInscrições: ${naAgenda}`
     : `${e.link_hotmart ? `\n\nGaranta sua vaga: ${e.link_hotmart}` : ''}${e.pix_chave ? `\n\nPix: ${e.pix_chave}` : ''}\nResponda esta mensagem para confirmar 💛`}`;
 }
 async function compartilhar(e) {
@@ -1277,7 +1282,7 @@ function formContato(c = {}) {
       <label class="campo"><span>E-mail</span><input name="email" type="email" value="${esc(c.email || '')}"></label>
       <label class="campo"><span>Comunidade</span><select name="comunidade">
         <option value="">—</option>
-        ${Object.entries(COMUNIDADES).map(([id, x]) => `<option value="${id}" ${c.comunidade === id ? 'selected' : ''}>${x.nome}</option>`).join('')}
+        ${[...Object.entries(COMUNIDADES), ['proposito', AREAS.proposito]].map(([id, x]) => `<option value="${id}" ${c.comunidade === id ? 'selected' : ''}>${x.nome}</option>`).join('')}
       </select></label>
       <label class="campo"><span>Anotações</span><textarea name="observacoes">${esc(c.observacoes || '')}</textarea></label>
       <button class="btn bloco">Salvar</button>

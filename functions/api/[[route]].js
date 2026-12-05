@@ -65,7 +65,7 @@ export async function onRequest(ctx) {
   const resposta = await rotear({ ...ctx, env: { ...ctx.env, DB: db } });
   resposta.headers.set('x-d1-linhas-lidas', String(total.linhas));
   const [area] = [].concat(ctx.params.route || []);
-  if (area === 'login' || area === 'dev' || (area === 'public' && !resposta.headers.has('cache-control'))) {
+  if (area === 'login' || area === 'dev' || area === 'admin' || (area === 'public' && !resposta.headers.has('cache-control'))) {
     resposta.headers.set('cache-control', 'no-store');
   }
   return resposta;
@@ -424,9 +424,11 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
   // Valores em reais: número finito, sem negativo e com até 2 casas (o app converte "1.200,00" antes de enviar).
   if (['eventos', 'inscricoes', 'lancamentos'].includes(rec) && dados.valor != null) {
     const valor = typeof dados.valor === 'number' ? dados.valor : NaN;
-    if (!Number.isFinite(valor) || valor < 0 || valor > 10_000_000 || Math.round(valor * 100) !== valor * 100) {
+    if (!Number.isFinite(valor) || valor < 0 || valor > 10_000_000 || Math.abs(Math.round(valor * 100) - valor * 100) > 1e-6) {
+      // 19.99 * 100 dá 1998.9999999999998 em ponto flutuante: compara com tolerância.
       return erro('Valor inválido. Use, por exemplo, 1.200,00.');
     }
+    dados.valor = Math.round(valor * 100) / 100;
   }
   if (rec === 'eventos' && 'link_instagram' in dados && env.AGENDA_PUBLICA !== 'true') {
     return erro('A agenda ainda está em breve.', 503);
@@ -435,8 +437,11 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
     dados.link_instagram = instagramPublico(dados.link_instagram);
     if (!dados.link_instagram) return erro('Informe o link HTTPS de um post ou Reel do Instagram.');
   }
-  // Lançamento sem data entra com a data de hoje (a lista do financeiro é por ano).
-  if (rec === 'lancamentos' && metodo === 'POST' && !dados.data) dados.data = new Date().toISOString().slice(0, 10);
+  // Lançamento sem data entra com a data de hoje no Brasil (a lista do financeiro é por ano; em UTC, depois das 21h
+  // já seria o dia seguinte).
+  if (rec === 'lancamentos' && metodo === 'POST' && !dados.data) {
+    dados.data = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+  }
   if (rec === 'eventos' && metodo === 'POST' && !dados.slug && dados.titulo) dados.slug = await slugUnico(db, dados.titulo, dados.data);
 
   if (metodo === 'POST') {

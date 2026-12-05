@@ -77,7 +77,8 @@ test('cifra e assina o payload segundo RFC 8291 e VAPID', async () => {
   assert.ok(fim > 0 && claro.subarray(fim + 1).every((byte) => byte === 0));
   assert.deepEqual(JSON.parse(claro.subarray(0, fim)), aviso);
   assert.equal(req.headers['content-encoding'], 'aes128gcm');
-  assert.equal(req.headers.ttl, '900');
+  assert.equal(req.headers.ttl, '3600');
+  assert.ok(body.byteLength < 1000); // sem enchimento até 4 KB
 
   const [, jwt, chave] = req.headers.authorization.match(/^vapid t=([^,]+),\s*k=(.+)$/);
   assert.equal(chave, env.VAPID_PUBLICA);

@@ -46,7 +46,8 @@ export async function cifrarNotificacao(assinatura, conteudo) {
   const cek = await derivar(texto('Content-Encoding: aes128gcm\0'), 16);
   const nonce = await derivar(texto('Content-Encoding: nonce\0'), 12);
   const chaveAes = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM', length: 128 }, false, ['encrypt']);
-  const preenchido = new Uint8Array(MAX_TEXTO + 1);
+  // Sem enchimento extra: o corpo fica do tamanho da mensagem (o serviço da Apple aceita no máximo 4 KB).
+  const preenchido = new Uint8Array(conteudo.byteLength + 1);
   preenchido.set(conteudo);
   preenchido[conteudo.byteLength] = 2;
   const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, chaveAes, preenchido));

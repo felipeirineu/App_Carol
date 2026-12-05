@@ -383,6 +383,13 @@ test('rejeita valor em reais inválido (texto, negativo, mais de 2 casas) e acei
   }
   const ok = await admin('POST', 'lancamentos', 201, { tipo: 'receita', descricao: 'Teste de valor (exemplo)', valor: 1200 });
   assert.equal(ok.valor, 1200);
+  // Centavos que o ponto flutuante não representa exatamente (19.99 * 100 = 1998.9999999999998).
+  for (const valor of [19.99, 37.8, 1.14, 0.29]) {
+    const centavos = await admin('POST', 'lancamentos', 201, { tipo: 'despesa', descricao: 'Centavos (exemplo)', valor });
+    assert.equal(centavos.valor, valor);
+  }
+  const resposta = await fetch(`${origem}/api/admin/eventos`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(resposta.headers.get('cache-control'), 'no-store');
 });
 
 test('o total de interessadas acompanha inserções e exclusões com duas leituras', async () => {

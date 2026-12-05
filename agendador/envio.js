@@ -4,7 +4,7 @@ import { chavePublicaPush } from '../functions/_lib/push.js';
 export function criarPayload(assinatura, aviso, vapid) {
   const mensagem = { titulo: aviso.titulo, texto: aviso.texto.slice(0, 200),
     caminho: aviso.caminho, chave: aviso.chave };
-  return buildPushPayload({ data: JSON.stringify(mensagem), options: { ttl: 900 } }, assinatura, vapid);
+  return buildPushPayload({ data: JSON.stringify(mensagem), options: { ttl: 3600 } }, assinatura, vapid);
 }
 
 // Limpa o que costuma vir junto ao colar a chave no painel: espaços, quebras de linha e aspas.
