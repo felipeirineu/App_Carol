@@ -41,7 +41,14 @@ export async function pushAdmin(env, request, papel, corpo) {
   const agora = Date.now();
   // O token já foi validado pela rota admin.
   const validade = Number(request.headers.get('authorization').replace(/^Bearer\s+/i, '').split('.')[0]);
-  const { meta } = await db.prepare(`INSERT INTO push_inscricoes (endpoint, p256dh, auth, papel, criado_em, valido_ate)
+  // Limite de quatro aparelhos: um aparelho novo toma a vaga do mais antigo em vez de ser recusado
+  // (cada reinstalação cria uma inscrição nova, e as antigas ficariam ocupando vaga até a sessão vencer).
+  // A Carol pode tirar qualquer um, primeiro os do desenvolvedor; o desenvolvedor só tira os dele.
+  const liberar = db.prepare(`DELETE FROM push_inscricoes WHERE id IN (
+      SELECT id FROM push_inscricoes WHERE valido_ate > ? AND endpoint <> ?
+      ORDER BY (papel = 'carol') DESC, criado_em DESC, id DESC LIMIT -1 OFFSET ?)
+    AND (? = 'carol' OR papel = 'dev')`).bind(agora, endpoint, MAX_APARELHOS - 1, papel);
+  const [, { meta }] = await db.batch([liberar, db.prepare(`INSERT INTO push_inscricoes (endpoint, p256dh, auth, papel, criado_em, valido_ate)
     SELECT ?, ?, ?, ?, ?, ?
     WHERE EXISTS (SELECT 1 FROM push_inscricoes WHERE endpoint = ? AND papel = ? AND valido_ate > ?)
       OR NOT EXISTS (SELECT 1 FROM push_inscricoes WHERE valido_ate > ? LIMIT 1 OFFSET ?)
@@ -49,7 +56,7 @@ export async function pushAdmin(env, request, papel, corpo) {
       p256dh = excluded.p256dh, auth = excluded.auth, papel = excluded.papel, valido_ate = excluded.valido_ate,
       criado_em = CASE WHEN push_inscricoes.valido_ate > ? THEN push_inscricoes.criado_em ELSE excluded.criado_em END
     WHERE push_inscricoes.papel = excluded.papel OR push_inscricoes.valido_ate <= ?`)
-    .bind(endpoint, p256dh, auth, papel, agora, validade, endpoint, papel, agora, agora, MAX_APARELHOS - 1, agora, agora).run();
-  if (!meta.changes) return jsonPush({ erro: 'Não foi possível cadastrar este aparelho. Confira o limite de quatro aparelhos ativos.' }, 409);
+    .bind(endpoint, p256dh, auth, papel, agora, validade, endpoint, papel, agora, agora, MAX_APARELHOS - 1, agora, agora)]);
+  if (!meta.changes) return jsonPush({ erro: 'Não foi possível cadastrar este aparelho: os quatro lugares estão com aparelhos da Carol.' }, 409);
   return jsonPush({ ok: true });
 }

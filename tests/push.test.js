@@ -192,6 +192,26 @@ test('a API exige sessão, rejeita provedor desconhecido e revoga sem a flag', a
   assert.deepEqual(await ler('SELECT endpoint FROM push_inscricoes'), []);
 });
 
+test('aparelho novo toma a vaga do mais antigo; o desenvolvedor não tira aparelhos da Carol', async () => {
+  const { token } = await (await api('login', 'POST', { senha: env.ADMIN_SENHA })).json();
+  const { token: dev } = await (await api('login', 'POST', { senha: env.DEV_SENHA })).json();
+  const em = (n) => ({ ...assinatura, endpoint: assinatura.endpoint + n });
+  const papeis = async () => (await ler('SELECT endpoint, papel FROM push_inscricoes ORDER BY id'))
+    .map((r) => r.papel + ':' + r.endpoint.slice(-2));
+  for (const n of ['d1', 'd2', 'd3', 'd4']) assert.equal((await api('admin/push', 'POST', em(n), dev)).status, 200);
+  assert.deepEqual(await papeis(), ['dev:d1', 'dev:d2', 'dev:d3', 'dev:d4']);
+  assert.equal((await api('admin/push', 'POST', em('d5'), dev)).status, 200); // sai o d1 (mais antigo)
+  assert.equal((await api('admin/push', 'POST', em('c1'), token)).status, 200);
+  assert.equal((await api('admin/push', 'POST', em('c2'), token)).status, 200);
+  assert.equal((await api('admin/push', 'POST', em('c3'), token)).status, 200);
+  assert.equal((await api('admin/push', 'POST', em('c4'), token)).status, 200);
+  assert.deepEqual((await papeis()).sort(), ['carol:c1', 'carol:c2', 'carol:c3', 'carol:c4']);
+  assert.equal((await api('admin/push', 'POST', em('d6'), dev)).status, 409);
+  assert.equal((await api('admin/push', 'POST', em('c5'), token)).status, 200);
+  assert.equal((await api('admin/push', 'POST', em('c5'), token)).status, 200); // renovar o mesmo aparelho não tira ninguém
+  assert.equal((await ler('SELECT COUNT(*) AS n FROM push_inscricoes'))[0].n, 4);
+});
+
 test('notifica participantes na véspera, duas horas antes e no dia seguinte só com fotos', async () => {
   const { id: eventoId } = await stmt(`INSERT INTO eventos(slug, titulo, comunidade, data, hora, publicado)
     VALUES ('notificar-participante', 'Evento (exemplo)', 'conexao', '2026-12-01', '11:00', 1) RETURNING id`).first();
