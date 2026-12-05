@@ -5,6 +5,7 @@
 
 ## Histórico
 
+- **2026-12-05** — Felipe aprovou a **C16** (aniversários das inscritas, só dia e mês; detalhes em `FILA.md`). **Comece só quando o Felipe mandar "continue", depois da entrega do app à Carol (05/12, 13h).** Atualize do `main` (v58). A migração `0005` precisa ser aplicada no banco real antes do código ir ao ar: avise no relatório.
 - **2026-11-30 (7)** — Checklist padrão ampliado pelo Claude para **16 itens** (versão enxuta aprovada pelo Felipe). Felipe aprovou a **C12** (área da participante: link pessoal, fotos antes/depois no D1, notificações), que vem **depois da C11**. Detalhes em `FILA.md`.
 - **2026-11-30 (6)** — Felipe aprovou **C10** (calendário com anotações) e **C11** (notificações Web Push, desligadas por padrão). Detalhes em `FILA.md`. **VEZ: CODEX na C10**, depois a C11. O app será entregue à Carol em 05/12: não mexa no que já funciona além do necessário. Atualize do `main` (inclui o checklist do evento).
 - **2026-11-30 (5)** — Checklist de cada evento feito pelo Claude (pedido do Henrique, prazo de 05/12), na tela **Detalhes** do evento (o botão "Inscritas" virou "Detalhes"). Tabela `evento_tarefas` incorporada à `0001` (banco real ainda não existe).
