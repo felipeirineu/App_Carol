@@ -147,8 +147,8 @@ test('login dev permite gestão e diagnóstico dentro do orçamento', async () =
 const casos = [
   {
     tabela: 'eventos',
-    inicial: { titulo: 'Evento de teste', comunidade: 'prosperas', data: '2099-01-01' },
-    edicao: { titulo: 'Evento editado', data: '2099-02-02' },
+    inicial: { titulo: 'Evento de Teste', comunidade: 'prosperas', data: '2099-01-01' },
+    edicao: { titulo: 'Evento Editado', data: '2099-02-02' },
   },
   { tabela: 'contatos', inicial: { nome: 'Contato de teste' }, edicao: { nome: 'Contato editado' } },
   { tabela: 'locais', inicial: { nome: 'Local de teste' }, edicao: { capacidade: 2 } },
@@ -384,6 +384,7 @@ test('evento especial da Mulheres de Propósito: prazo de pagamento, checklist e
   });
   assert.equal(especial.pagamento_ate, '2002-12-10');
   assert.equal(especial.especial, 1);
+  assert.equal((await admin('PUT', `eventos/${especial.id}`, 200, { titulo: ' encerramento de propósito ' })).titulo, 'Encerramento de Propósito');
   const segunda = await admin('POST', 'eventos', 201, { titulo: 'Segunda (teste)', comunidade: 'proposito', data: '2002-12-09', valor: 0 });
   assert.equal(segunda.especial, 0);
   // Só o evento especial ganha checklist; o encontro de segunda continua sem.

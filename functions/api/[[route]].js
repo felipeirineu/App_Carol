@@ -4,6 +4,7 @@ import { configurarVapid, entregarPush, problemaVapid } from '../../agendador/en
 import { agendaPublica } from '../_lib/agenda.js';
 import { CHECKLIST_PADRAO, SEM_CHECKLIST } from '../../public/app/js/checklist.js';
 import { telefoneImportacao } from '../_lib/telefone.js';
+import { arrumarTitulo } from '../../public/app/js/titulo.js';
 import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from '../../public/app/js/contatos-importacao.js';
 
 // API do app (Cloudflare Pages Functions + D1).
@@ -426,6 +427,8 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
   if (['contatos', 'inscricoes', 'interesses'].includes(rec) && typeof dados.telefone === 'string') {
     dados.telefone = normalizarTelefone(dados.telefone) || dados.telefone.trim() || null;
   }
+  // Título sem espaços sobrando e com maiúscula no começo das palavras (o negrito do convite depende disso).
+  if (rec === 'eventos' && typeof dados.titulo === 'string') dados.titulo = arrumarTitulo(dados.titulo) || null;
   // Prazo do pagamento (AAAA-MM-DD) e evento especial da Mulheres de Propósito (0 ou 1).
   if (rec === 'eventos' && dados.pagamento_ate != null && (typeof dados.pagamento_ate !== 'string' || !DATA.test(dados.pagamento_ate))) {
     return erro('Informe uma data válida para o pagamento.');

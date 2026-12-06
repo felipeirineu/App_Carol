@@ -1,6 +1,7 @@
 import { prepararFotoEvento } from './fotos-evento.js';
 import { apagarTodosRascunhos, contarRascunhos, ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
 import { ehSegundaDeEncontro, frequenciaProposito, PROPOSITO, proximasSegundas } from './proposito-config.js';
+import { arrumarTitulo } from './titulo.js';
 import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
   formatarTelefone, normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
@@ -11,7 +12,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v62';
+const VERSAO_APP = 'carol-v63';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -734,7 +735,7 @@ async function painelAgenda() {
 function textoConvite(e) {
   // Evento publicado na agenda do site: o convite leva para a página de inscrição dele.
   const naAgenda = e.publicado && e.slug && !MODO_DEMO ? `${location.origin}/agenda/?evento=${encodeURIComponent(e.slug)}` : '';
-  return `✨ *${e.titulo}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}${prazoTexto(e) ? ` · ${prazoTexto(e)}` : ''}${PARTE_PUBLICA ? `\n\nGaranta sua vaga: ${linkEvento(e)}`
+  return `✨ *${arrumarTitulo(e.titulo)}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}${prazoTexto(e) ? ` · ${prazoTexto(e)}` : ''}${PARTE_PUBLICA ? `\n\nGaranta sua vaga: ${linkEvento(e)}`
     : naAgenda ? `\n\nInscrições: ${naAgenda}`
     : `${e.link_hotmart ? `\n\nGaranta sua vaga: ${e.link_hotmart}` : ''}${e.pix_chave ? `\n\nPix: ${e.pix_chave}` : ''}\nResponda esta mensagem para confirmar 💛`}`;
 }
@@ -849,7 +850,7 @@ async function formEvento(e = {}) {
       if (Number.isNaN(valor)) { toast(VALOR_INVALIDO); return; }
       if (d.local_id === 'novo') { toast('Salve o local novo ou escolha outro.'); $('#nl-nome', s).focus(); return; }
       if (d.pagamento_ate && d.data && d.pagamento_ate > d.data) { toast('O prazo do pagamento é depois do evento. Confira as datas.'); return; }
-      const dados = { ...d, valor, vagas: d.vagas ? Number(d.vagas) : null, pagamento_ate: d.pagamento_ate || null,
+      const dados = { ...d, titulo: arrumarTitulo(d.titulo), valor, vagas: d.vagas ? Number(d.vagas) : null, pagamento_ate: d.pagamento_ate || null,
         especial: d.comunidade === 'proposito' ? 1 : 0,
         local_id: d.local_id ? Number(d.local_id) : null, publicado: d.publicado ? 1 : 0 };
       try {
@@ -2005,7 +2006,7 @@ async function painelDesenvolvedor() {
         await Promise.all(nomes.map((nome) => caches.delete(nome)));
       }
       await Promise.all(['./', 'index.html', 'css/app.css', 'sw.js', ...['app', 'demo', 'contatos-importacao', 'palavras', 'checklist',
-        'proposito-config', 'notificacoes', 'fotos-evento', 'rascunhos'].map((nome) => `js/${nome}.js`)]
+        'proposito-config', 'titulo', 'notificacoes', 'fotos-evento', 'rascunhos'].map((nome) => `js/${nome}.js`)]
         .map((arquivo) => fetch(arquivo, { cache: 'reload' }).catch(() => {})));
       const registro = await navigator.serviceWorker?.getRegistration();
       await registro?.update().catch(() => {});
