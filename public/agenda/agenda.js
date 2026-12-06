@@ -1,6 +1,6 @@
 import { api, areas, dataSemHora, esc, ligarConvite, ligarCopiaPix, listaEncontros, opcoesPagamento, prazoPagamento, valorEvento } from './componentes.js';
 import { guardarLink, iniciarPwa, inscricaoNoEvento, linkPessoal } from './links.js';
-import { ehDiaDeEncontro, frequenciaProposito, PROPOSITO, proximasSegundas } from '../app/js/proposito-config.js';
+import { ehDiaDeEncontro, frequenciaProposito, horaBR, PROPOSITO, proximasSegundas } from '../app/js/proposito-config.js';
 
 const conteudo = document.querySelector('#agenda-conteudo');
 const cabecalho = document.querySelector('#agenda-cabecalho');
@@ -33,10 +33,10 @@ function mostrarProposito(data) {
   cabecalho.innerHTML = `<div><p class="rotulo">${esc(areas.proposito)}</p>
     <h1>${esc(PROPOSITO.nome)}</h1>
     <p class="agenda-dados"><time datetime="${esc(data)}">${esc(dataSemHora(data))}</time>
-      <span>${esc(PROPOSITO.hora)}</span><span>Online</span><strong>Gratuito</strong></p>
+      <span>${esc(horaBR(PROPOSITO.hora))}</span><span>Online</span><strong>Gratuito</strong></p>
   </div>`;
   const grupo = PROPOSITO.grupoWhatsapp;
-  conteudo.innerHTML = `<div class="agenda-cartao"><p class="agenda-descricao">Comunidade online e gratuita, com encontros às segundas-feiras às ${esc(PROPOSITO.hora.replace(':00', 'h'))} (${esc(frequenciaProposito().toLowerCase())}). O link da reunião é enviado no grupo do WhatsApp.</p></div>
+  conteudo.innerHTML = `<div class="agenda-cartao"><p class="agenda-descricao">Comunidade online e gratuita, com encontros às segundas-feiras às ${esc(horaBR(PROPOSITO.hora))} (${esc(frequenciaProposito().toLowerCase())}). O link da reunião é enviado no grupo do WhatsApp.</p></div>
     <section class="agenda-cartao"><h2>Como participar</h2>
       <div class="agenda-acoes-inscrita">
         ${grupo ? `<a class="btn" href="${esc(grupo)}" target="_blank" rel="noopener noreferrer">Entrar no grupo do WhatsApp</a>`
@@ -181,7 +181,7 @@ async function mostrarEvento(evento, sitekey) {
   cabecalho.innerHTML = `<div><p class="rotulo">${esc(areas[evento.comunidade] || 'Encontro')}</p>
     <h1>${esc(evento.titulo)}</h1>
     <p class="agenda-dados"><time datetime="${esc(evento.data)}">${esc(dataSemHora(evento.data))}</time>
-      <span>${esc(evento.hora || 'Horário a confirmar')}</span><span>${esc(local || 'Local a confirmar')}</span>
+      <span>${esc(horaBR(evento.hora) || 'Horário a confirmar')}</span><span>${esc(local || 'Local a confirmar')}</span>
       <strong>${valorEvento(evento)}</strong>${prazoPagamento(evento) ? `<span>Pagamento até ${esc(prazoPagamento(evento))}</span>` : ''}</p>
   </div>`;
   conteudo.innerHTML = `${evento.descricao ? `<div class="agenda-cartao"><p class="agenda-descricao">${esc(evento.descricao)}</p></div>` : ''}

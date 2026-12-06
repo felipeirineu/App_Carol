@@ -1,4 +1,4 @@
-import { ehSegundaDeEncontro, PROPOSITO } from '../public/app/js/proposito-config.js';
+import { ehSegundaDeEncontro, horaBR, PROPOSITO } from '../public/app/js/proposito-config.js';
 
 const MINUTO = 60_000;
 const fuso = new Intl.DateTimeFormat('sv-SE', {
@@ -55,7 +55,7 @@ export async function escolherAvisos(ler, relogio) {
     const data = horario.slice(0, 10);
     if (horario.endsWith('T18:00') && segundaDeEncontro(data)) {
       avisos.push({ chave: 'proposito:' + data, em, titulo: PROPOSITO.nome,
-        texto: 'Hoje às ' + PROPOSITO.hora.replace(':00', 'h') + ' tem encontro. Envie o lembrete no WhatsApp',
+        texto: 'Hoje às ' + horaBR(PROPOSITO.hora) + ' tem encontro. Envie o lembrete no WhatsApp',
         caminho: '/app/#/admin/proposito/' + data });
     }
   }

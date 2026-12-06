@@ -440,7 +440,7 @@ for (const colorScheme of ['light', 'dark']) {
     await folha.getByRole('button', { name: 'Salvar' }).click();
 
     const nota = itens.getByRole('button', { name: /Separar materiais de teste/ });
-    await expect(nota).toContainText('10:15');
+    await expect(nota).toContainText('10h15');
     await expect(dia('2026-06-16').locator('[data-tipo="anotacao"]')).toBeVisible();
     await nota.click();
     await expect(folha.getByLabel('Lembrete')).toHaveValue('60');
@@ -566,7 +566,7 @@ test('tela do evento: quando e onde no topo, participantes antes do checklist e 
   await entrar(page);
   await page.locator('a.area', { hasText: 'Mais perto de Deus' }).click();
   await page.goto('/app/#/admin/evento/1');
-  await expect(page.locator('.info-evento')).toContainText('09:00');
+  await expect(page.locator('.info-evento')).toContainText('9h');
   await expect(page.locator('.info-evento')).toContainText('Salão de Eventos (exemplo)');
   const voltar = page.locator('a.voltar');
   await expect(voltar).toHaveCount(1);

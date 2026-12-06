@@ -16,3 +16,8 @@ test('Mulheres de Propósito: toda segunda até dezembro e 1ª e 3ª segunda do 
   assert.equal(frequenciaProposito(dia('2026-12-06')), 'Toda segunda (a partir de janeiro: 1ª e 3ª segunda do mês)');
   assert.equal(frequenciaProposito(dia('2027-01-10')), '1ª e 3ª segunda do mês');
 });
+
+test('hora no padrão do Brasil: 16h, 16h30, 9h', async () => {
+  const { horaBR } = await import('../public/app/js/proposito-config.js');
+  assert.deepEqual(['16:00', '16:30', '09:00', '09:05', '', null].map(horaBR), ['16h', '16h30', '9h', '9h05', '', '']);
+});

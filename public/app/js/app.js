@@ -1,6 +1,6 @@
 import { prepararFotoEvento } from './fotos-evento.js';
 import { apagarTodosRascunhos, contarRascunhos, ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
-import { ehSegundaDeEncontro, frequenciaProposito, PROPOSITO, proximasSegundas } from './proposito-config.js';
+import { ehSegundaDeEncontro, frequenciaProposito, horaBR, PROPOSITO, proximasSegundas } from './proposito-config.js';
 import { arrumarTitulo } from './titulo.js';
 import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
@@ -12,7 +12,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v63';
+const VERSAO_APP = 'carol-v64';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -343,7 +343,7 @@ function cardEvento(e, href = `#/e/${e.slug}`) {
     ${seloData(e)}
     <div class="info">
       <h3>${esc(e.titulo)}</h3>
-      <p>${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.local_nome || 'Local a confirmar')}</p>
+      <p>${e.hora ? esc(horaBR(e.hora)) + ' · ' : ''}${esc(e.local_nome || 'Local a confirmar')}</p>
     </div>
     <span class="preco">${preco(e)}</span>
   </a>`;
@@ -479,7 +479,7 @@ async function telaEvento(slug) {
       <p style="opacity:.9;margin-top:6px">${esc(CAROL.nome)}</p>
     </div>
     <div class="card detalhes">
-      <div class="detalhe"><span class="ic">📅</span><div><strong>${dataLonga(e.data)}</strong>${e.hora ? `<br><span class="suave">às ${esc(e.hora)}</span>` : ''}</div></div>
+      <div class="detalhe"><span class="ic">📅</span><div><strong>${dataLonga(e.data)}</strong>${e.hora ? `<br><span class="suave">às ${esc(horaBR(e.hora))}</span>` : ''}</div></div>
       <div class="detalhe"><span class="ic">📍</span><div><strong>${esc(e.local_nome || 'Local a confirmar')}</strong>
         ${e.local_endereco ? `<br><a href="${mapaUrl(e)}" target="_blank" rel="noopener">${esc(e.local_endereco)}${e.local_cidade ? ', ' + esc(e.local_cidade) : ''}</a>` : ''}</div></div>
       <div class="detalhe"><span class="ic">💛</span><div><strong>${preco(e)}</strong>
@@ -675,7 +675,7 @@ function pagamentosPorEvento(eventos, campo) {
   abrirSheet(`<h2>${pend ? 'Pagamentos pendentes' : 'Pagamentos recebidos'}</h2>
     ${lista.length ? `<div class="lista">${lista.map((e) => `
       <a class="item item-link" href="#/admin/evento/${e.id}" data-fechar>
-        <div class="corpo"><strong>${esc(e.titulo)}</strong><small>${dataCurta(e.data)}${e.hora ? ` às ${esc(e.hora)}` : ''}</small></div>
+        <div class="corpo"><strong>${esc(e.titulo)}</strong><small>${dataCurta(e.data)}${e.hora ? ` às ${esc(horaBR(e.hora))}` : ''}</small></div>
         <span class="tag ${pend ? 'alerta' : 'ok'}">${Number(e[campo])}</span><span class="seta">${ic('seta', 'p')}</span>
       </a>`).join('')}</div>
       <p class="pequeno suave" style="margin-top:10px">${pend ? 'Toque no evento para ver quem falta pagar e confirmar o pagamento.' : 'Toque no evento para ver quem já pagou.'}</p>`
@@ -688,7 +688,7 @@ function cartaoEventoAdmin(e) {
   return `<div class="card pilha">
     <div class="evento">${seloData(e)}<div class="info">
       <h3>${esc(e.titulo)}</h3>
-      <p>${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.local_nome || 'Sem local')} · ${preco(e)}${prazoTexto(e) ? ` · ${prazoTexto(e)}` : ''}</p>
+      <p>${e.hora ? esc(horaBR(e.hora)) + ' · ' : ''}${esc(e.local_nome || 'Sem local')} · ${preco(e)}${prazoTexto(e) ? ` · ${prazoTexto(e)}` : ''}</p>
     </div></div>
     <div class="pequeno suave">${esc(comunidade(e.comunidade).nome)} · ${e.inscritas || 0}${e.vagas ? ` de ${e.vagas}` : ''} inscritas
       ${e.publicado ? '' : ' · <span class="tag cinza">rascunho</span>'}
@@ -735,7 +735,7 @@ async function painelAgenda() {
 function textoConvite(e) {
   // Evento publicado na agenda do site: o convite leva para a página de inscrição dele.
   const naAgenda = e.publicado && e.slug && !MODO_DEMO ? `${location.origin}/agenda/?evento=${encodeURIComponent(e.slug)}` : '';
-  return `✨ *${arrumarTitulo(e.titulo)}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}${prazoTexto(e) ? ` · ${prazoTexto(e)}` : ''}${PARTE_PUBLICA ? `\n\nGaranta sua vaga: ${linkEvento(e)}`
+  return `✨ *${arrumarTitulo(e.titulo)}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${horaBR(e.hora)}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}${prazoTexto(e) ? ` · ${prazoTexto(e)}` : ''}${PARTE_PUBLICA ? `\n\nGaranta sua vaga: ${linkEvento(e)}`
     : naAgenda ? `\n\nInscrições: ${naAgenda}`
     : `${e.link_hotmart ? `\n\nGaranta sua vaga: ${e.link_hotmart}` : ''}${e.pix_chave ? `\n\nPix: ${e.pix_chave}` : ''}\nResponda esta mensagem para confirmar 💛`}`;
 }
@@ -981,7 +981,7 @@ async function painelInscritas(id) {
   const onde = e.local_nome ? esc(e.local_nome) : (e.link_online ? 'Online' : 'Local a confirmar');
   moldura('agenda', esc(e.titulo), `
     <div class="info-evento">
-      <p>${ic('calendario', 'p')}<span>${e.data === hojeISO() ? 'Hoje' : dataLonga(e.data)}${e.hora ? ` · ${esc(e.hora)}` : ''}</span></p>
+      <p>${ic('calendario', 'p')}<span>${e.data === hojeISO() ? 'Hoje' : dataLonga(e.data)}${e.hora ? ` · ${esc(horaBR(e.hora))}` : ''}</span></p>
       <p>${ic('local', 'p')}<span>${onde}</span></p>
       ${prazoTexto(e) ? `<p>${ic('dinheiro', 'p')}<span>${brl(e.valor)} · ${prazoTexto(e)}</span></p>` : ''}
     </div>
@@ -1589,7 +1589,7 @@ function blocoSemana(eventos, hoje) {
   const itens = eventos.filter((e) => !encontroSegunda(e) && e.data >= hoje && e.data <= ate)
     .map((e) => ({ data: e.data, hora: e.hora || '', titulo: e.titulo, area: AREAS[e.comunidade]?.nome || '', comunidade: e.comunidade,
       href: `#/admin/evento/${e.id}`, pend: Number(e.pendentes || 0) }));
-  proximosEncontros(2).filter((d) => d <= ate).forEach((d) => itens.push({ data: d, hora: PROPOSITO.hora.replace(':00', 'h'), titulo: PROPOSITO.nome, area: 'Online',
+  proximosEncontros(2).filter((d) => d <= ate).forEach((d) => itens.push({ data: d, hora: PROPOSITO.hora, titulo: PROPOSITO.nome, area: 'Online',
     comunidade: 'proposito', href: `#/admin/proposito/${d}`, pend: 0 }));
   itens.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
   const proximo = !itens.length && eventos.filter((e) => !encontroSegunda(e) && e.data > ate).sort((a, b) => a.data.localeCompare(b.data))[0];
@@ -1597,7 +1597,7 @@ function blocoSemana(eventos, hoje) {
   const linha = (i) => `<a class="item" href="${i.href}">
       ${seloData({ data: i.data, comunidade: i.comunidade })}
       <span class="corpo"><strong>${esc(i.titulo)}</strong>
-        <small>${i.data === hoje ? 'Hoje' : diaSemanaCurto(i.data)}${i.hora ? ` · ${esc(i.hora)}` : ''}${i.area ? ` · ${esc(i.area)}` : ''}</small></span>
+        <small>${i.data === hoje ? 'Hoje' : diaSemanaCurto(i.data)}${i.hora ? ` · ${esc(horaBR(i.hora))}` : ''}${i.area ? ` · ${esc(i.area)}` : ''}</small></span>
       ${i.pend ? `<span class="tag alerta">${i.pend} a receber</span>` : ''}${ic('seta', 'seta')}</a>`;
   return `<section class="secao semana">
     <div class="secao-titulo"><h2>Esta semana</h2></div>
@@ -1619,14 +1619,14 @@ async function painelAreas() {
   const info = (id) => {
     if (id === 'proposito') {
       const prox = proximosEncontros(1)[0];
-      return { texto: `<b>${prox === hoje ? 'Hoje' : dataCurta(prox)} · ${PROPOSITO.hora.replace(':00', 'h')}</b>${frequenciaTexto()}, online`, tag: '' };
+      return { texto: `<b>${prox === hoje ? 'Hoje' : dataCurta(prox)} · ${horaBR(PROPOSITO.hora)}</b>${frequenciaTexto()}, online`, tag: '' };
     }
     if (id === 'consultoria') return { texto: 'Espaço reservado para o que vem aí', tag: `<span class="tag ouro">Em breve</span>${interessadas ? ` <span class="tag">${interessadas} interessada${interessadas > 1 ? 's' : ''}</span>` : ''}` };
     const evs = eventos.filter((e) => e.comunidade === id);
     const prox = evs.find((e) => e.data >= hoje);
     const pend = evs.reduce((t, e) => t + Number(e.pendentes || 0), 0);
     return {
-      texto: prox ? `<b>${prox.data === hoje ? 'Hoje' : dataCurta(prox.data)}${prox.hora ? ` · ${esc(prox.hora)}` : ''}</b>${esc(prox.titulo)}` : 'Nenhum evento marcado',
+      texto: prox ? `<b>${prox.data === hoje ? 'Hoje' : dataCurta(prox.data)}${prox.hora ? ` · ${esc(horaBR(prox.hora))}` : ''}</b>${esc(prox.titulo)}` : 'Nenhum evento marcado',
       tag: pend ? `<span class="tag alerta">${pend} a receber</span>` : '',
     };
   };
@@ -1879,7 +1879,7 @@ async function painelCalendario() {
     const itens = [...(dias.get(dia) || [])].sort((a, b) => (a.hora || '24:00').localeCompare(b.hora || '24:00'));
     lista.innerHTML = itens.map((item) => {
       const corpo = `${ponto(item.tipo)}<span class="corpo"><strong>${esc(item.titulo)}</strong>
-        <small>${esc([item.hora, tipo(item.tipo)[1], item.detalhe].filter(Boolean).join(' · '))}</small></span>
+        <small>${esc([horaBR(item.hora), tipo(item.tipo)[1], item.detalhe].filter(Boolean).join(' · '))}</small></span>
         <span class="seta">${ic('seta', 'p')}</span>`;
       return item.href
         ? `<a class="item calendario-item" href="${item.href}">${corpo}</a>`
@@ -2196,7 +2196,7 @@ async function garantirSegunda(data, d) {
 }
 function textoLembrete(data, e, link) {
   const quando = data === hojeISO() ? 'Hoje' : `Segunda (${dataCurta(data)})`;
-  return `💛 ${quando} às ${PROPOSITO.hora.replace(':00', 'h')} tem *${PROPOSITO.nome}*!${e?.descricao ? `\nTema: ${e.descricao}` : ''}${link ? `\n\nEntre pelo link: ${link}` : ''}\n\nTe espero lá!\nCarol`;
+  return `💛 ${quando} às ${horaBR(PROPOSITO.hora)} tem *${PROPOSITO.nome}*!${e?.descricao ? `\nTema: ${e.descricao}` : ''}${link ? `\n\nEntre pelo link: ${link}` : ''}\n\nTe espero lá!\nCarol`;
 }
 function itemSegunda(data, e, n) {
   return `<a class="item" href="#/admin/proposito/${data}" style="text-decoration:none;color:inherit">
@@ -2215,7 +2215,7 @@ async function painelProposito() {
     <div class="banner-evento proposito">
       <span class="tag">Comunidade · online · gratuito</span>
       <h1 style="margin-top:10px">${PROPOSITO.nome}</h1>
-      <p style="opacity:.9;margin-top:4px">${frequenciaTexto()} às ${PROPOSITO.hora.replace(':00', 'h')}</p>
+      <p style="opacity:.9;margin-top:4px">${frequenciaTexto()} às ${horaBR(PROPOSITO.hora)}</p>
     </div>
     <div class="card pilha">
       <strong>Link da reunião</strong>
@@ -2268,7 +2268,7 @@ async function painelPropositoDia(data) {
   app.innerHTML = `
     ${avisoDemo()}
     <a class="voltar" href="#/admin/proposito">${ic('voltar')}Mulheres de Propósito</a>
-    <div class="topo-painel"><div><h1>Encontro</h1><p class="suave">${dataLonga(data)} · ${PROPOSITO.hora.replace(':00', 'h')} · online</p></div></div>
+    <div class="topo-painel"><div><h1>Encontro</h1><p class="suave">${dataLonga(data)} · ${horaBR(PROPOSITO.hora)} · online</p></div></div>
     <form id="f-tema" class="card pilha">
       <label class="campo"><span>Tema do encontro</span><input name="descricao" value="${esc(e?.descricao || '')}" placeholder="Ex.: Recomeços e o tempo de Deus"></label>
       <label class="campo"><span>Link da reunião</span><input name="link_online" type="url" value="${esc(link)}" placeholder="https://meet.google.com/..."></label>

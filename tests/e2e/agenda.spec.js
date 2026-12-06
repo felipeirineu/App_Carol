@@ -65,7 +65,7 @@ for (const colorScheme of ['light', 'dark']) {
     const link = cartao.getByRole('link', { name: evento.titulo });
     await expect(link.locator('.agenda-destaques time')).toHaveAttribute('datetime', evento.data);
     await expect(link.locator('.agenda-destaques strong')).toHaveText(/R\$\s*60,00/);
-    await expect(link.locator('.agenda-local-hora')).toHaveText(evento.local_nome + ' · 20:00');
+    await expect(link.locator('.agenda-local-hora')).toHaveText(evento.local_nome + ' · 20h');
     expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await link.click({ position: { x: 6, y: 6 } });
     const tituloEvento = page.getByRole('heading', { name: evento.titulo });
@@ -74,7 +74,7 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(dadosEvento).toHaveClass('agenda-dados');
     await expect(dadosEvento.locator('time')).toHaveAttribute('datetime', evento.data);
     await expect(dadosEvento).toContainText(evento.local_nome);
-    await expect(dadosEvento).toContainText('20:00');
+    await expect(dadosEvento).toContainText('20h');
     await expect(dadosEvento).toContainText(/R\$\s*60,00/);
     await expect(page.getByText('Restam 5 vagas')).toBeVisible();
     await expect(page.getByText('Sua vaga estará garantida após a confirmação do pagamento.')).toBeVisible();

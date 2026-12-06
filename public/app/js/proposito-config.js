@@ -58,3 +58,11 @@ export function frequenciaProposito(hoje = new Date()) {
   }
   return atual;
 }
+
+// Hora no padrão do Brasil: "16:00" vira "16h", "16:30" vira "16h30", "09:00" vira "9h". Usada no app, na agenda
+// pública e nas notificações (fica aqui porque este arquivo já é carregado por todos eles).
+export function horaBR(hora) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(hora || '');
+  if (!m) return hora || '';
+  return `${Number(m[1])}h${m[2] === '00' ? '' : m[2]}`;
+}

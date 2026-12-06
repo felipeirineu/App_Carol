@@ -1,4 +1,5 @@
 import { NOMES_PROJETOS as areas, MOSTRAR_VALOR_NA_LISTA } from './config.js';
+import { horaBR } from '../app/js/proposito-config.js';
 
 export { areas };
 
@@ -7,7 +8,7 @@ export const esc = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) =>
 export const moeda = (valor) => Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export const dataSemHora = (data, dateStyle = 'long') =>
   new Date(data + 'T12:00:00').toLocaleDateString('pt-BR', { dateStyle });
-export const dataEvento = (evento) => dataSemHora(evento.data) + (evento.hora ? ' às ' + evento.hora : '');
+export const dataEvento = (evento) => dataSemHora(evento.data) + (evento.hora ? ' às ' + horaBR(evento.hora) : '');
 export const valorEvento = (evento) => Number(evento.valor) > 0 ? moeda(evento.valor) : 'Gratuito';
 // Prazo do pagamento (AAAA-MM-DD) como "10/12"; vazio quando o evento não tem prazo.
 export const prazoPagamento = (evento) => /^\d{4}-\d{2}-\d{2}$/.test(evento.pagamento_ate || '')
@@ -38,7 +39,7 @@ export function listaEncontros(eventos, comunidade) {
         <p class="agenda-destaques"><time datetime="${esc(e.data)}">${esc(dataSemHora(e.data, 'medium'))}</time>
           ${MOSTRAR_VALOR_NA_LISTA ? `<strong>${valorEvento(e)}</strong>` : ''}</p>
         <h3 id="encontro-${i}">${esc(e.titulo)}</h3>
-        <p class="agenda-local-hora">${[e.local_nome, e.hora].filter(Boolean).map(esc).join(' · ') || 'Local e horário a confirmar'}</p>
+        <p class="agenda-local-hora">${[e.local_nome, horaBR(e.hora)].filter(Boolean).map(esc).join(' · ') || 'Local e horário a confirmar'}</p>
       </a>
     </article>`).join('')}</div>` : '<p>Ainda não há encontros publicados para as próximas datas.</p>'}`;
 }
