@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v60';
+const VERSAO_APP = 'carol-v61';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -114,6 +114,8 @@ const linkZap = (tel, texto = '') => {
   return `https://api.whatsapp.com/send${q ? `?${q}` : ''}`;
 };
 const preco = (e) => (Number(e.valor) > 0 ? brl(e.valor) : 'Gratuito');
+// Prazo do pagamento (AAAA-MM-DD) escrito como "10/12".
+const prazoTexto = (e) => (Number(e.valor) > 0 && e.pagamento_ate ? `Pagamento até ${dataObj(e.pagamento_ate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : '');
 const linkEvento = (e) => `${location.origin}${location.pathname}#/e/${e.slug}`;
 const comunidade = (id) => COMUNIDADES[id] || AREAS[id] || COMUNIDADES['mais-perto-de-deus'];
 // Link do mapa: só endereços https (um "javascript:" colado no campo não vira link); sem link, busca pelo endereço.
@@ -563,7 +565,9 @@ function telaNaoEncontrada(msg = 'Página não encontrada.') {
 // Área escolhida (Mais perto de Deus ou Prósperas): filtra agenda, contatos e financeiro.
 let AREA = (() => { try { return sessionStorage.getItem('carol-area') || null; } catch (e) { return null; } })();
 function definirArea(id) { AREA = COMUNIDADES[id] ? id : null; try { sessionStorage.setItem('carol-area', AREA || ''); } catch (e) { /* ok */ } }
-const daArea = (e) => e.comunidade !== 'proposito' && (!AREA || e.comunidade === AREA);
+// Mulheres de Propósito: os encontros de segunda têm tela própria; os eventos especiais (pagos, com data própria) entram na agenda.
+const encontroSegunda = (e) => e.comunidade === 'proposito' && !Number(e.especial);
+const daArea = (e) => !encontroSegunda(e) && (!AREA || e.comunidade === AREA);
 
 const ABAS = [
   ['inicio', 'casa', 'Resumo'], ['agenda', 'calendario', 'Agenda'], ['contatos', 'pessoas', 'Contatos'],
@@ -683,7 +687,7 @@ function cartaoEventoAdmin(e) {
   return `<div class="card pilha">
     <div class="evento">${seloData(e)}<div class="info">
       <h3>${esc(e.titulo)}</h3>
-      <p>${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.local_nome || 'Sem local')} · ${preco(e)}</p>
+      <p>${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.local_nome || 'Sem local')} · ${preco(e)}${prazoTexto(e) ? ` · ${prazoTexto(e)}` : ''}</p>
     </div></div>
     <div class="pequeno suave">${esc(comunidade(e.comunidade).nome)} · ${e.inscritas || 0}${e.vagas ? ` de ${e.vagas}` : ''} inscritas
       ${e.publicado ? '' : ' · <span class="tag cinza">rascunho</span>'}
@@ -730,7 +734,7 @@ async function painelAgenda() {
 function textoConvite(e) {
   // Evento publicado na agenda do site: o convite leva para a página de inscrição dele.
   const naAgenda = e.publicado && e.slug && !MODO_DEMO ? `${location.origin}/agenda/?evento=${encodeURIComponent(e.slug)}` : '';
-  return `✨ *${e.titulo}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}${PARTE_PUBLICA ? `\n\nGaranta sua vaga: ${linkEvento(e)}`
+  return `✨ *${e.titulo}* com ${CAROL.nome}\n📅 ${dataLonga(e.data)}${e.hora ? ` às ${e.hora}` : ''}\n📍 ${e.local_nome || 'Local a confirmar'}\n💛 ${preco(e)}${prazoTexto(e) ? ` · ${prazoTexto(e)}` : ''}${PARTE_PUBLICA ? `\n\nGaranta sua vaga: ${linkEvento(e)}`
     : naAgenda ? `\n\nInscrições: ${naAgenda}`
     : `${e.link_hotmart ? `\n\nGaranta sua vaga: ${e.link_hotmart}` : ''}${e.pix_chave ? `\n\nPix: ${e.pix_chave}` : ''}\nResponda esta mensagem para confirmar 💛`}`;
 }
@@ -788,9 +792,9 @@ async function formEvento(e = {}) {
     <form id="f-ev" class="pilha form-agrupado">
       <fieldset class="grupo"><legend>O evento</legend>
         <label class="campo"><span>Comunidade</span><select name="comunidade">
-          ${Object.entries(COMUNIDADES).map(([id, c]) => `<option value="${id}" ${(e.comunidade || AREA) === id ? 'selected' : ''}>${c.nome}</option>`).join('')}
+          ${[...Object.entries(COMUNIDADES), ['proposito', { nome: 'Mulheres de Propósito (evento especial)' }]].map(([id, c]) => `<option value="${id}" ${(e.comunidade || AREA) === id ? 'selected' : ''}>${c.nome}</option>`).join('')}
         </select></label>
-        <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || ({ prosperas: 'Encontro Prósperas', conexao: 'Encontro Conexão' }[e.comunidade || AREA] || 'Café Mais perto de Deus'))}"></label>
+        <label class="campo"><span>Nome do evento</span><input name="titulo" required value="${esc(e.titulo || ({ prosperas: 'Encontro Prósperas', conexao: 'Encontro Conexão', proposito: 'Encontro especial Mulheres de Propósito' }[e.comunidade || AREA] || 'Café Mais perto de Deus'))}"></label>
         <label class="campo"><span>Descrição</span><textarea name="descricao">${esc(e.descricao || '')}</textarea></label>
       </fieldset>
       <fieldset class="grupo"><legend>Quando e onde</legend>
@@ -801,7 +805,17 @@ async function formEvento(e = {}) {
         <label class="campo"><span>Local</span><select name="local_id">
           <option value="">A confirmar</option>
           ${locais.map((l) => `<option value="${l.id}" ${e.local_id == l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
+          <option value="novo">+ Cadastrar novo local</option>
         </select></label>
+        <div class="pilha novo-local" id="novo-local" hidden>
+          <p class="pequeno suave">O local fica salvo na lista e já entra neste evento. O que você preencheu no evento continua aqui.</p>
+          <label class="campo"><span>Nome do lugar</span><input id="nl-nome" autocomplete="off"></label>
+          <label class="campo"><span>Endereço</span><input id="nl-endereco" autocomplete="off"></label>
+          <label class="campo"><span>Cidade</span><input id="nl-cidade" autocomplete="off"></label>
+          <label class="campo"><span>Link do Google Maps (opcional)</span><input id="nl-maps" type="url" autocomplete="off"></label>
+          <div class="linha-btns"><button type="button" class="btn mini" id="nl-salvar">Salvar local</button>
+            <button type="button" class="btn mini sec" id="nl-cancelar">Cancelar</button></div>
+        </div>
       </fieldset>
       <fieldset class="grupo"><legend>Valor e vagas</legend>
         <label class="campo"><span>Tipo de valor</span><select name="modalidade">
@@ -812,6 +826,8 @@ async function formEvento(e = {}) {
           <label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="${esc(valorCampo(e.valor))}" placeholder="0,00"></label>
           <label class="campo"><span>Vagas</span><input name="vagas" inputmode="numeric" value="${esc(e.vagas ?? '')}" placeholder="Sem limite"></label>
         </div>
+        <label class="campo"><span>Pagamento até (opcional)</span><input type="date" name="pagamento_ate" value="${esc(e.pagamento_ate || '')}"></label>
+        <p class="pequeno suave">Depois dessa data a inscrição pelo site fecha. Vazio: fica aberta até o dia do evento.</p>
       </fieldset>
       <details class="grupo-mais"${e.pix_chave || e.link_hotmart ? ' open' : ''}>
         <summary>Pagamento por Pix ou Hotmart${ic('seta', 'seta')}</summary>
@@ -825,12 +841,16 @@ async function formEvento(e = {}) {
     </form>`, (s) => {
     const f = $('#f-ev', s);
     const rascunho = rascunhoFormulario(f, novo && AREA ? 'evento-' + AREA : 'evento', e.id);
+    ligarNovoLocal(s, f, locais);
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const d = dadosForm(f);
       const valor = lerValor(d.valor);
       if (Number.isNaN(valor)) { toast(VALOR_INVALIDO); return; }
-      const dados = { ...d, valor, vagas: d.vagas ? Number(d.vagas) : null,
+      if (d.local_id === 'novo') { toast('Salve o local novo ou escolha outro.'); $('#nl-nome', s).focus(); return; }
+      if (d.pagamento_ate && d.data && d.pagamento_ate > d.data) { toast('O prazo do pagamento é depois do evento. Confira as datas.'); return; }
+      const dados = { ...d, valor, vagas: d.vagas ? Number(d.vagas) : null, pagamento_ate: d.pagamento_ate || null,
+        especial: d.comunidade === 'proposito' ? 1 : 0,
         local_id: d.local_id ? Number(d.local_id) : null, publicado: d.publicado ? 1 : 0 };
       try {
         const salvo = await rascunho.enviar(() => novo ? api('POST', 'admin/eventos', dados) : api('PUT', `admin/eventos/${e.id}`, dados));
@@ -844,6 +864,37 @@ async function formEvento(e = {}) {
       await api('DELETE', `admin/eventos/${e.id}`); fecharSheet(); toast('Evento apagado'); location.hash = '#/admin/agenda'; rotear();
     });
   });
+}
+
+// Cadastro de local dentro do formulário do evento: não abre outra janela, então o evento em edição não se perde.
+function ligarNovoLocal(s, f, locais) {
+  const sel = f.elements.local_id;
+  const caixa = $('#novo-local', s);
+  let anterior = sel.value === 'novo' ? '' : sel.value;
+  const fechar = (valor) => { caixa.hidden = true; sel.value = valor; anterior = valor; };
+  sel.addEventListener('change', () => {
+    if (sel.value !== 'novo') { caixa.hidden = true; anterior = sel.value; return; }
+    caixa.hidden = false; $('#nl-nome', s).focus();
+  });
+  if (sel.value === 'novo') caixa.hidden = false; // rascunho restaurado com o local novo aberto
+  $('#nl-cancelar', s).onclick = () => fechar(anterior);
+  $('#nl-salvar', s).onclick = async (ev) => {
+    const botao = ev.currentTarget;
+    const local = { nome: $('#nl-nome', s).value.trim(), endereco: $('#nl-endereco', s).value.trim() || null,
+      cidade: $('#nl-cidade', s).value.trim() || null, maps_url: $('#nl-maps', s).value.trim() || null };
+    if (!local.nome) { toast('Escreva o nome do lugar.'); $('#nl-nome', s).focus(); return; }
+    botao.disabled = true;
+    try {
+      const salvo = await api('POST', 'admin/locais', local);
+      locais.push(salvo);
+      const opcao = new Option(salvo.nome, salvo.id);
+      sel.insertBefore(opcao, sel.querySelector('option[value="novo"]'));
+      caixa.querySelectorAll('input').forEach((i) => { i.value = ''; });
+      fechar(String(salvo.id));
+      sel.dispatchEvent(new Event('input', { bubbles: true })); // o rascunho guarda a escolha
+      toast('Local salvo e escolhido');
+    } catch (err) { toast(err.message); } finally { botao.disabled = false; }
+  };
 }
 
 // ----- detalhes de um evento: checklist e inscritas -----
@@ -923,7 +974,7 @@ async function painelInscritas(id) {
     !MODO_DEMO && fetch('/api/public/agenda', { signal: AbortSignal.timeout?.(3000) })
       .then((resposta) => resposta.json()).then((agenda) => agenda.ativa, () => false)]);
   if (!e) return telaNaoEncontrada();
-  const comChecklist = tarefas.length || !SEM_CHECKLIST.includes(e.comunidade);
+  const comChecklist = tarefas.length || Number(e.especial) || !SEM_CHECKLIST.includes(e.comunidade);
   const pagas = insc.filter((i) => i.status === 'pago');
   const etiqueta = { pago: 'ok', confirmado: 'ok', pendente: 'alerta', cancelado: 'cinza' };
   const onde = e.local_nome ? esc(e.local_nome) : (e.link_online ? 'Online' : 'Local a confirmar');
@@ -931,6 +982,7 @@ async function painelInscritas(id) {
     <div class="info-evento">
       <p>${ic('calendario', 'p')}<span>${e.data === hojeISO() ? 'Hoje' : dataLonga(e.data)}${e.hora ? ` · ${esc(e.hora)}` : ''}</span></p>
       <p>${ic('local', 'p')}<span>${onde}</span></p>
+      ${prazoTexto(e) ? `<p>${ic('dinheiro', 'p')}<span>${brl(e.valor)} · ${prazoTexto(e)}</span></p>` : ''}
     </div>
     <div class="stats">
       <a class="stat" href="#participantes-titulo" id="ir-participantes"><b>${insc.filter((i) => i.status !== 'cancelado').length}${e.vagas ? `<small class="pequeno suave">/${e.vagas}</small>` : ''}</b><span>Inscritas</span></a>
@@ -1533,13 +1585,13 @@ function diaSemanaCurto(d) {
 function blocoSemana(eventos, hoje) {
   const fim = new Date(dataObj(hoje)); fim.setDate(fim.getDate() + 6);
   const ate = isoLocal(fim);
-  const itens = eventos.filter((e) => e.comunidade !== 'proposito' && e.data >= hoje && e.data <= ate)
+  const itens = eventos.filter((e) => !encontroSegunda(e) && e.data >= hoje && e.data <= ate)
     .map((e) => ({ data: e.data, hora: e.hora || '', titulo: e.titulo, area: AREAS[e.comunidade]?.nome || '', comunidade: e.comunidade,
       href: `#/admin/evento/${e.id}`, pend: Number(e.pendentes || 0) }));
   proximosEncontros(2).filter((d) => d <= ate).forEach((d) => itens.push({ data: d, hora: PROPOSITO.hora.replace(':00', 'h'), titulo: PROPOSITO.nome, area: 'Online',
     comunidade: 'proposito', href: `#/admin/proposito/${d}`, pend: 0 }));
   itens.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
-  const proximo = !itens.length && eventos.filter((e) => e.comunidade !== 'proposito' && e.data > ate).sort((a, b) => a.data.localeCompare(b.data))[0];
+  const proximo = !itens.length && eventos.filter((e) => !encontroSegunda(e) && e.data > ate).sort((a, b) => a.data.localeCompare(b.data))[0];
   const totalPend = eventos.reduce((t, e) => t + Number(e.pendentes || 0), 0);
   const linha = (i) => `<a class="item" href="${i.href}">
       ${seloData({ data: i.data, comunidade: i.comunidade })}
@@ -1765,7 +1817,7 @@ async function painelCalendario() {
     dias.get(dataItem).push(item);
   }
   for (const e of eventos) {
-    const proposito = e.comunidade === 'proposito';
+    const proposito = encontroSegunda(e);
     incluir(e.data, { ...e, tipo: e.comunidade, titulo: proposito ? PROPOSITO.nome : e.titulo,
       detalhe: proposito ? e.descricao : e.local_nome, hora: e.hora || (proposito ? PROPOSITO.hora : ''),
       href: proposito ? `#/admin/proposito/${e.data}` : `#/admin/evento/${e.id}` });
@@ -1777,7 +1829,7 @@ async function painelCalendario() {
   encontro.setDate(encontro.getDate() + Math.max(0, Math.ceil(distancia / intervalo)) * intervalo);
   for (; encontro <= ultimo; encontro.setDate(encontro.getDate() + intervalo)) {
     const dia = isoLocal(encontro);
-    if (!dias.get(dia)?.some((item) => item.tipo === 'proposito')) {
+    if (!dias.get(dia)?.some((item) => item.tipo === 'proposito' && !Number(item.especial))) {
       incluir(dia, { tipo: 'proposito', titulo: PROPOSITO.nome, hora: PROPOSITO.hora, href: `#/admin/proposito/${dia}` });
     }
   }
@@ -2127,12 +2179,13 @@ async function dadosProposito(data = null) {
   const pedidos = [api('GET', 'admin/eventos')];
   if (data) pedidos.push(api('GET', `admin/eventos?desde=${data}&ate=${data}`), api('GET', 'admin/contatos'));
   const [eventos, doDia = [], contatos = []] = await Promise.all(pedidos);
-  const linhas = [...eventos, ...doDia].filter((e) => e.comunidade === 'proposito');
+  const linhas = [...eventos, ...doDia].filter(encontroSegunda);
+  const especiais = eventos.filter((e) => e.comunidade === 'proposito' && Number(e.especial));
   const porData = Object.fromEntries(linhas.map((e) => [e.data, e]));
   const linkPadrao = [...linhas].sort((a, b) => b.data.localeCompare(a.data)).find((e) => e.link_online)?.link_online || '';
   const linha = data ? porData[data] : null;
   const pres = linha ? await api('GET', `admin/inscricoes?evento_id=${linha.id}`) : [];
-  return { linhas, porData, linkPadrao, contatos, pres };
+  return { linhas, especiais, porData, linkPadrao, contatos, pres };
 }
 async function garantirSegunda(data, d) {
   if (d.porData[data]) return d.porData[data];
@@ -2170,11 +2223,16 @@ async function painelProposito() {
         ${d.linkPadrao ? '<button class="btn mini" id="copiar-link">Copiar</button>' : ''}</div>
       <button class="btn mini sec" id="alterar-link" style="align-self:flex-start">${d.linkPadrao ? `${ic('link')}Trocar link` : `${ic('mais')}Cadastrar link (Meet, Zoom...)`}</button>
     </div>
+    <section class="secao"><div class="secao-titulo"><h2>Eventos especiais</h2>${botaoNovo('novo-especial', 'Novo evento especial')}</div>
+      ${d.especiais.filter((e) => e.data >= hojeISO()).map(cartaoEventoAdmin).join('')
+        || '<p class="pequeno suave">Encontro presencial ou pago, fora das segundas. Aparece também na Agenda.</p>'}</section>
     <section class="secao"><div class="secao-titulo"><h2>Próximos encontros</h2></div>
       <div class="lista">${proximas.map((x) => itemSegunda(x, d.porData[x], Number(d.porData[x]?.inscritas || 0))).join('')}</div></section>
     ${passadas.length ? `<section class="secao"><div class="secao-titulo"><h2>Já aconteceram</h2></div>
       <div class="lista">${passadas.map((e) => itemSegunda(e.data, e, Number(e.inscritas || 0))).join('')}</div></section>` : ''}`;
   ligarDemo();
+  ligarCartoes(d.especiais);
+  $('#novo-especial').onclick = () => formEvento({ comunidade: 'proposito', especial: 1 });
   $('#copiar-link')?.addEventListener('click', () => copiar(d.linkPadrao, 'Link copiado!'));
   $('#alterar-link').onclick = () => abrirSheet(`
     <h2>Link da reunião</h2>

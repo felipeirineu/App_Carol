@@ -165,7 +165,7 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
       const soma = (arr) => arr.reduce((s, x) => s + Number(x.valor || 0), 0);
       const ano = busca.get('ano') || String(new Date().getFullYear());
       return {
-        eventos: [...db.eventos].filter((e) => e.comunidade !== 'proposito' && e.data.startsWith(ano)).sort(porData).reverse().map((e) => {
+        eventos: [...db.eventos].filter((e) => (e.comunidade !== 'proposito' || Number(e.especial)) && e.data.startsWith(ano)).sort(porData).reverse().map((e) => {
           const ins = db.inscricoes.filter((i) => i.evento_id == e.id);
           const lan = db.lancamentos.filter((l) => l.evento_id == e.id);
           return { id: e.id, titulo: e.titulo, data: e.data, comunidade: e.comunidade, vagas: e.vagas, valor: e.valor,
@@ -222,7 +222,7 @@ export async function demoApi(metodo, caminho, corpo = {}, sessao) {
     if (metodo === 'POST') {
       const novo = { id: ++db.seq, criado_em: hoje(), ...(rec === 'evento_tarefas' ? { feito: 0, ordem: 0 } : {}), ...dados };
       lista.push(novo);
-      if (rec === 'eventos' && !SEM_CHECKLIST.includes(novo.comunidade)) {
+      if (rec === 'eventos' && (Number(novo.especial) || !SEM_CHECKLIST.includes(novo.comunidade))) {
         CHECKLIST_PADRAO.forEach((titulo, i) => db.evento_tarefas.push({ id: ++db.seq, evento_id: novo.id, titulo, ordem: i + 1, feito: 0 }));
       }
       salvar(); return novo;

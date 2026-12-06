@@ -223,7 +223,7 @@ test('exporta todos os registros em páginas de até 500 linhas e só aceita des
   const { token: sessao } = await api('POST', '/login', 200, { senha: senhaDev });
   const metadados = await api('GET', rota, 200, undefined, sessao);
   assert.deepEqual(metadados, {
-    ultima_migracao: '0004_revisao.sql',
+    ultima_migracao: '0005_evento_prazo.sql',
     tabelas: ['locais', 'eventos', 'contatos', 'inscricoes', 'lancamentos', 'interesses', 'evento_tarefas', 'anotacoes',
       'evento_fotos', 'inscricao_links'],
   });
@@ -375,6 +375,26 @@ test('resumo do ano conta as inscrições pendentes de cada evento (a receber do
   // A lista padrão de eventos (últimos 60 dias em diante) não traz um evento de 2001.
   assert.equal((await admin('GET', 'eventos', 200)).some(({ id }) => id === evento.id), false);
   await admin('DELETE', `eventos/${evento.id}`, 200);
+});
+
+test('evento especial da Mulheres de Propósito: prazo de pagamento, checklist e financeiro', async () => {
+  await admin('POST', 'eventos', 400, { titulo: 'Prazo inválido (teste)', comunidade: 'prosperas', data: '2002-12-12', pagamento_ate: '10/12' });
+  const especial = await admin('POST', 'eventos', 201, {
+    titulo: 'Especial (teste)', comunidade: 'proposito', data: '2002-12-12', valor: 80, pagamento_ate: '2002-12-10', especial: 1,
+  });
+  assert.equal(especial.pagamento_ate, '2002-12-10');
+  assert.equal(especial.especial, 1);
+  const segunda = await admin('POST', 'eventos', 201, { titulo: 'Segunda (teste)', comunidade: 'proposito', data: '2002-12-09', valor: 0 });
+  assert.equal(segunda.especial, 0);
+  // Só o evento especial ganha checklist; o encontro de segunda continua sem.
+  assert.ok((await admin('GET', `evento_tarefas?evento_id=${especial.id}`, 200)).length > 0);
+  assert.equal((await admin('GET', `evento_tarefas?evento_id=${segunda.id}`, 200)).length, 0);
+  const { eventos } = await admin('GET', 'resumo?ano=2002', 200);
+  assert.deepEqual(eventos.map(({ id }) => id), [especial.id]);
+  // Tirar o prazo grava vazio.
+  assert.equal((await admin('PUT', `eventos/${especial.id}`, 200, { pagamento_ate: '' })).pagamento_ate, null);
+  await admin('DELETE', `eventos/${especial.id}`, 200);
+  await admin('DELETE', `eventos/${segunda.id}`, 200);
 });
 
 test('rejeita valor em reais inválido (texto, negativo, mais de 2 casas) e aceita 1200', async () => {

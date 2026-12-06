@@ -9,6 +9,9 @@ export const dataSemHora = (data, dateStyle = 'long') =>
   new Date(data + 'T12:00:00').toLocaleDateString('pt-BR', { dateStyle });
 export const dataEvento = (evento) => dataSemHora(evento.data) + (evento.hora ? ' às ' + evento.hora : '');
 export const valorEvento = (evento) => Number(evento.valor) > 0 ? moeda(evento.valor) : 'Gratuito';
+// Prazo do pagamento (AAAA-MM-DD) como "10/12"; vazio quando o evento não tem prazo.
+export const prazoPagamento = (evento) => /^\d{4}-\d{2}-\d{2}$/.test(evento.pagamento_ate || '')
+  ? new Date(evento.pagamento_ate + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
 
 export async function api(caminho, dados, pessoal, metodo = dados ? 'POST' : 'GET') {
   let resposta;
@@ -53,6 +56,7 @@ export function opcoesPagamento(pagamento) {
   const hotmart = linkPagamento(pagamento.link_hotmart);
   const temValor = Number(pagamento.valor) > 0;
   return temValor ? `<p>Sua vaga estará garantida após a confirmação do pagamento, no valor de <strong>${moeda(pagamento.valor)}</strong>.</p>
+      ${prazoPagamento(pagamento) ? `<p><strong>Pagamento até ${prazoPagamento(pagamento)}</strong></p>` : ''}
       ${pagamento.pix_chave ? `<p><strong>Chave Pix</strong><br><span class="agenda-pix">${esc(pagamento.pix_chave)}</span></p>
         <button class="btn sec" id="copiar-pix" type="button">Copiar chave Pix</button>
         <p>Depois do Pix, envie o comprovante pelo WhatsApp.</p>` : ''}

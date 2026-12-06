@@ -556,6 +556,8 @@ body:has(.tour-destaque) #tour .tour-fundo { background: transparent; }
 /* Formulário de evento: campos em grupos, pagamento recolhido e botão de salvar sempre à vista. */
 .pilha.form-agrupado > * + * { margin-top: 28px; }
 .grupo { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+.novo-local { padding: 12px; border-radius: 12px; border: 1px solid var(--linha); }
+.novo-local[hidden] { display: none; }
 .grupo legend { padding: 0 4px 6px; font-size: 13px; font-weight: 500; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
 .grupo-mais { display: grid; gap: 12px; }
 .grupo-mais > summary {

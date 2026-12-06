@@ -1,4 +1,4 @@
-import { api, areas, dataSemHora, esc, ligarConvite, ligarCopiaPix, listaEncontros, opcoesPagamento, valorEvento } from './componentes.js';
+import { api, areas, dataSemHora, esc, ligarConvite, ligarCopiaPix, listaEncontros, opcoesPagamento, prazoPagamento, valorEvento } from './componentes.js';
 import { guardarLink, iniciarPwa, inscricaoNoEvento, linkPessoal } from './links.js';
 import { ehDiaDeEncontro, PROPOSITO, proximasSegundas } from '../app/js/proposito-config.js';
 
@@ -82,7 +82,9 @@ async function montarInscricao(box, evento, sitekey) {
   const vagas = evento.vagas_restantes === 1 ? '<p class="agenda-vagas">Resta 1 vaga</p>'
     : evento.vagas_restantes > 1 ? `<p class="agenda-vagas">Restam ${Number(evento.vagas_restantes)} vagas</p>` : '';
   if (!sitekey || !evento.inscricao_aberta) {
-    box.innerHTML = `<h2>Inscrição</h2>${vagas}<p>As inscrições estão fechadas.</p>`;
+    const prazo = prazoPagamento(evento);
+    box.innerHTML = `<h2>Inscrição</h2>${vagas}<p>${prazo && evento.data >= new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10)
+      ? `As inscrições encerraram em ${esc(prazo)}, junto com o prazo do pagamento.` : 'As inscrições estão fechadas.'}</p>`;
     return;
   }
   box.innerHTML = `<h2>Inscrição</h2>
@@ -180,7 +182,7 @@ async function mostrarEvento(evento, sitekey) {
     <h1>${esc(evento.titulo)}</h1>
     <p class="agenda-dados"><time datetime="${esc(evento.data)}">${esc(dataSemHora(evento.data))}</time>
       <span>${esc(evento.hora || 'Horário a confirmar')}</span><span>${esc(local || 'Local a confirmar')}</span>
-      <strong>${valorEvento(evento)}</strong></p>
+      <strong>${valorEvento(evento)}</strong>${prazoPagamento(evento) ? `<span>Pagamento até ${esc(prazoPagamento(evento))}</span>` : ''}</p>
   </div>`;
   conteudo.innerHTML = `${evento.descricao ? `<div class="agenda-cartao"><p class="agenda-descricao">${esc(evento.descricao)}</p></div>` : ''}
     <section class="agenda-cartao" id="agenda-inscricao"></section>`;

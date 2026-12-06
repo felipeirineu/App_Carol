@@ -276,7 +276,7 @@ Aceite: testes da API e de tela para cada item, claro e escuro, iPhone e Android
 
 Pedido do Felipe: a Carol guarda o aniversário das mulheres, vê no calendário e recebe um lembrete para mandar parabéns. Decisões do Felipe: **só dia e mês** (sem ano, menos dado pessoal); a data vem da Carol (contato), da importação de contatos e de um campo **opcional** na inscrição da agenda.
 
-1. **Banco:** migração nova `0005_aniversarios.sql` com `contatos.aniversario TEXT` no formato `MM-DD` (`CHECK` de formato) e índice em `aniversario`. Nunca alterar migração aplicada. O Felipe aplica pelo workflow "Migrações D1" **antes** de o código ir para o `main` (o Claude coordena).
+1. **Banco:** migração nova `0006_aniversarios.sql` com `contatos.aniversario TEXT` no formato `MM-DD` (`CHECK` de formato) e índice em `aniversario`. Nunca alterar migração aplicada. O Felipe aplica pelo workflow "Migrações D1" **antes** de o código ir para o `main` (o Claude coordena).
 2. **Contato (app):** campo "Aniversário" (dia e mês, dois selects ou um campo `dd/mm`) no formulário do contato; validação no servidor (`MM-DD` existente, aceitando 02-29). Mostrar "Aniversário: 12 de março" no contato.
 3. **Importação:** ler `BDAY` do vCard (com ou sem ano, `--MMDD` do iPhone) e a coluna de aniversário do CSV do Google; guardar só mês e dia.
 4. **Inscrição pública:** campo opcional "Dia do seu aniversário (opcional)" no formulário da agenda, com a finalidade dita no próprio campo ("para a Carol lembrar de você"). Grava no contato só se ele ainda não tiver data. Atualizar `/privacidade/`.

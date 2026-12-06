@@ -123,10 +123,33 @@ test('exige consentimento e valida Turnstile no servidor antes de reservar vaga'
   assert.equal(aceita.headers.get('cache-control'), 'no-store');
   dentroDoOrcamento(aceita, 100);
   const { pagamento, caminho } = await aceita.json();
-  assert.deepEqual(pagamento, { pix_chave: 'pix@example.invalid', link_hotmart: 'https://pay.hotmart.com/exemplo', valor: 1 });
+  assert.deepEqual(pagamento, { pix_chave: 'pix@example.invalid', link_hotmart: 'https://pay.hotmart.com/exemplo', valor: 1, pagamento_ate: null });
   assert.match(caminho, /^\/agenda\/minha\/\?t=[A-Za-z0-9_-]{22}$/);
   assert.deepEqual(await env.DB.prepare('SELECT status, telefone, contato_id FROM inscricoes WHERE evento_id = ?').bind(id).first(),
     { status: 'pendente', telefone: '+5500900000020', contato_id: 1 });
+});
+
+test('prazo do pagamento: a página mostra o prazo e a inscrição fecha depois dele', async (t) => {
+  simularTurnstile(t);
+  const dia = (n) => new Date(Date.now() - 3 * 3600_000 + n * 86_400_000).toISOString().slice(0, 10);
+  const prazo = async (slug, valor, data) => {
+    const { id } = await criarEvento(slug, { valor });
+    await env.DB.prepare('UPDATE eventos SET pagamento_ate = ? WHERE id = ?').bind(data, id).run();
+  };
+  await prazo('prazo-aberto', 80, dia(1));
+  await prazo('prazo-vencido', 80, dia(-1));
+  await prazo('prazo-gratis', 0, dia(1));
+  const aberto = await (await publica('eventos/prazo-aberto')).json();
+  assert.equal(aberto.inscricao_aberta, 1);
+  assert.equal(aberto.pagamento_ate, dia(1));
+  const vencido = await (await publica('eventos/prazo-vencido')).json();
+  assert.equal(vencido.inscricao_aberta, 0);
+  assert.equal((await (await publica('eventos/prazo-gratis')).json()).pagamento_ate, null);
+  const aceita = await publica('inscricoes', { dados: inscricao('prazo-aberto', { telefone: '(00) 90000-0050' }), ip: '192.0.2.50' });
+  assert.equal(aceita.status, 201);
+  assert.equal((await aceita.json()).pagamento.pagamento_ate, dia(1));
+  const recusada = await publica('inscricoes', { dados: inscricao('prazo-vencido', { telefone: '(00) 90000-0051' }), ip: '192.0.2.51' });
+  assert.equal(recusada.status, 404);
 });
 
 test('limita por telefone normalizado e IP em uma janela de uma hora', async (t) => {
@@ -161,7 +184,7 @@ test('duas inscrições concorrentes não ultrapassam a última vaga nem deixam 
   })));
   assert.deepEqual(respostas.map((r) => r.status).sort(), [201, 409]);
   const aceita = respostas.find((r) => r.status === 201);
-  assert.deepEqual((await aceita.json()).pagamento, { valor: 0, pix_chave: null, link_hotmart: null });
+  assert.deepEqual((await aceita.json()).pagamento, { valor: 0, pix_chave: null, link_hotmart: null, pagamento_ate: null });
   const registros = await env.DB.prepare('SELECT telefone, status FROM inscricoes WHERE evento_id = ?').bind(id).all();
   assert.equal(registros.results.length, 1);
   assert.equal(registros.results[0].status, 'confirmado');
@@ -464,7 +487,7 @@ test('a cópia básica continua disponível antes de registrar a migração da p
   // Este D1 descartável não será usado por outros testes depois desta simulação.
   await env.DB.batch([
     ...['push_participantes', 'evento_fotos', 'inscricao_links'].map((t) => env.DB.prepare('DROP TABLE ' + t)),
-    env.DB.prepare("DELETE FROM d1_migrations WHERE name IN ('0002_area_participante.sql', '0003_agenda_comunidade.sql', '0004_revisao.sql')"),
+    env.DB.prepare("DELETE FROM d1_migrations WHERE name IN ('0002_area_participante.sql', '0003_agenda_comunidade.sql', '0004_revisao.sql', '0005_evento_prazo.sql')"),
   ]);
   const consultar = (sufixo = '') => chamar('dev/copia' + sufixo, { token });
   const { ultima_migracao, tabelas } = await (await consultar()).json();

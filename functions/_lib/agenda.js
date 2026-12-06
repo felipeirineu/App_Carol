@@ -46,7 +46,8 @@ export async function agendaPublica(env, request, [recurso, slug, ...resto], cor
 
 async function detalheEvento(db, slug) {
   const evento = await db.prepare(`SELECT e.id, e.slug, e.comunidade, e.titulo, e.descricao, e.data, e.hora, e.valor, e.vagas,
-    l.nome AS local_nome, l.endereco AS local_endereco, l.cidade AS local_cidade, e.data >= ${hoje} AS inscricao_aberta
+    l.nome AS local_nome, l.endereco AS local_endereco, l.cidade AS local_cidade, e.data >= ${hoje} AND (e.pagamento_ate IS NULL OR e.pagamento_ate >= ${hoje}) AS inscricao_aberta,
+    CASE WHEN e.valor > 0 THEN e.pagamento_ate END AS pagamento_ate
     FROM eventos e LEFT JOIN locais l ON l.id = e.local_id WHERE e.slug = ? AND e.publicado = 1`).bind(slug).first();
   if (!evento) return eventoAusente();
   const { id, vagas, ...dados } = evento;
@@ -111,7 +112,8 @@ async function consumirLimite(db, segredo, ip, telefone) {
 
 // A vaga e o contato são verificados no mesmo lote. Um lote recusado por
 // falta de vagas ou publicação revogada não cria contato órfão.
-const eventoDisponivel = `e.id = ? AND e.publicado = 1 AND e.data >= ${hoje}
+// Com prazo de pagamento, a inscrição fecha depois dele.
+const eventoDisponivel = `e.id = ? AND e.publicado = 1 AND e.data >= ${hoje} AND (e.pagamento_ate IS NULL OR e.pagamento_ate >= ${hoje})
   AND (COALESCE(e.vagas, 0) = 0 OR e.vagas > (
     SELECT COUNT(*) FROM inscricoes WHERE evento_id = e.id AND status != 'cancelado'
   ))`;
@@ -129,7 +131,8 @@ async function linkDoEnvio(segredo, dados) {
 
 const inscricaoDoEnvio = `SELECT t.token_hash, i.valor, i.status, e.publicado,
   CASE WHEN i.valor > 0 THEN e.pix_chave END AS pix_chave,
-  CASE WHEN i.valor > 0 THEN e.link_hotmart END AS link_hotmart
+  CASE WHEN i.valor > 0 THEN e.link_hotmart END AS link_hotmart,
+  CASE WHEN i.valor > 0 THEN e.pagamento_ate END AS pagamento_ate
   FROM inscricoes i JOIN eventos e ON e.id = i.evento_id
   LEFT JOIN inscricao_links t ON t.inscricao_id = i.id WHERE i.envio_id = ?`;
 
@@ -170,7 +173,7 @@ async function inscrever(env, request, corpo) {
     return resposta;
   }
 
-  const evento = await db.prepare(`SELECT id FROM eventos WHERE slug = ? AND publicado = 1 AND data >= ${hoje}`).bind(slug).first();
+  const evento = await db.prepare(`SELECT id FROM eventos e WHERE slug = ? AND publicado = 1 AND data >= ${hoje} AND (e.pagamento_ate IS NULL OR e.pagamento_ate >= ${hoje})`).bind(slug).first();
   if (!evento) return eventoAusente();
 
   const digitos = telefone.slice(1);
@@ -186,7 +189,7 @@ async function inscrever(env, request, corpo) {
     db.prepare(`INSERT INTO inscricao_links(inscricao_id, token_hash)
       SELECT last_insert_rowid(), ? WHERE changes() = 1`).bind(link.hash),
     consultaEnvio,
-    db.prepare(`SELECT 1 FROM eventos WHERE id = ? AND publicado = 1 AND data >= ${hoje}`).bind(evento.id),
+    db.prepare(`SELECT 1 FROM eventos e WHERE id = ? AND publicado = 1 AND data >= ${hoje} AND (e.pagamento_ate IS NULL OR e.pagamento_ate >= ${hoje})`).bind(evento.id),
   ]);
   if (resultado.results.length) return responderEnvio(resultado.results[0], link, inscricao.meta.changes ? 201 : 200);
   if (!disponibilidade.results.length) return eventoAusente();

@@ -12,7 +12,7 @@ import { COMUNIDADES_IMPORTACAO, normalizarTelefone, TAMANHO_LOTE } from '../../
 const CAMPOS = {
   locais: ['nome', 'endereco', 'cidade', 'maps_url', 'capacidade', 'observacoes'],
   eventos: ['slug', 'comunidade', 'titulo', 'descricao', 'data', 'hora', 'local_id', 'modalidade',
-    'valor', 'vagas', 'link_hotmart', 'pix_chave', 'link_online', 'publicado', 'link_instagram'],
+    'valor', 'vagas', 'link_hotmart', 'pix_chave', 'link_online', 'publicado', 'link_instagram', 'pagamento_ate', 'especial'],
   contatos: ['nome', 'telefone', 'email', 'instagram', 'cidade', 'comunidade', 'origem', 'observacoes'],
   inscricoes: ['evento_id', 'contato_id', 'nome', 'telefone', 'status', 'forma', 'valor'],
   lancamentos: ['evento_id', 'tipo', 'descricao', 'valor', 'data'],
@@ -426,6 +426,11 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
   if (['contatos', 'inscricoes', 'interesses'].includes(rec) && typeof dados.telefone === 'string') {
     dados.telefone = normalizarTelefone(dados.telefone) || dados.telefone.trim() || null;
   }
+  // Prazo do pagamento (AAAA-MM-DD) e evento especial da Mulheres de Propósito (0 ou 1).
+  if (rec === 'eventos' && dados.pagamento_ate != null && (typeof dados.pagamento_ate !== 'string' || !DATA.test(dados.pagamento_ate))) {
+    return erro('Informe uma data válida para o pagamento.');
+  }
+  if (rec === 'eventos' && 'especial' in dados) dados.especial = dados.especial === 1 || dados.especial === true ? 1 : 0;
   // Valores em reais: número finito, sem negativo e com até 2 casas (o app converte "1.200,00" antes de enviar).
   if (['eventos', 'inscricoes', 'lancamentos'].includes(rec) && dados.valor != null) {
     const valor = typeof dados.valor === 'number' ? dados.valor : NaN;
@@ -455,7 +460,7 @@ async function admin(env, metodo, [rec, id], corpo, busca) {
     const r = await db.prepare(`INSERT INTO ${rec} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) RETURNING *`)
       .bind(...cols.map((c) => dados[c])).first();
     // Evento novo já nasce com o checklist padrão (uma instrução só).
-    if (rec === 'eventos' && !SEM_CHECKLIST.includes(r.comunidade)) {
+    if (rec === 'eventos' && (r.especial === 1 || !SEM_CHECKLIST.includes(r.comunidade))) {
       await db.prepare(`INSERT INTO evento_tarefas (evento_id, titulo, ordem) VALUES ${CHECKLIST_PADRAO.map(() => '(?, ?, ?)').join(', ')}`)
         .bind(...CHECKLIST_PADRAO.flatMap((titulo, i) => [r.id, titulo, i + 1])).run();
     }
@@ -479,7 +484,8 @@ async function slugUnico(db, titulo, data) {
   return slug;
 }
 
-// Financeiro de um ano (eventos da agenda; a comunidade Mulheres de Propósito é gratuita e fica de fora).
+// Financeiro de um ano (eventos da agenda; os encontros gratuitos de segunda da Mulheres de Propósito ficam de fora,
+// os eventos especiais dela entram).
 async function resumo(db, ano) {
   const { results } = await db.prepare(`SELECT e.id, e.titulo, e.data, e.comunidade, e.vagas, e.valor,
     (SELECT COUNT(*) FROM inscricoes i WHERE i.evento_id = e.id AND i.status != 'cancelado') AS inscritas,
@@ -488,7 +494,7 @@ async function resumo(db, ano) {
     (SELECT COALESCE(SUM(valor),0) FROM inscricoes i WHERE i.evento_id = e.id AND i.status = 'pago') AS receita_inscricoes,
     (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'receita') AS outras_receitas,
     (SELECT COALESCE(SUM(valor),0) FROM lancamentos l WHERE l.evento_id = e.id AND l.tipo = 'despesa') AS despesas
-    FROM eventos e WHERE e.data BETWEEN ? AND ? AND e.comunidade != 'proposito' ORDER BY e.data DESC`)
+    FROM eventos e WHERE e.data BETWEEN ? AND ? AND (e.comunidade != 'proposito' OR e.especial = 1) ORDER BY e.data DESC`)
     .bind(`${ano}-01-01`, `${ano}-12-31`).all();
   return json({ eventos: results });
 }

@@ -57,6 +57,7 @@ export async function participantePublico(env, request, [recurso, id, ...resto],
       (e.data >= ${hojeAgenda} AND i.status != 'pago') AS pode_cancelar,
       CASE WHEN i.status = 'pendente' AND i.valor > 0 THEN e.pix_chave END AS pix_chave,
       CASE WHEN i.status = 'pendente' AND i.valor > 0 THEN e.link_hotmart END AS link_hotmart,
+      CASE WHEN i.status = 'pendente' AND i.valor > 0 THEN e.pagamento_ate END AS pagamento_ate,
       l.nome AS local_nome, l.endereco AS local_endereco, l.cidade AS local_cidade, l.maps_url
       ${inscricaoComLink} LEFT JOIN locais l ON l.id = e.local_id WHERE ${linkDisponivel}`).bind(identidade).first();
     if (!registro) return indisponivel();

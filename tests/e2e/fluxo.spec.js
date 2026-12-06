@@ -52,6 +52,40 @@ test('área filtra a agenda e cria evento com convite', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
 });
 
+test('Mulheres de Propósito: evento especial com prazo de pagamento e local novo sem perder o formulário', async ({ page }) => {
+  await entrar(page);
+  await page.locator('a.area', { hasText: 'Mulheres de Propósito' }).click();
+  await page.locator('#novo-especial').click();
+  const f = page.locator('#f-ev');
+  await expect(f.locator('select[name=comunidade]')).toHaveValue('proposito');
+  await f.locator('input[name=titulo]').fill('Encerramento do ano (exemplo)');
+  await f.locator('input[name=data]').fill('2030-12-12');
+  await f.locator('input[name=valor]').fill('80');
+  await f.locator('input[name=pagamento_ate]').fill('2030-12-10');
+  await f.locator('select[name=local_id]').selectOption('novo');
+  await expect(page.locator('#novo-local')).toBeVisible();
+  // Criar o evento com "novo local" aberto pede para salvar o local antes.
+  await f.locator('button:not([type])').click();
+  await expect(page.locator('#novo-local')).toBeVisible();
+  await page.locator('#nl-nome').fill('Salão de teste (exemplo)');
+  await page.locator('#nl-salvar').click();
+  await expect(page.locator('#novo-local')).toBeHidden();
+  await expect(f.locator('select[name=local_id] option:checked')).toHaveText('Salão de teste (exemplo)');
+  await expect(f.locator('input[name=titulo]')).toHaveValue('Encerramento do ano (exemplo)');
+  await expect(f.locator('input[name=valor]')).toHaveValue('80,00');
+  await f.locator('button:not([type])').click();
+  await expect(page.getByRole('heading', { name: 'Convite do evento' })).toBeVisible();
+  await expect(page.locator('.sheet .pix')).toContainText('R$ 80,00 · Pagamento até 10/12');
+  await expect(page.locator('.sheet .pix')).toContainText('Salão de teste (exemplo)');
+  await page.goBack();
+  await expect(page.locator('.card h3', { hasText: 'Encerramento do ano (exemplo)' })).toBeVisible();
+  // Também aparece na Agenda geral e o local novo ficou na lista de locais.
+  await page.goto('/app/#/admin/agenda');
+  await expect(page.locator('.card h3', { hasText: 'Encerramento do ano (exemplo)' })).toBeVisible();
+  await page.goto('/app/#/admin/locais');
+  await expect(page.getByText('Salão de teste (exemplo)')).toBeVisible();
+});
+
 test('Mulheres de Propósito: tema e presença', async ({ page }) => {
   await entrar(page);
   await page.locator('a.area', { hasText: 'Mulheres de Propósito' }).click();
