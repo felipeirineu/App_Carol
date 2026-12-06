@@ -108,6 +108,10 @@ test('escolhe os três tipos de aviso no fuso de São Paulo', async () => {
   assert.equal(proposito.texto, 'Hoje às 20h tem encontro. Envie o lembrete no WhatsApp');
   assert.equal(proposito.caminho, '/app/#/admin/proposito/2026-11-30');
   assert.deepEqual(await escolherAvisos(ler, new Date('2026-12-01T21:00:00Z')), []);
+  // A partir de janeiro de 2027, só a 1ª e a 3ª segunda do mês têm encontro.
+  assert.equal((await escolherAvisos(ler, new Date('2027-01-04T21:00:00Z'))).length, 1);
+  assert.deepEqual(await escolherAvisos(ler, new Date('2027-01-11T21:00:00Z')), []);
+  assert.equal((await escolherAvisos(ler, new Date('2027-01-18T21:00:00Z'))).length, 1);
 });
 
 test('atravessa a meia-noite e ignora hora local inexistente em 2018', async () => {

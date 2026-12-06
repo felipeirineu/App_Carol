@@ -1,6 +1,6 @@
 import { prepararFotoEvento } from './fotos-evento.js';
 import { apagarTodosRascunhos, contarRascunhos, ligarRascunho, limparRascunhosVencidos } from './rascunhos.js';
-import { PROPOSITO, proximasSegundas } from './proposito-config.js';
+import { ehSegundaDeEncontro, frequenciaProposito, PROPOSITO, proximasSegundas } from './proposito-config.js';
 import { ligarNotificacoes } from './notificacoes.js';
 import { COMUNIDADES_IMPORTACAO, decodificarArquivo, lerCsv, lerVCard, LIMITE_IMPORTACAO,
   formatarTelefone, normalizarTelefone, TAMANHO_LOTE } from './contatos-importacao.js';
@@ -11,7 +11,7 @@ import { SEM_CHECKLIST } from './checklist.js';
 // ================= configuração =================
 // Por enquanto o app é só a área da Carol. Troque para true para religar a parte pública
 // (página inicial, comunidades, página do evento com inscrição e consultoria).
-const VERSAO_APP = 'carol-v61';
+const VERSAO_APP = 'carol-v62';
 const PARTE_PUBLICA = false;
 const CAROL = {
   nome: 'Caroline Vessani',
@@ -1822,13 +1822,12 @@ async function painelCalendario() {
       detalhe: proposito ? e.descricao : e.local_nome, hora: e.hora || (proposito ? PROPOSITO.hora : ''),
       href: proposito ? `#/admin/proposito/${e.data}` : `#/admin/evento/${e.id}` });
   }
-  // Use a mesma primeira segunda da tela da comunidade, inclusive no ritmo quinzenal.
-  const encontro = dataObj(proximosEncontros(1)[0]);
-  const distancia = Math.round((primeiro - encontro) / 86_400_000);
-  const intervalo = PROPOSITO.intervaloDias;
-  encontro.setDate(encontro.getDate() + Math.max(0, Math.ceil(distancia / intervalo)) * intervalo);
-  for (; encontro <= ultimo; encontro.setDate(encontro.getDate() + intervalo)) {
+  // Mesma regra da tela da comunidade (toda segunda, quinzenal ou só algumas segundas do mês), de hoje em diante.
+  const encontro = dataObj(proximosEncontros(1)[0] || isoLocal(ultimo));
+  if (encontro < primeiro) encontro.setTime(dataObj(isoLocal(primeiro)).getTime());
+  for (; encontro <= ultimo; encontro.setDate(encontro.getDate() + 1)) {
     const dia = isoLocal(encontro);
+    if (!ehSegundaDeEncontro(dia)) continue;
     if (!dias.get(dia)?.some((item) => item.tipo === 'proposito' && !Number(item.especial))) {
       incluir(dia, { tipo: 'proposito', titulo: PROPOSITO.nome, hora: PROPOSITO.hora, href: `#/admin/proposito/${dia}` });
     }
@@ -2171,7 +2170,7 @@ function mostrarAtribuicao() {
 }
 
 // ----- Comunidade Mulheres de Propósito: segundas, online e gratuita -----
-const frequenciaTexto = () => (PROPOSITO.intervaloDias === 14 ? 'Segunda sim, segunda não' : 'Toda segunda');
+const frequenciaTexto = () => frequenciaProposito();
 function proximosEncontros(n) { return proximasSegundas(n); }
 // Lista: eventos da janela (com o número de presenças já contado no servidor).
 // Dia: só as presenças daquela segunda e, para marcar, a lista de contatos.
@@ -2236,7 +2235,7 @@ async function painelProposito() {
   $('#copiar-link')?.addEventListener('click', () => copiar(d.linkPadrao, 'Link copiado!'));
   $('#alterar-link').onclick = () => abrirSheet(`
     <h2>Link da reunião</h2>
-    <p class="suave" style="margin-bottom:12px">Vale para esta e para as próximas segundas.</p>
+    <p class="suave" style="margin-bottom:12px">Vale para este e para os próximos encontros.</p>
     <form id="f-link" class="pilha">
       <label class="campo"><span>Link (Google Meet, Zoom...)</span><input name="link" type="url" required value="${esc(d.linkPadrao)}" placeholder="https://meet.google.com/..."></label>
       <button class="btn bloco">Salvar</button>

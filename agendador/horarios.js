@@ -1,4 +1,4 @@
-import { PROPOSITO } from '../public/app/js/proposito-config.js';
+import { ehSegundaDeEncontro, PROPOSITO } from '../public/app/js/proposito-config.js';
 
 const MINUTO = 60_000;
 const fuso = new Intl.DateTimeFormat('sv-SE', {
@@ -10,13 +10,7 @@ export const deslocarDia = (dia, dias) => new Date(Date.parse(dia) + dias * 86_4
 const avisosEvento = "comunidade IN ('mais-perto-de-deus', 'prosperas', 'conexao')";
 const LEITURA_POR_TIPO = 12;
 
-function segundaDeEncontro(dia) {
-  const data = new Date(dia);
-  if (data.getUTCDay() !== 1) return false;
-  if (PROPOSITO.intervaloDias === 7) return true;
-  const referencia = Date.parse(PROPOSITO.referencia);
-  return Number.isFinite(referencia) && (data - referencia) % (PROPOSITO.intervaloDias * 86_400_000) === 0;
-}
+const segundaDeEncontro = ehSegundaDeEncontro;
 
 export async function escolherAvisos(ler, relogio) {
   const minutoFinal = Math.floor(relogio.getTime() / MINUTO) * MINUTO;

@@ -1,6 +1,6 @@
 import { api, areas, dataSemHora, esc, ligarConvite, ligarCopiaPix, listaEncontros, opcoesPagamento, prazoPagamento, valorEvento } from './componentes.js';
 import { guardarLink, iniciarPwa, inscricaoNoEvento, linkPessoal } from './links.js';
-import { ehDiaDeEncontro, PROPOSITO, proximasSegundas } from '../app/js/proposito-config.js';
+import { ehDiaDeEncontro, frequenciaProposito, PROPOSITO, proximasSegundas } from '../app/js/proposito-config.js';
 
 const conteudo = document.querySelector('#agenda-conteudo');
 const cabecalho = document.querySelector('#agenda-cabecalho');
@@ -36,7 +36,7 @@ function mostrarProposito(data) {
       <span>${esc(PROPOSITO.hora)}</span><span>Online</span><strong>Gratuito</strong></p>
   </div>`;
   const grupo = PROPOSITO.grupoWhatsapp;
-  conteudo.innerHTML = `<div class="agenda-cartao"><p class="agenda-descricao">Comunidade online e gratuita, com encontros às segundas-feiras às ${esc(PROPOSITO.hora.replace(':00', 'h'))}. O link da reunião é enviado no grupo do WhatsApp.</p></div>
+  conteudo.innerHTML = `<div class="agenda-cartao"><p class="agenda-descricao">Comunidade online e gratuita, com encontros às segundas-feiras às ${esc(PROPOSITO.hora.replace(':00', 'h'))} (${esc(frequenciaProposito().toLowerCase())}). O link da reunião é enviado no grupo do WhatsApp.</p></div>
     <section class="agenda-cartao"><h2>Como participar</h2>
       <div class="agenda-acoes-inscrita">
         ${grupo ? `<a class="btn" href="${esc(grupo)}" target="_blank" rel="noopener noreferrer">Entrar no grupo do WhatsApp</a>`
